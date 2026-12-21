@@ -1,0 +1,96 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Etapa 1: el huevo</title>
+<style>
+:root{--lcd:#b9c9a4;--tinta:#1f2b1d;--carcasa:#ff8fab}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--carcasa);color:var(--tinta);font:16px/1.4 ui-monospace,monospace;padding:14px;display:grid;place-items:center}
+main{width:100%;max-width:420px;background:var(--lcd);border:4px solid var(--tinta);border-radius:40px 40px 90px 90px;padding:18px 16px 34px;text-align:center}
+#pantalla{aspect-ratio:1;border:6px solid var(--tinta);border-radius:14px;overflow:hidden;touch-action:manipulation}
+canvas{display:block}
+h1{font-size:22px;margin:12px 0 0;text-transform:lowercase;letter-spacing:3px}
+p{margin:2px 0 14px;min-height:2.8em}
+button{font:inherit;font-weight:700;padding:12px 26px;background:var(--tinta);color:var(--lcd);border:0;border-radius:30px}
+</style></head><body><main>
+<div id="pantalla" role="button" tabindex="0" aria-label="Tocar al huevo o a la criatura"></div>
+<h1 id="nombre"></h1><p id="info"></p>
+<button id="otro">Otro huevo</button>
+</main>
+<script src="three.min.js"></script>
+<script src="criatura.js"></script>
+<script src="tipos.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const caja = $('pantalla');
+const escena = new THREE.Scene();
+escena.background = new THREE.Color('#8fd8ff');
+const camara = new THREE.PerspectiveCamera(35, 1, 0.1, 50);
+camara.position.set(0, 2.1, 6.2); camara.lookAt(0, 0.95, 0);
+const render = new THREE.WebGLRenderer({ antialias: true });
+render.setPixelRatio(Math.min(devicePixelRatio, 2));
+caja.append(render.domElement);
+new ResizeObserver(() => render.setSize(caja.clientWidth, caja.clientWidth)).observe(caja);
+
+escena.add(new THREE.HemisphereLight('#ffffff', '#8a6fa8', 0.55));
+const sol = new THREE.DirectionalLight('#fff4d6', 0.6); sol.position.set(2, 4, 3); escena.add(sol);
+
+// Mundo: colina, flores y nubes
+function adorno(color, x, y, z, sx, sy, sz) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), Criaturas.toon(color));
+  m.position.set(x, y, z); m.scale.set(sx, sy, sz); escena.add(m); return m;
+}
+adorno('#7ed66b', 0, -1.5, -0.5, 4.5, 1.5, 3);
+adorno('#5fbf72', -3, -0.6, -4, 3, 2, 1);
+adorno('#69c97a', 3, -0.9, -4, 3, 2, 1);
+for (const [x, z, c] of [[-1.5, 0.3, '#ff7aa2'], [1.4, 0.6, '#ffd84d'], [-1.1, 1.3, '#ffffff'], [1.7, -0.5, '#c58bff']])
+  adorno(c, x, -0.08, z, 0.1, 0.1, 0.1);
+const nubes = [-2, 1.6].map((x, i) => {
+  const n = new THREE.Group();
+  for (const [dx, s] of [[-0.35, 0.28], [0, 0.42], [0.38, 0.3]]) { const b = adorno('#ffffff', dx, 0, 0, s, s * 0.8, s); n.add(b); }
+  n.position.set(x, 2.5 + i * 0.3, -3); escena.add(n); return n;
+});
+
+let c, huevo, toques, brinco = -9, t = 0;
+function soltar(o) {
+  if (!o) return;
+  escena.remove(o);
+  o.traverse(m => m.geometry?.dispose());
+}
+function nuevo() {
+  soltar(c?.grupo); soltar(huevo);
+  c = Criaturas.crear(crypto.getRandomValues(new Uint32Array(1))[0]);
+  huevo = Criaturas.huevo(c.col); escena.add(huevo); toques = 0;
+  $('nombre').textContent = 'huevo';
+  $('info').textContent = 'Tócalo 3 veces para que nazca.';
+}
+function tocar() {
+  brinco = t;
+  if (!huevo || ++toques < 3) return;
+  soltar(huevo); huevo = null; escena.add(c.grupo);
+  $('nombre').textContent = c.nombre;
+  $('info').textContent = c.tipo + ', semilla ' + c.semilla;
+}
+caja.onclick = tocar;
+caja.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tocar(); } };
+$('otro').onclick = nuevo;
+nuevo();
+
+const calma = matchMedia('(prefers-reduced-motion: reduce)').matches;
+render.setAnimationLoop(ms => {
+  t = ms / 1000;
+  const d = t - brinco, salto = d < 0.6 ? Math.sin(d / 0.6 * Math.PI) : 0;
+  if (huevo) huevo.rotation.z = salto * Math.sin(d * 30) * 0.2;
+  else {
+    const g = c.grupo, resp = calma ? 0 : Math.sin(t * 2.5) * 0.025;
+    g.position.y = salto * 0.5;
+    g.scale.set(1 - resp / 2, 1 + resp, 1 - resp / 2);
+    g.rotation.y = calma ? 0 : Math.sin(t * 0.7) * 0.45;
+    const cierra = t % 3.4 < 0.13 ? 0.1 : 1;
+    c.ojos.forEach(o => o.scale.y = cierra);
+  }
+  if (!calma) nubes.forEach(n => { n.position.x += 0.002; if (n.position.x > 4) n.position.x = -4; });
+  render.render(escena, camara);
+});
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script></body></html>
