@@ -306,6 +306,11 @@ const Criaturas = (() => {
           part(g, G.cone3, piel, { p: [s * 0.3, 0.15, 0], s: [0.3, 0.65, 0.07], r: [0, 0, -s * 1.2] }); piezas.alas.push({ g, sx: s });
         }
       },
+      aletear() { // aleta en el lomo y a los lados, para los acuáticos
+        const piel = toon('#' + new THREE.Color(col.piel).lerp(new THREE.Color('#38c8e8'), 0.45).getHexString()), f = cabeza;
+        part(inner, G.cone3, piel, { p: [0, f.cy + f.H * 0.95, -f.D * 0.25], s: [0.08, 0.6, 0.38], r: [-0.35, 0, 0] });
+        for (const s of [-1, 1]) part(inner, G.cone3, piel, { p: [s * f.W * 1.08, f.cy * 0.75, 0], s: [0.3, 0.5, 0.07], r: [0, 0, -s * 1.95] });
+      },
       etapa(fase) { piezas.nino.forEach(g => g.visible = fase !== 'bebé'); piezas.adulto.forEach(g => g.visible = !['bebé', 'niño'].includes(fase)); },
       anciano() { // cejas y bigote blancos, colores apagados
         inner.traverse(o => { const m = o.material; if (m?.isMeshToonMaterial) m.color.lerp(new THREE.Color('#b9b6c4'), 0.25); });

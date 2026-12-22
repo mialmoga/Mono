@@ -21,7 +21,7 @@ function saludo() { if (amigo) { amigo.salta = t; const x = amigo.x ?? 0.8, z = 
 // --- Lo que le cuento al otro ---
 function contarme() {
   if (!conectados()) { enviado = ''; return; }
-  const s = Juego.s, clave = [s.id, s.semilla, s.nacida, Juego.fase(), s.forma, s.acc, s.rango, s.muerta, s.brote].join();
+  const s = Juego.s, clave = [s.id, s.semilla, s.nacida, Juego.fase(), s.forma, s.acc, s.rango, s.muerta, s.brote, s.aletas].join();
   if (clave !== enviado) { enviado = clave; alAmigo('yo', { m: s.nacida ? JSON.parse(JSON.stringify(s)) : null }); }
   if (visita && !visita.soyVisita) { // el anfitrión mantiene al día su pueblo
     const d = JSON.stringify(datosDePaseo()); if (d !== datosEnviados) { datosEnviados = d; alAmigo('pueblo', { d: JSON.parse(d) }); }
@@ -62,14 +62,18 @@ function recibirVisita() { // soy el anfitrión
   if (!pueblo) return alAmigo('no');
   visita = { soyVisita: false }; datosEnviados = JSON.stringify(datosDePaseo()); posEnviada = '';
   alAmigo('pueblo', { d: JSON.parse(datosEnviados) }); contar_aviso('Llegó tu visita.', 4); saludo();
+  if (esAcuatico(Juego.s)) Mar.bucear(); // tu casa está en el mar: se reciben allá
 }
 function irDeVisita(d) {
   espero = false;
   if (ocupado() || window.hayMesa?.()) return alAmigo('adios');
+  const alMar = !!amigo && esAcuatico(amigo.e);
+  if (alMar && !Mar.puedo()) { alAmigo('nonada'); redDice(Mar.NO_SE); sonar('no'); decir(Mar.NO_SE); return lcd(); }
   window.visitaDatos = leerDatos(d); irA(null); empezarPueblo();
   if (!pueblo) { window.visitaDatos = null; return alAmigo('adios'); }
   visita = { soyVisita: true, desde: Date.now() }; posEnviada = '';
   contar_aviso(`Estás en el pueblo de ${amigo?.nombre || 'tu amigo'}.`, 4);
+  if (alMar) Mar.bucear();
 }
 function terminarVisita() { // el otro se fue, o se cortó
   if (!visita) return;
@@ -100,6 +104,7 @@ window.mensajeAmigo = m => {
   }
   if (m.k === 'vamos') { if (espero && host) return recibirVisita(); if (espero) return; if (window.hayMesa?.() || ocupado() && !(host && pueblo) || visita) return alAmigo('no'); return preguntar(); }
   if (m.k === 'va') { if (host && espero) { espero = false; recibirVisita(); } return; }
+  if (m.k === 'nonada') { if (visita && !visita.soyVisita) { visita = null; quitarModelo(amigo?.pueblo); if (amigo) amigo.pueblo = amigo.pos = null; if (pueblo) contar_aviso('Tu visita no sabe nadar y no pudo venir.', 5); } return; }
   if (m.k === 'no') { espero = false; redDice('Ahora no puede pasear.'); if (ocupado()) return; decir('Ahora no puede pasear.'); return lcd(); }
   if (m.k === 'pueblo') {
     if (visita?.soyVisita && pueblo) {
@@ -108,7 +113,7 @@ window.mensajeAmigo = m => {
     if (espero && !host) irDeVisita(m.d);
     return;
   }
-  if (m.k === 'pos' && visita && amigo && num(m.x, -30, 30) && num(m.z, -30, 30) && num(m.r, -7, 7)) { amigo.pos = { x: m.x, z: m.z, r: m.r, dentro: !!m.d }; return; }
+  if (m.k === 'pos' && visita && amigo && num(m.x, -30, 30) && num(m.z, -30, 30) && num(m.r, -7, 7)) { amigo.pos = { x: m.x, z: m.z, r: m.r, dentro: !!m.d, mar: !!m.a, equipo: ['snorkel', 'escafandra'].includes(m.e) ? m.e : '' }; return; }
   if (m.k === 'hola') return saludo();
   if (m.k === 'adios') { espero = false; return terminarVisita(); }
 };
@@ -118,7 +123,7 @@ window.amigoCerrado = () => { espero = false; aviso_amigo.hidden = true; termina
 const eventoAntes = window.evento;
 window.evento = (nombre, ...x) => { eventoAntes?.(nombre, ...x); if (nombre === 'mimo' && conectados()) alAmigo('hola'); };
 
-window.amigoCerca = P => visita && amigo?.pueblo && amigo.pos?.dentro === P.dentro && Math.hypot(P.x - amigo.x, P.z - amigo.z) < 1.4
+window.amigoCerca = P => visita && amigo?.pueblo && amigo.pos?.dentro === P.dentro && !!amigo.pos.mar === !!P.enMar && Math.hypot(P.x - amigo.x, P.z - amigo.z) < 1.4
   ? { texto: amigo.nombre, l: [['¡Hola!', () => { alAmigo('hola'); saludo(); P.salta = t; }]] } : null;
 window.amigoActual = () => amigo?.nombre || null;
 window.nombreAmigo = () => amigo && (visita ? amigo.pueblo : amigo.casa?.grupo.visible) ? amigo.nombre : null;
@@ -139,17 +144,21 @@ window.cuadroAmigos = () => {
   if (!visita || !P) return;
   if (amigo?.pos) {
     if (!amigo.pueblo) { amigo.pueblo = modelo(0.72); amigo.x = amigo.pos.x; amigo.z = amigo.pos.z; }
-    const g = amigo.pueblo.grupo, piso = amigo.pos.dentro ? P.interior : P.g, dx = amigo.pos.x - amigo.x, dz = amigo.pos.z - amigo.z, anda = Math.hypot(dx, dz) > 0.04;
+    if (amigo.pos.mar && !P.mar) return; // todavía no he bajado al mar
+    const g = amigo.pueblo.grupo, piso = amigo.pos.mar ? P.mar.g : amigo.pos.dentro ? P.interior : P.g, dx = amigo.pos.x - amigo.x, dz = amigo.pos.z - amigo.z, anda = Math.hypot(dx, dz) > 0.04;
     if (g.parent !== piso) { piso.add(g); amigo.x = amigo.pos.x; amigo.z = amigo.pos.z; }
     amigo.x += dx * 0.25; amigo.z += dz * 0.25;
     const brinca = t - amigo.salta < 0.8;
     if (esVolador(amigo.e)) amigo.pueblo.alas.forEach(x => x.g.rotation.y = x.sx * (0.5 + Math.sin(t * 18) * 0.65));
     g.position.set(amigo.x, (amigo.e.muerta ? 0.3 : esVolador(amigo.e) ? 0.5 : 0) + (brinca ? Math.abs(Math.sin((t - amigo.salta) * 8)) * 0.45 : anda ? Math.abs(Math.sin(t * 12)) * 0.16 : 0), amigo.z);
     g.rotation.y = amigo.pos.r;
+    if (amigo.pos.mar) g.position.y = 0.45 + Math.sin(t * 2.2 + 2) * 0.1;
+    const trae = amigo.pos.mar ? amigo.pos.equipo : '';
+    if (amigo.pueblo.trae !== trae) { amigo.pueblo.puesto?.removeFromParent(); amigo.pueblo.puesto = Mar.ponerEquipo(amigo.pueblo, trae); amigo.pueblo.trae = trae; }
   }
   if (t - P.salta < 0.8) P.m.grupo.position.y = Math.abs(Math.sin((t - P.salta) * 8)) * 0.45;
   if (t - ultimaPos > 0.1) {
-    const p = { x: +P.x.toFixed(2), z: +P.z.toFixed(2), r: +P.m.grupo.rotation.y.toFixed(2), d: P.dentro }, s = JSON.stringify(p);
+    const p = { x: +P.x.toFixed(2), z: +P.z.toFixed(2), r: +P.m.grupo.rotation.y.toFixed(2), d: P.dentro, a: !!P.enMar, e: P.equipo || '' }, s = JSON.stringify(p);
     if (s !== posEnviada || t - ultimaPos > 1) { posEnviada = s; ultimaPos = t; alAmigo('pos', p); }
   }
 };

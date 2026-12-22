@@ -137,6 +137,10 @@ function armar() {
 const conAlas = e => !!e.brote || Criaturas.genesDe(e.semilla, e.tipo, e.genes).alas !== 'none';
 const esVolador = e => !e.muerta && conAlas(e);
 
+// Acuáticos: nacen con orejas de aleta (y la mitad de las gotitas) o les salen al evolucionar. Los que vuelan no.
+const conAletas = e => { if (e.aletas) return true; if (conAlas(e)) return false; const g = Criaturas.genesDe(e.semilla, e.tipo, e.genes); return g.orejas === 'fin' || g.forma === 'gota' && e.semilla % 2 === 0; };
+const esAcuatico = e => !e.muerta && conAletas(e);
+
 // Aplica evolución y tamaño según la fase; devuelve la altura original
 function vestir(m, e) {
   m.etapa(Juego.fase(e));
@@ -149,6 +153,7 @@ function vestir(m, e) {
       const pluma = x.g.children[0].clone(); pluma.position.set(x.sx * px, py, 0); pluma.rotation.z = -x.sx * giro; pluma.scale.multiplyScalar(k); x.g.add(pluma);
     }
   });
+  if (conAletas(e) && !m.aleteado) { m.aletear(); m.aleteado = true; }
   const cuerpo = new THREE.Group(); cuerpo.add(...m.grupo.children);
   EVOLUCIONES.find(x => x.id === e.forma)?.vestir(cuerpo, { alto: tam.y, ancho: tam.x, poner: (g, col, x, y, z) => poner(cuerpo, g, col, x, y, z) });
   m.ponerAcc(e.acc);
@@ -189,7 +194,7 @@ function lcd() {
   $('stats').hidden = !s.nacida || s.muerta;
   const nombreForma = id => EVOLUCIONES.find(e => e.id === id)?.nombre;
   $('rumbo').textContent = !s.nacida || s.muerta ? '' : `Etapa: ${Juego.fase()}. ` + (s.pend ? '' : ['bebé', 'niño', 'joven'].includes(Juego.fase()) ? `Va camino a: ${nombreForma(Juego.rumbo(s))}.` : s.rango ? `Veterano ${'★'.repeat(s.rango)}` : '');
-  $('salud').textContent = s.nacida ? `Laberinto: ${s.lab ? `${maestriaDe(s.lab)}% (${s.lab.n} prácticas)` : 'sin practicar'}. Gato: ${s.gato ? Mente.maestriaGato(s.gato) + '%' : 'sin practicar'}. Piedra: ${s.ppt ? 'astucia ' + Math.round(Mente.astucia(s.ppt) * 100) + '%' : 'sin practicar'}. Modo: ${s.modo === 'sobreviviente' ? 'sobreviviente' : 'compañero eterno'}. Carácter: ${NOMBRE_PERSO[Juego.perso(s)]}. Salud: ${s.muerta ? 'fantasma' : s.enfermo ? 'enfermo' : 'bien'}.${esVolador(s) ? ' Vuela.' : ''}` : '';
+  $('salud').textContent = s.nacida ? `Laberinto: ${s.lab ? `${maestriaDe(s.lab)}% (${s.lab.n} prácticas)` : 'sin practicar'}. Gato: ${s.gato ? Mente.maestriaGato(s.gato) + '%' : 'sin practicar'}. Piedra: ${s.ppt ? 'astucia ' + Math.round(Mente.astucia(s.ppt) * 100) + '%' : 'sin practicar'}. Modo: ${s.modo === 'sobreviviente' ? 'sobreviviente' : 'compañero eterno'}. Carácter: ${NOMBRE_PERSO[Juego.perso(s)]}. Salud: ${s.muerta ? 'fantasma' : s.enfermo ? 'enfermo' : 'bien'}.${esVolador(s) ? ' Vuela.' : ''}${esAcuatico(s) ? ' Nada.' : ''}` : '';
   $('familia').textContent = (s.almas?.length ? `Almas absorbidas: ${s.almas.length}. ` : '') + (s.padres ? `Generación ${s.gen}. Hijo de ${s.padres.join(' y ')}.` : '');
   $('stats').textContent = `Fuerza ${s.fuerza}  Velocidad ${s.velocidad}  Defensa ${s.defensa}  Victorias ${s.victorias}`;
   $('nombre').textContent = s.nacida ? c.nombre : 'HUEVO';
@@ -521,7 +526,9 @@ render.setAnimationLoop(ms => {
     c.brazos.forEach(x => x.g.rotation.z = x.base + Math.sin(t * 2.6 + x.ph) * 0.12 + (feliz ? Math.sin(t * 12) * 0.35 : 0));
     // los voladores flotan; bajan para comer, bañarse y dormir
     const volador = esVolador(s), aire = volador && !s.durmiendo && a !== 'comer' && a !== 'banar';
-    paseo.alto += ((aire ? 0.42 : 0) - paseo.alto) * Math.min(1, dt * 3);
+    const flota = esAcuatico(s) && !s.durmiendo && a !== 'comer';
+    paseo.alto += ((aire ? 0.42 : flota ? 0.3 : 0) - paseo.alto) * Math.min(1, dt * 3);
+    if (flota) g.rotation.z += Math.sin(t * 1.6) * 0.09;
     g.position.y += paseo.alto * (1 + Math.sin(t * 3) * 0.18);
     c.alas.forEach(x => x.g.rotation.y = x.sx * (0.5 + Math.sin(t * (aire ? 16 : feliz ? 12 : 3)) * (aire ? 0.65 : 0.3)));
     c.orejas.forEach(x => x.m.rotation.z = x.base + Math.sin(t * 3 + x.ph) * 0.06);
@@ -543,6 +550,7 @@ render.setAnimationLoop(ms => {
   if (!ocupado() && s.nacida && s.muerta && c) { c.grupo.position.set(Math.sin(t * 0.7) * 0.5 + 0.2, 0.35 + Math.sin(t * 2) * 0.15, 0); c.grupo.rotation.set(0, Math.sin(t * 0.9) * 0.4, Math.sin(t * 1.3) * 0.08); }
   window.cuadroAmigos?.();
   window.cuadroEspera?.();
+  window.cuadroMarCasa?.();
   sombra.visible = !ocupado() && !s.muerta;
   sombra.position.x = s.nacida ? c.grupo.position.x : 0; sombra.scale.set(0.8, 0.65, 1);
   render.render(escena, camara);
@@ -558,4 +566,4 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 <script src="caja.js"></script>
 <script src="arcade.js"></script><script src="duelo.js"></script><script src="laberinto.js"></script><script src="mente-ui.js"></script>
 <script src="mapa.js"></script><script src="misiones.js"></script><script src="navidad.js"></script><script src="comidas.js"></script><script src="pueblo.js"></script><script src="torneo.js"></script><script src="huerto.js"></script><script src="inventario.js"></script><script src="mesa.js"></script><script src="foto.js"></script><script src="guia.js"></script><script src="clima.js"></script><script src="amigos.js"></script><script src="trueque.js"></script>
-<script src="carcasa.js"></script><script src="look.js"></script><script src="jefe.js"></script><script src="diario.js"></script><script src="musica.js"></script><script src="evolucion.js"></script></body></html>
+<script src="carcasa.js"></script><script src="look.js"></script><script src="jefe.js"></script><script src="diario.js"></script><script src="musica.js"></script><script src="evolucion.js"></script><script src="mar.js"></script></body></html>

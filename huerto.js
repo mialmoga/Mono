@@ -162,7 +162,7 @@ function platicar(w) {
 // --- Qué se puede hacer aquí y animación ---
 function cercaFinca(P, a) {
   if (P.pesca) return { texto: t >= P.pesca.pica ? '¡¡PICA!! ¡Jala!' : 'Esperando… quieto.', l: [['Jalar', jalar]] };
-  if (abierta_zona('playa') && P.x > 25) return { texto: esNoche() ? 'El mar de noche' : 'El mar', l: [['Pescar', lanzar]] };
+  if (abierta_zona('playa') && P.x > 25) return { texto: esNoche() ? 'El mar de noche' : 'El mar', l: [['Pescar', lanzar], ['Bucear', Mar.bucear]] };
   const i = PARCELAS.findIndex(([x, z]) => a(x, z, 0.6));
   if (i >= 0) {
     const p = parcela(i), e = etapaMata(p), nombre = p && cultivo(p.c)[1];

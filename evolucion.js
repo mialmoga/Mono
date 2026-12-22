@@ -15,8 +15,11 @@
     // a unos pocos sin alas les brotan al crecer
     const alas = ['joven', 'adulto'].includes(paso.f) && !conAlas(s) && (s.semilla >>> 7) % 6 === 0;
     if (alas) { s.brote = true; Juego.guardar(); window.anotarDiario?.(s.id, '¡Le brotaron alas! Ahora vuela.'); }
+    // y a otros pocos, aletas
+    const aletas = ['joven', 'adulto'].includes(paso.f) && !conAlas(s) && !conAletas(s) && (s.semilla >>> 11) % 6 === 0;
+    if (aletas) { s.aletas = true; Juego.guardar(); window.anotarDiario?.(s.id, '¡Le salieron aletas! Ahora nada.'); }
     const nuevo = modelo(s);
-    ceremonia = { t0: t, alas, viejo, nuevo, el: Magia.elemento(s), paso, hitos: {}, temblor: 0, nombre: nombreDe(s),
+    ceremonia = { t0: t, alas, aletas, viejo, nuevo, el: Magia.elemento(s), paso, hitos: {}, temblor: 0, nombre: nombreDe(s),
       forma: paso.forma && paso.forma !== 'comun' && EVOLUCIONES.find(x => x.id === paso.forma)?.nombre };
     document.body.classList.add('peleando'); $('btns').style.visibility = 'hidden';
     $('info').textContent = `¡Algo le pasa a ${ceremonia.nombre}!`;
@@ -62,6 +65,7 @@
       });
       if (d > BUM + 2.3 && E.forma) unaVez('forma', () => Magia.grito(`¡Forma ${E.forma.toUpperCase()}!`, el));
       if (d > BUM + (E.forma ? 3.4 : 2.3) && E.alas) unaVez('alas', () => { Magia.grito('¡LE BROTARON ALAS!', el); SONIDOS.gana(); });
+      if (d > BUM + (E.forma ? 3.4 : 2.3) && E.aletas) unaVez('aletas', () => { Magia.grito('¡LE SALIERON ALETAS!', el); SONIDOS.gana(); });
       if (E.alas) b.alas.forEach(x => x.g.rotation.y = x.sx * (0.5 + Math.sin(t * 16) * 0.65));
       if (Math.random() < 0.2) explotar((Math.random() - 0.5) * 3, 2.3, 0.3, ['#ff5d8f', '#ffd93d', '#6ee7ff', '#9dff7a'], 5, 2);
     }

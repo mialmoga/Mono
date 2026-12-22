@@ -151,7 +151,8 @@ function mostrarPueblo(si) {
 function salirPueblo() {
   const P = pueblo;
   cerrarMenu(); window.alSalirPueblo?.();
-  for (const o of [P.g, P.interior, P.m.grupo]) soltar(o);
+  for (const o of [P.g, P.interior, P.m.grupo, ...(P.mar ? [P.mar.g] : [])]) soltar(o);
+  $('lcd').classList.remove('bajoagua');
   mostrarPueblo(false); pueblo = null; limpiarEfectos(); cambiar();
 }
 const contar_aviso = (texto, seg = 3) => { pueblo.aviso = texto; pueblo.hasta = t + seg; };
@@ -322,7 +323,9 @@ function retarEnParque(h) {
 // --- Qué hay cerca y los botones ---
 function opcionesCerca() {
   const P = pueblo, a = (x, z, r) => Math.hypot(P.x - x, P.z - z) < r;
+  if (P.enMar) return Mar.cerca(P);
   if (P.visita) { // de visita se mira, no se toca
+    if (P.x > 25) return { texto: 'El mar', l: [['Bucear', Mar.bucear]] };
     if (P.dentro) return { texto: 'Su casa', l: a(0, 3.2, 0.9) ? [['Salir de casa', () => entrarCasa(false)]] : [] };
     if (a(...PUERTA_CASA, 1)) return { texto: 'Su casa', l: [['Entrar', () => entrarCasa(true)]] };
     return { texto: 'El pueblo de tu amigo', l: [] };
@@ -371,6 +374,7 @@ function cuadroPueblo() {
   let dx = palanca.x || (teclas.ArrowRight ? 1 : teclas.ArrowLeft ? -1 : 0), dz = palanca.y || (teclas.ArrowDown ? 1 : teclas.ArrowUp ? -1 : 0);
   if (!menu.hidden) dx = dz = 0;
   const anda = dx || dz, g = P.m.grupo;
+  if (P.enMar) return cuadroEnMar(P, dx, dz, dt);
   if (anda) {
     const l = Math.hypot(dx, dz), v = (esVolador(Juego.s) ? 4.6 : 3.6) * dt / l;
     const enPueblo = (x, z) => x > -14 && x < 14.2 && z > -12 && z < 11.5;
@@ -406,7 +410,12 @@ function cuadroPueblo() {
   if (P.dentro) { camara.position.set(P.x * 0.3, 7, 8.2); camara.lookAt(P.x * 0.3, 0, 0); }
   else { camara.position.set(P.x, 5.2, P.z + 6.2); camara.lookAt(P.x, 0.5, P.z - 0.4); }
   moverChispas(dt);
-
+  botonesPueblo(P);
+}
+function cuadroEnMar(P, dx, dz, dt) {
+  Mar.cuadro(P, dx, dz, dt); moverChispas(dt); botonesPueblo(P);
+}
+function botonesPueblo(P) {
   let cerca = opcionesCerca();
   if (!cerca.l.length) cerca = window.amigoCerca?.(P) || cerca;
   [$('pa'), $('pb')].forEach((b, i) => { const o = cerca.l[i]; b.hidden = !o || !menu.hidden; if (o) { if (b.textContent !== o[0]) b.textContent = o[0]; b.accion = o[1]; } });

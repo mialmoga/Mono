@@ -133,7 +133,7 @@ body:has(#mando:not([hidden])) #salida button{font-size:6px;padding:4px}
 #lcd #pueblomenu{position:absolute;inset:4px;z-index:6;overflow-y:auto;background:var(--lcd);border:2px solid var(--tinta);padding:6px}
 #lcd #pueblomenu[hidden]{display:none}
 #pueblomenu p{margin:4px}
-#lcd.navidad.adentro #pantalla::before{display:none}
+#lcd.navidad.adentro #pantalla::before,#lcd.navidad.bajoagua #pantalla::before{display:none}
 #lcd #pueblomenu>button{position:sticky;top:0;float:right;z-index:2}
 #lcd #comidas{position:absolute;left:4px;right:4px;top:46px;z-index:6;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--lcd);border:2px solid var(--tinta);padding:4px}
 #lcd #comidas[hidden]{display:none}
@@ -275,3 +275,6 @@ body:not(.peleando) #lcd.sleeping:not(.mono) #pantalla canvas{z-index:1;filter:b
 #evo p{margin:2px 0 6px}
 #lcd.porEvolucionar #pantalla canvas:not(#magia){animation:porEvo 1s ease-in-out infinite alternate}
 @keyframes porEvo{from{filter:drop-shadow(0 0 1px #ffd93d)}to{filter:drop-shadow(0 0 9px #ffd93d) brightness(1.08)}}
+#lcd.bajoagua #pantalla,#lcd.bajoagua[data-hora] #pantalla{background:radial-gradient(circle at 30% 0,#dffbff 0,#0000 45%),linear-gradient(#63c7e6,#2b7fb8 60%,#1d5c8f)}
+#pueblobar button{white-space:nowrap}
+#lcd.bajoagua #clima{display:none}

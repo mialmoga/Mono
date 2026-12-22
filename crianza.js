@@ -1,6 +1,6 @@
 // Crianza y álbum de descubrimientos
 // las alas que brotaron también se heredan
-const genesDePadre = e => ({ ...Criaturas.genesDe(e.semilla, e.tipo, e.genes), ...(e.brote && { alas: 'small' }) });
+const genesDePadre = e => ({ ...Criaturas.genesDe(e.semilla, e.tipo, e.genes), ...(e.brote && { alas: 'small' }), ...(e.aletas && { orejas: 'fin' }) });
 const FORMAS = { peludo: 'Animalito', gota: 'Gotita', dino: 'Dragoncito', blob: 'Blob', tall: 'Alto', wide: 'Ancho', pear: 'Pera', gem: 'Gema', cube: 'Cubo' };
 const RAROS = { dorado: 'Dorado', sombra: 'Sombra', brillante: 'Brillante' };
 const CLAVE_ALBUM = 'mono-album';
@@ -24,7 +24,7 @@ function descubrir() {
 const retratos = new Map();
 function retrato(d) {
   const lienzo = document.createElement('canvas'); lienzo.width = lienzo.height = 80;
-  const clave = JSON.stringify([d.semilla, d.tipo, d.genes, d.forma, d.edad, d.acc, d.muerta, d.rango, d.brote]);
+  const clave = JSON.stringify([d.semilla, d.tipo, d.genes, d.forma, d.edad, d.acc, d.muerta, d.rango, d.brote, d.aletas]);
   if (retratos.has(clave)) { lienzo.getContext('2d').drawImage(retratos.get(clave), 0, 0); return lienzo; }
   const m = Criaturas.crear(d.semilla, d.tipo, d.genes), otra = new THREE.Scene();
   vestir(m, { ...d, edad: d.edad ?? 200 });
