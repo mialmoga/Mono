@@ -88,6 +88,7 @@
   }
 
   function cual() {
+    if (ceremonia) return null; // la evolución trae su propia fanfarria
     if (lucha) return lucha.fin !== null ? null : lucha.jefe ? 'jefe' : 'combate';
     if (pelea) return 'combate';
     if (pueblo || mapa) return 'pueblo';

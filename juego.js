@@ -19,7 +19,24 @@ const Juego = (() => {
   const perso = e => e.perso || PERSOS[e.semilla % 4];
 
   const gusto = bits => 0.8 + ((s.semilla >>> bits) % 41) / 100;
-  const fase = e => { const x = e || g.criaturas[g.activa]; return x.muerta ? 'fantasma' : FASES.find(f => x.edad >= f[0])[1]; };
+  const ORDEN = ['bebé', 'niño', 'joven', 'adulto', 'viejo'];
+  const etapaEdad = x => FASES.find(f => x.edad >= f[0])[1];
+  // Lo que se ve: si ya le toca evolucionar, sigue como estaba hasta que le piques
+  const fase = e => {
+    const x = e || g.criaturas[g.activa];
+    if (x.muerta) return 'fantasma';
+    const falta = x.pend?.find(p => p.f);
+    return falta ? ORDEN[ORDEN.indexOf(falta.f) - 1] : etapaEdad(x);
+  };
+  const puedeEvolucionar = () => s.nacida && !s.muerta && !s.durmiendo && !!s.pend?.length;
+  function evolucionar() {
+    if (!puedeEvolucionar()) return;
+    const p = s.pend.shift();
+    if (p.forma) { s.forma = p.forma; (s.ramas ??= {})[p.f] = p.forma; }
+    if (p.r) s.rango = p.r;
+    if (!s.pend.length) delete s.pend;
+    guardar(); return p;
+  }
   const cuidado = () => s.cuidadoT ? s.cuidadoSum / s.cuidadoT : 100;
   const completar = e => {
     e.id ??= e.semilla; STATS.forEach(k => e[k] ??= 5); e.victorias ??= 0;
@@ -37,7 +54,7 @@ const Juego = (() => {
   function paso(h) {
     const n = s.n;
     const p = perso(s), calma = p === 'tranquilo' ? 0.85 : 1;
-    const antes = fase(s);
+    const antes = etapaEdad(s);
     n.comida = tope(n.comida - 6 * gusto(0) * h * (s.durmiendo ? 0.5 : 1) * (p === 'tragon' ? 1.3 : calma));
     n.energia = tope(n.energia + (s.durmiendo ? 30 * (p === 'dormilon' ? 1.3 : 1) : -4 * gusto(8) * (p === 'dormilon' ? 1.3 : calma)) * h);
     n.animo = tope(n.animo - ((s.durmiendo ? 1 : 5) * (p === 'jugueton' ? 1.3 : calma) + (s.enfermo ? 4 : 0)) * h);
@@ -56,11 +73,18 @@ const Juego = (() => {
     s.criticoT = critico ? s.criticoT + h : 0;
     s.et ??= etapaNueva();
     s.et.sum += (n.comida + n.energia + n.animo + n.limpieza) / 4 * h; s.et.t += h;
-    // Cada cambio de etapa (hasta adulto) lo decide la crianza de la etapa que termina
-    const ahora = fase(s);
-    if (ahora !== antes && ['niño', 'joven', 'adulto'].includes(ahora)) { s.forma = rumbo(s); (s.ramas ??= {})[ahora] = s.forma; s.et = etapaNueva(); }
-    if (s.edad >= 720) s.rango = Math.min(3, 1 + Math.floor((s.edad - 720) / 240)); // veteranos que siguen evolucionando
-    if (s.modo === 'sobreviviente' && (s.criticoT >= 48 || s.edad >= 960)) { s.muerta = true; s.durmiendo = false; s.enfermo = false; s.popos = 0; }
+    // Al tocarle una etapa nueva queda pendiente: la rama la decide la crianza de la que termina
+    const ahora = etapaEdad(s);
+    if (ahora !== antes && ahora !== 'bebé') {
+      const nueva = { f: ahora };
+      if (ahora !== 'viejo') { nueva.forma = rumbo(s); s.et = etapaNueva(); }
+      (s.pend ??= []).push(nueva);
+    }
+    if (s.edad >= 720) { // veteranos que siguen evolucionando
+      const r = Math.min(3, 1 + Math.floor((s.edad - 720) / 240));
+      if (r > (s.pend?.filter(p => p.r).at(-1)?.r ?? s.rango ?? 0)) (s.pend ??= []).push({ r });
+    }
+    if (s.modo === 'sobreviviente' && (s.criticoT >= 48 || s.edad >= 960)) { s.muerta = true; s.durmiendo = false; s.enfermo = false; s.popos = 0; delete s.pend; }
   }
 
   // Avanza todas las criaturas según el reloj
@@ -195,6 +219,7 @@ const Juego = (() => {
     (e.ppt === undefined || num(e.ppt?.n) && Array.isArray(e.ppt.h) && e.ppt.h.length === 12 && e.ppt.h.every(num)) &&
     (e.diario === undefined || Array.isArray(e.diario) && e.diario.length <= 60 && e.diario.every(r => Array.isArray(r) && num(r[0]) && num(r[1]) && typeof r[2] === 'string' && r[2].length <= 90)) &&
     (e.marca === undefined || e.marca === null || typeof e.marca === 'object' && Array.isArray(e.marca.st)) &&
+    (e.pend === undefined || Array.isArray(e.pend) && e.pend.length <= 8 && e.pend.every(p => (ORDEN.indexOf(p?.f) > 0 || [1, 2, 3].includes(p?.r)) && (p.forma === undefined || EVOLUCIONES.some(x => x.id === p.forma)))) &&
     (e.rango === undefined || num(e.rango) && e.rango <= 3) && (e.et === undefined || ['ent', 'dul', 'jug', 'sum', 't'].every(k => num(e.et?.[k]))) &&
     (e.padres === undefined || Array.isArray(e.padres) && e.padres.every(x => typeof x === 'string')) && (e.forma === null || EVOLUCIONES.some(x => x.id === e.forma));
 
@@ -231,7 +256,7 @@ const Juego = (() => {
   return {
     alimentar, aprender, practicar, hallar, cansar, perso, rumbo, encajar, sacar, llenarCaja, get caja() { return g.caja; },
     premiar(puntos) { contar('jug'); s.n.animo = tope(s.n.animo + Math.min(25, puntos * 2)); s.n.energia = tope(s.n.energia - 8); guardar(); },
-    puedeCriar, criar, jugaron, puedePelear, registrarPelea, MAX, STATS, get s() { return s; }, get todas() { return g.criaturas; }, get activa() { return g.activa; },
+    puedeEvolucionar, evolucionar, puedeCriar, criar, jugaron, puedePelear, registrarPelea, MAX, STATS, get s() { return s; }, get todas() { return g.criaturas; }, get activa() { return g.activa; },
     set factor(f) { avanzar(); factor = f; },
     fase, avanzar, guardar, cargar, elegir, nuevo, liberar, exportar, leer, repetidas, importar, puedeEntrenar, entrenar,
     hacer(a) {

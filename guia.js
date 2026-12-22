@@ -6,6 +6,7 @@ const GUIA = [
   ['El pueblo', ['Entra por Juegos, Pueblo. Muévete con la palanca.', 'Tu casa: compra muebles y ponlos donde estás parado.', 'La tienda: comprar y vender.', 'La arena: 6 rivales. Con 2 victorias se abre el bosque (norte) y con 4 la playa (este).']],
   ['Huerto y pesca', ['El huerto está a la izquierda de tu casa: sembrar, regar y cosechar.', 'Zanahoria 1 h, jitomate 3 h, cempasúchil 4 h, fresa 6 h, calabaza 8 h.', 'Pesca en la orilla de la playa: espera quieto y jala cuando diga ¡PICA!', 'El pez luna solo sale de noche.']],
   ['Música', ['Suena en el pueblo, los combates y los juegos. En casa hay silencio.', 'En el engrane de abajo, el botón Música cambia el sabor: cumbia, game boy, tranqui o sin música. El botón Sonido apaga todo.']],
+  ['Evolución', ['Cuando le toca, no evoluciona solo: te espera. Brilla y tiembla.', 'En el corazón (sus estadísticas) toca ¡Evolucionar! y mira.', 'La forma que le toca depende de cómo lo cuidaste hasta que quedó listo.']],
   ['Diario', ['En Guardería, toca Diario. Se escribe solo: cuando nace, crece, gana, tiene crías o hace algo por primera vez.', 'Si tu Mono se va, su historia queda guardada.']],
   ['Panteón', ['Arriba a la derecha del pueblo. Ahí quedan los que se fueron.', 'Llévales cempasúchil. De noche salen a platicar.']],
   ['Clima y fiestas', ['La lluvia riega tu huerto y los peces pican más rápido.', 'Las tormentas lo asustan. Después de llover sale el arcoíris.', 'San Valentín, primavera, septiembre, Halloween y Navidad traen adornos y regalos.']],
