@@ -120,6 +120,7 @@ window.evento = (nombre, ...x) => { eventoAntes?.(nombre, ...x); if (nombre === 
 
 window.amigoCerca = P => visita && amigo?.pueblo && amigo.pos?.dentro === P.dentro && Math.hypot(P.x - amigo.x, P.z - amigo.z) < 1.4
   ? { texto: amigo.nombre, l: [['¡Hola!', () => { alAmigo('hola'); saludo(); P.salta = t; }]] } : null;
+window.amigoActual = () => amigo?.nombre || null;
 window.nombreAmigo = () => amigo && (visita ? amigo.pueblo : amigo.casa?.grupo.visible) ? amigo.nombre : null;
 
 // --- Dibujarlos ---

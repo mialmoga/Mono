@@ -222,3 +222,33 @@ body:not(.peleando) #lcd.sleeping:not(.mono) #pantalla canvas{z-index:1;filter:b
 #lcd #pasear[hidden]{display:none}
 #pasear p{margin:2px 0 6px}
 #pasear button{margin:0 3px}
+/* recaditos e intercambio */
+#lcd #carta{position:absolute;inset:4px;z-index:9;overflow-y:auto;background:var(--lcd);border:2px solid var(--tinta);padding:5px;text-align:center}
+#lcd #carta[hidden]{display:none}
+#carta p{margin:3px 0}
+#carta textarea{width:96%;font:inherit;font-size:8px;background:#eef6d4;color:var(--tinta);border:2px solid var(--tinta);resize:none}
+#carta .pizarra{display:grid;grid-template-columns:repeat(12,1fr);gap:1px;width:148px;margin:4px auto;background:var(--tinta);border:2px solid var(--tinta)}
+#lcd #carta .pizarra button{aspect-ratio:1;padding:0;min-width:0;border:0;border-radius:0;background:#eef6d4;box-shadow:none}
+#carta .tintas{display:flex;gap:5px;justify-content:center}
+#lcd #carta .tintas button{width:20px;height:20px;padding:0;border:2px solid var(--tinta)}
+#lcd #carta .tintas button.elegida{outline:3px solid #ffd93d}
+#carta canvas.dibujo{width:120px;height:120px;image-rendering:pixelated;background:#eef6d4;border:2px solid var(--tinta)}
+#carta .recado{overflow-wrap:anywhere}
+#carta select{max-width:90%}
+#lcd #cosas .recadito{display:block;width:100%;margin:3px 0;font-size:6px;text-align:left;overflow-wrap:anywhere}
+/* dibujo limpio */
+#lcd.limpio #pantalla canvas{image-rendering:auto}
+#lcd.limpio::after{display:none}
+/* materiales de la carcasa (el color lo sigue poniendo tu Mono) */
+#device[data-material=mate]{background:linear-gradient(160deg,color-mix(in srgb,var(--shell) 90%,#fff),var(--shell) 45%,color-mix(in srgb,var(--shell) 85%,#000));box-shadow:inset -4px -7px 14px rgba(0,0,0,.14),inset 3px 4px 10px rgba(255,255,255,.14),0 22px 44px rgba(0,0,0,.55)}
+#device[data-material=mate] #btns button{background:var(--shell-l)}
+#device[data-material=cromada]{--c:color-mix(in srgb,var(--shell) 45%,#c7ccd8);
+  background:linear-gradient(118deg,#fff 0,var(--c) 14%,color-mix(in srgb,var(--c) 45%,#14161f) 29%,var(--c) 37%,#fff 44%,var(--c) 55%,color-mix(in srgb,var(--c) 55%,#14161f) 71%,#fff 83%,var(--c) 90%,color-mix(in srgb,var(--c) 60%,#14161f));
+  box-shadow:inset 0 0 0 3px rgba(255,255,255,.55),inset -10px -16px 26px rgba(0,0,0,.3),inset 8px 10px 14px rgba(255,255,255,.6),0 22px 44px rgba(0,0,0,.55)}
+#device[data-material=cromada] #btns button{background:linear-gradient(135deg,#fff,#aeb4c4 40%,#4b5062 55%,#e9ecf5 75%,#8d93a6)}
+#device[data-material=cromada] .brand{color:#1c1b29;text-shadow:0 1px 0 #fff}
+#device[data-material=clara]{background:var(--placa) center/100% 100% no-repeat}
+#device[data-material=clara]::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;
+  background:radial-gradient(ellipse at 28% 12%,rgba(255,255,255,.55),transparent 34%),color-mix(in srgb,var(--shell) 36%,transparent);
+  box-shadow:inset 0 0 0 4px rgba(255,255,255,.28),inset -8px -14px 30px color-mix(in srgb,var(--shell-d) 80%,transparent),inset 8px 10px 22px rgba(255,255,255,.4)}
+#device[data-material=clara] #btns button{background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.9),color-mix(in srgb,var(--shell-l) 70%,transparent) 35%,color-mix(in srgb,var(--shell-d) 75%,transparent))}
