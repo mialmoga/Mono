@@ -83,7 +83,7 @@ function pisar(i) {
   }
   let n = 3 + azarEntero(6);
   if (c.tipo === 'sorpresa') {
-    const faltan = ARTICULOS.filter(a => !bolsa.comprados.includes(a[0]));
+    const faltan = ARTICULOS.filter(a => a[2] && !bolsa.comprados.includes(a[0]));
     if (faltan.length && Math.random() < 0.3) { const a = faltan[azarEntero(faltan.length)]; bolsa.comprados.push(a[0]); guardarBolsa(); return avisar(`¡Accesorio raro: ${a[1]}! Está en la tienda.`); }
     n = 10 + azarEntero(11);
   }

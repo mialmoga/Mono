@@ -69,6 +69,9 @@ function restaurarExtras(b) {
   if (FONDOS.some(f => f[0] === b.fondo)) bolsa.fondo = b.fondo;
   for (const [k, v] of Object.entries(b.total || {})) if (/^[a-z]+$/.test(k) && Number.isInteger(v) && v > 0) bolsa.total = { ...bolsa.total, [k]: Math.max(v, bolsa.total?.[k] || 0) };
   if (Array.isArray(b.medallas)) bolsa.medallas = [...new Set([...(bolsa.medallas || []), ...b.medallas.filter(x => typeof x === 'string')])];
+  const ids = ['cama', 'mesa', 'sillon', 'planta', 'lampara', 'tapete', 'tele', 'librero'];
+  for (const id of ids) { const n = b.muebles?.[id]; if (Number.isInteger(n) && n > 0) bolsa.muebles = { ...bolsa.muebles, [id]: Math.min(14, Math.max(n, bolsa.muebles?.[id] || 0)) }; }
+  if (!bolsa.casa?.length && Array.isArray(b.casa)) bolsa.casa = b.casa.filter(p => ids.includes(p?.id) && Number.isFinite(p.x) && Number.isFinite(p.z)).slice(0, 14);
   ponerFondo();
 }
 ponerFondo();

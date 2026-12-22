@@ -206,6 +206,7 @@ const Criaturas = (() => {
     }
     if (id === 'corona') { cil(0.3 * k, 0.14, '#ffcc22', top + 0.04); for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; cono(0.09, 0.22, '#ffcc22', Math.sin(a) * 0.23 * k, top + 0.2, Math.cos(a) * 0.23 * k); } bola(0.06, '#e0457b', 0, top + 0.05, 0.31 * k); }
     if (id === 'chistera') { cil(0.46 * k, 0.06, '#2a1b3e', top); cil(0.29 * k, 0.48 * k, '#2a1b3e', top + 0.26 * k); cil(0.3 * k, 0.1, '#e0457b', top + 0.09); }
+    if (id === 'santa') { cil(0.36 * k, 0.13, '#ffffff', top); cono(0.31 * k, 0.6 * k, '#e8432e', 0.08 * k, top + 0.32 * k, 0, -0.3); bola(0.1, '#ffffff', 0.19 * k, top + 0.62 * k, 0); }
     if (id === 'flor') { const x = -f.W * 0.45, z = f.D * 0.4; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; bola(0.1, '#ff8ad1', x + Math.cos(a) * 0.13, top + Math.sin(a) * 0.13, z); } bola(0.08, '#ffe03d', x, top, z + 0.07); }
     if (id === 'charro') { cil(0.78 * k, 0.06, '#8a5a2b', top); cil(0.74 * k, 0.03, '#ffcc22', top + 0.05); cono(0.33 * k, 0.55 * k, '#8a5a2b', 0, top + 0.28 * k, 0); cil(0.3 * k, 0.07, '#ffcc22', top + 0.1); }
     if (id === 'audifonos') { const y = f.cy + f.H * 0.35; for (const s of [-1, 1]) { bola(0, '#2a1b3e', s * (f.W + 0.05), y, 0, [0.13, 0.23, 0.2]); bola(0, '#3df0c0', s * (f.W + 0.15), y, 0, [0.05, 0.12, 0.1]); }

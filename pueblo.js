@@ -1,0 +1,290 @@
+// El pueblito: casa con muebles, plaza con tienda y vecinos, y parque con tus otros Monos
+const MUEBLES = [['cama', 'Cama', 40], ['mesa', 'Mesa', 25], ['sillon', 'Sillón', 35], ['planta', 'Planta', 15], ['lampara', 'Lámpara', 20], ['tapete', 'Tapete', 20], ['tele', 'Tele', 60], ['librero', 'Librero', 45]];
+const VECINOS = [['pico', 'Doña Pico', 1234567, 3.2, 2.6], ['musgo', 'Don Musgo', 7654321, 9.5, 2], ['tita', 'Tita', 24681357, 1.5, -8]]; // [id, nombre, semilla, x, z]
+const COSAS = [['flor', 'la flor'], ['pelota', 'la pelota'], ['llave', 'la llave']];
+const PUERTA_CASA = [-8, -3.6], PUERTA_TIENDA = [6.5, -4.6], PARQUE = [-13, 2, -2, 11]; // parque: x1, z1, x2, z2
+const nombreMueble = id => MUEBLES.find(m => m[0] === id)?.[1];
+
+function mueble(id) {
+  const g = new THREE.Group(), caja = (w, h, d, c, x, y, z) => poner(g, new THREE.BoxGeometry(w, h, d), c, x, y, z);
+  if (id === 'cama') { caja(1, 0.3, 1.4, '#8a5a3b', 0, 0.15, 0); caja(0.94, 0.14, 1.3, '#7ad1ff', 0, 0.37, 0.02); caja(0.6, 0.14, 0.32, '#ffffff', 0, 0.48, -0.44); caja(1, 0.7, 0.12, '#8a5a3b', 0, 0.35, -0.72); }
+  if (id === 'mesa') { caja(1, 0.09, 0.7, '#b98252', 0, 0.5, 0); for (const x of [-0.42, 0.42]) for (const z of [-0.27, 0.27]) caja(0.09, 0.48, 0.09, '#8a5a3b', x, 0.24, z); poner(g, new THREE.IcosahedronGeometry(0.13, 1), '#e8432e', 0.15, 0.66, 0); }
+  if (id === 'sillon') { caja(1.2, 0.34, 0.65, '#e0457b', 0, 0.22, 0); caja(1.2, 0.55, 0.2, '#c2356a', 0, 0.6, -0.27); for (const x of [-0.62, 0.62]) caja(0.16, 0.52, 0.65, '#c2356a', x, 0.32, 0); }
+  if (id === 'planta') { poner(g, new THREE.CylinderGeometry(0.2, 0.15, 0.3, 7), '#c8643c', 0, 0.15, 0); poner(g, new THREE.IcosahedronGeometry(0.3, 0), '#3f9b45', 0, 0.55, 0); poner(g, new THREE.IcosahedronGeometry(0.2, 0), '#62bf5a', 0.12, 0.82, 0.05); }
+  if (id === 'lampara') { caja(0.3, 0.06, 0.3, '#44405a', 0, 0.03, 0); caja(0.06, 1.1, 0.06, '#44405a', 0, 0.6, 0); poner(g, new THREE.ConeGeometry(0.34, 0.36, 8), '#ffe27a', 0, 1.25, 0); }
+  if (id === 'tapete') { poner(g, new THREE.CylinderGeometry(0.85, 0.85, 0.03, 16), '#3d7bff', 0, 0.02, 0); poner(g, new THREE.CylinderGeometry(0.55, 0.55, 0.04, 16), '#ffe03d', 0, 0.025, 0); }
+  if (id === 'tele') { caja(0.95, 0.35, 0.45, '#8a5a3b', 0, 0.18, 0); caja(0.85, 0.6, 0.18, '#2a1b3e', 0, 0.67, 0); caja(0.72, 0.47, 0.02, '#7ef0e0', 0, 0.67, 0.1); }
+  if (id === 'librero') { caja(1, 1.3, 0.34, '#8a5a3b', 0, 0.65, 0); for (let f = 0; f < 3; f++) for (let i = 0; i < 5; i++) caja(0.13, 0.28, 0.05, ['#e8432e', '#3d7bff', '#ffe03d', '#62bf5a', '#c08bff'][(i + f) % 5], -0.34 + i * 0.17, 0.25 + f * 0.4, 0.18); }
+  return g;
+}
+
+// --- Armar el pueblo y el interior ---
+function hacerPueblo() {
+  const g = new THREE.Group(), muros = [];
+  const caja = (w, h, d, c, x, y, z) => poner(g, new THREE.BoxGeometry(w, h, d), c, x, y, z);
+  const solido = (x, z, w, d) => muros.push([x - w / 2, z - d / 2, x + w / 2, z + d / 2]);
+  caja(30, 0.2, 26, '#a8c878', 0, -0.11, 0);
+  caja(20, 0.02, 1.3, '#d8c49a', -0.5, 0, -2.6); caja(1.3, 0.02, 9, '#d8c49a', -7, 0, 1.6); // caminos
+  caja(PARQUE[2] - PARQUE[0], 0.01, PARQUE[3] - PARQUE[1], '#8fbb66', (PARQUE[0] + PARQUE[2]) / 2, 0.005, (PARQUE[1] + PARQUE[3]) / 2);
+  const casa = (x, z, pared, techo, puerta) => {
+    caja(3.6, 1.8, 2.6, pared, x, 0.9, z);
+    poner(g, new THREE.ConeGeometry(2.8, 1.4, 4), techo, x, 2.5, z).rotation.y = Math.PI / 4;
+    caja(0.8, 1.1, 0.1, puerta, x, 0.55, z + 1.32);
+    for (const s of [-1, 1]) caja(0.6, 0.5, 0.08, '#bfe9ff', x + s * 1.15, 1.05, z + 1.32);
+    solido(x, z, 3.6, 2.6);
+  };
+  casa(-8, -5.8, '#f6e3c0', '#d8503a', '#8a5a3b');
+  casa(6.5, -6.8, '#dbe8ff', '#3d6fd8', '#2a3f70');
+  for (let i = 0; i < 6; i++) caja(0.55, 0.12, 0.7, i % 2 ? '#ffffff' : '#e8432e', 5.1 + i * 0.55, 1.5, -5.2);
+  poner(g, new THREE.CylinderGeometry(0.4, 0.4, 0.12, 12), '#ffcc22', 6.5, 2.15, -5.1).rotation.x = Math.PI / 2;
+  // fuente
+  poner(g, new THREE.CylinderGeometry(1.2, 1.3, 0.35, 12), '#c9c6d8', 6, 0.17, 0); poner(g, new THREE.CylinderGeometry(1, 1, 0.06, 12), '#5bb7e8', 6, 0.36, 0);
+  poner(g, new THREE.CylinderGeometry(0.18, 0.22, 0.9, 8), '#c9c6d8', 6, 0.75, 0); poner(g, new THREE.IcosahedronGeometry(0.25, 1), '#bfe9ff', 6, 1.3, 0);
+  solido(6, 0, 2.3, 2.3);
+  const arbol = (x, z) => { poner(g, new THREE.CylinderGeometry(0.14, 0.18, 0.6, 6), '#8a5a2b', x, 0.3, z); poner(g, new THREE.ConeGeometry(0.7, 1.3, 7), '#3f8f52', x, 1.2, z); solido(x, z, 0.5, 0.5); };
+  [[-13, -10], [-4, -9], [-1, -6.5], [10.5, -8], [12.5, -3], [12, 6], [5, 8], [-1, 9.5], [-12.5, 3], [-10, 10], [-3, 3], [13, -10], [1, 6]].forEach(a => arbol(...a));
+  for (let i = 0; i < 40; i++) { const x = (i * 7.31) % 27 - 13.5, z = (i * 4.77) % 23 - 11.5; poner(g, new THREE.IcosahedronGeometry(0.08, 0), ['#ff8ab0', '#fff27a', '#ffffff'][i % 3], x, 0.07, z); }
+  for (const x of [-9.5, -4.5]) caja(1.2, 0.3, 0.45, '#b98252', x, 0.25, 8.5); // bancas
+  return { g, muros };
+}
+function hacerInterior() {
+  const g = new THREE.Group(), caja = (w, h, d, c, x, y, z) => poner(g, new THREE.BoxGeometry(w, h, d), c, x, y, z);
+  caja(8.4, 0.2, 7.4, '#c99a66', 0, -0.11, 0);
+  for (let i = -3; i <= 3; i++) caja(0.04, 0.01, 7.4, '#a87a4c', i * 1.1, 0.001, 0);
+  caja(8.4, 2.2, 0.2, '#f6d6c4', 0, 1.1, -3.6); for (const s of [-1, 1]) caja(0.2, 1.1, 7.4, '#efc3b2', s * 4.2, 0.55, 0);
+  caja(1.5, 1, 0.08, '#bfe9ff', -2, 1.4, -3.48); caja(0.08, 1, 0.04, '#ffffff', -2, 1.4, -3.42);
+  caja(1.4, 0.03, 0.7, '#8a5a3b', 0, 0.02, 3.2); // felpudo: por ahí se sale
+  return g;
+}
+
+// --- Estado ---
+let puebloGuardado = null, menuTienda = null;
+const menu = Object.assign(document.createElement('div'), { id: 'pueblomenu', hidden: true });
+$('lcd').append(menu);
+
+function andante() {
+  const s = Juego.s, m = Criaturas.crear(s.semilla, s.tipo, s.genes); vestir(m, s); m.grupo.scale.multiplyScalar(0.72);
+  if (s.muerta) m.fantasma();
+  escena.add(m.grupo); return m;
+}
+function habitante(e) {
+  const m = Criaturas.crear(e.semilla, e.tipo, e.genes); vestir(m, e); m.grupo.scale.multiplyScalar(0.64); return m;
+}
+function empezarPueblo() {
+  Juego.avanzar(); const s = Juego.s;
+  const no = !s.nacida ? 'Primero tiene que nacer.' : !s.muerta && s.durmiendo ? 'Shh, está durmiendo.' : null;
+  if (no) { decir(no); sonar('no'); return lcd(); }
+  irA(null); cerrar(); accion = null;
+  const P = { ...hacerPueblo(), interior: hacerInterior(), dentro: false, x: -8, z: -2.6, antes: performance.now(), cerca: null, aviso: 'Usa la palanca.', hasta: t + 3, puestos: new THREE.Group(), vecinos: [], monos: [], marcas: [] };
+  P.interior.visible = false; P.interior.add(P.puestos);
+  escena.add(P.g, P.interior);
+  P.m = andante();
+  for (const [id, nombre, semilla, x, z] of VECINOS) {
+    const m = habitante({ semilla, tipo: null, nacida: true, edad: 150, muerta: false, forma: null }); m.grupo.position.set(x, 0, z); P.g.add(m.grupo);
+    const marca = poner(P.g, new THREE.OctahedronGeometry(0.18), '#ffe03d', x, 1.9, z);
+    P.vecinos.push({ id, nombre, m, x, z, marca });
+  }
+  for (const e of Juego.todas.filter(e => e !== s && e.nacida && !e.muerta)) {
+    const m = habitante(e), x = PARQUE[0] + 1 + Math.random() * (PARQUE[2] - PARQUE[0] - 2), z = PARQUE[1] + 1 + Math.random() * (PARQUE[3] - PARQUE[1] - 2);
+    m.grupo.position.set(x, 0, z); P.g.add(m.grupo);
+    P.monos.push({ e, m, x, z, mx: x, mz: z, con: null, fin: 0, tipo: '', libre: 0 });
+  }
+  P.cosa = poner(P.g, new THREE.OctahedronGeometry(0.28), '#ff5d8f', 0, 0.4, 0);
+  pueblo = P; pintarMuebles(); mostrarPueblo(true);
+}
+function mostrarPueblo(si) {
+  document.body.classList.toggle('peleando', si); document.body.classList.toggle('explorando', si);
+  $('mando').hidden = !si; $('pueblobar').hidden = !si;
+  $('btns').style.visibility = si ? 'hidden' : ''; suelo.visible = !si;
+  $('lcd').classList.toggle('adentro', si && !!pueblo?.dentro);
+  if (!si) { camara.position.set(0, 2.1, 6.4); camara.lookAt(0, 1, 0); }
+}
+function salirPueblo() {
+  const P = pueblo;
+  cerrarMenu();
+  for (const o of [P.g, P.interior, P.m.grupo]) soltar(o);
+  mostrarPueblo(false); pueblo = null; limpiarEfectos(); cambiar();
+}
+const contar_aviso = (texto, seg = 3) => { pueblo.aviso = texto; pueblo.hasta = t + seg; };
+
+// --- Menús sobre el pueblo (tienda y muebles) ---
+function abrirMenu(titulo, contenido) {
+  const x = Object.assign(document.createElement('button'), { textContent: 'Cerrar', onclick: () => cerrarMenu() });
+  menu.replaceChildren(x, Object.assign(document.createElement('p'), { textContent: titulo }), contenido);
+  menu.hidden = false;
+}
+function cerrarMenu() {
+  if (menu.hidden) return;
+  if (menuTienda) { menuTienda.padre.insertBefore($('tienda'), menuTienda.sig); $('tienda').hidden = true; menuTienda = null; }
+  menu.hidden = true; menu.replaceChildren();
+  if (pueblo) { soltar(pueblo.m.grupo); pueblo.m = andante(); } // por si cambió de accesorio
+}
+function abrirTienda() {
+  if (Juego.s.muerta) return contar_aviso('A los fantasmas no les venden.');
+  const n = $('tienda'); menuTienda = { padre: n.parentNode, sig: n.nextSibling };
+  abrirMenu('Tienda de la plaza', n); n.hidden = false; pintarTienda();
+}
+function pintarMuebles() {
+  pueblo.puestos.clear();
+  for (const p of bolsa.casa || []) { const m = mueble(p.id); m.position.set(p.x, 0, p.z); pueblo.puestos.add(m); }
+}
+function abrirMuebles() {
+  const rejilla = Object.assign(document.createElement('div'), { className: 'cromos' });
+  for (const [id, nombre, precio] of MUEBLES) {
+    const tienes = bolsa.muebles?.[id] || 0, b = document.createElement('button'); b.className = 'articulo';
+    b.append(Object.assign(document.createElement('span'), { textContent: nombre }), Object.assign(document.createElement('small'), { textContent: tienes ? `Poner (${tienes})` : `$${precio}` }));
+    b.onclick = () => {
+      if (!tienes) {
+        if (bolsa.monedas < precio) { sonar('no'); cerrarMenu(); return contar_aviso(`Te faltan ${precio - bolsa.monedas} monedas.`); }
+        bolsa.monedas -= precio; bolsa.muebles = { ...bolsa.muebles, [id]: 1 }; guardarBolsa(); sonar('nace'); return abrirMuebles();
+      }
+      if ((bolsa.casa || []).length >= 14) { cerrarMenu(); return contar_aviso('Ya no cabe más.'); }
+      const x = Math.max(-3.6, Math.min(3.6, Math.round(pueblo.x * 2) / 2)), z = Math.max(-3, Math.min(2.5, Math.round(pueblo.z * 2) / 2));
+      bolsa.casa = [...(bolsa.casa || []), { id, x, z }]; bolsa.muebles[id]--; guardarBolsa(); sonar('mimo');
+      cerrarMenu(); pintarMuebles(); contar_aviso(`Pusiste: ${nombre}.`);
+    };
+    rejilla.append(b);
+  }
+  abrirMenu(`Muebles. Monedas: ${bolsa.monedas}. Se ponen donde estás parado.`, rejilla);
+}
+
+// --- Favores de los vecinos: uno por vecino al día ---
+const hechosHoy = () => bolsa.favores?.f === hoy() ? bolsa.favores.l : [];
+const rumboA = (x, z) => { const dx = x - pueblo.x, dz = z - pueblo.z, v = dz < -2 ? 'norte' : dz > 2 ? 'sur' : '', h = dx < -2 ? 'oeste' : dx > 2 ? 'este' : ''; return [v, h].filter(Boolean).join('') || 'muy cerca'; };
+function cumplir(v, premio) {
+  bolsa.monedas += premio; bolsa.favores = { f: hoy(), l: [...hechosHoy(), bolsa.favor.de] }; bolsa.favor = null; guardarBolsa();
+  sonar('nace'); corazones(3); brindis(`${v.nombre}: ¡gracias! +${premio}`); window.evento?.('favor');
+}
+function hablar(v) {
+  const f = bolsa.favor?.f === hoy() ? bolsa.favor : null;
+  if (f?.tipo === 'buscar' && f.de === v.id) {
+    if (f.tiene) return cumplir(v, 12);
+    return contar_aviso(`${v.nombre}: ¿ya hallaste ${COSAS[f.cosa][1]}? Está al ${rumboA(f.x, f.z)}.`, 4);
+  }
+  if (f?.tipo === 'llevar' && f.a === v.id) return cumplir(v, 10);
+  if (f) { const otro = VECINOS.find(x => x[0] === (f.tipo === 'llevar' ? f.a : f.de)); return contar_aviso(`Primero termina el encargo de ${otro[1]}.`); }
+  if (hechosHoy().includes(v.id)) return contar_aviso(`${v.nombre}: por hoy ya me ayudaste. ¡Gracias!`);
+  if (Math.random() < 0.5) {
+    let x, z;
+    do { x = Math.random() * 24 - 12; z = Math.random() * 20 - 10; } while (pueblo.muros.some(m => x > m[0] - 0.6 && x < m[2] + 0.6 && z > m[1] - 0.6 && z < m[3] + 0.6));
+    bolsa.favor = { f: hoy(), tipo: 'buscar', de: v.id, cosa: Math.floor(Math.random() * 3), x, z, tiene: false };
+    contar_aviso(`${v.nombre}: perdí ${COSAS[bolsa.favor.cosa][1]}. ¿La buscas?`, 4);
+  } else {
+    const otros = VECINOS.filter(x => x[0] !== v.id), a = otros[Math.floor(Math.random() * otros.length)];
+    bolsa.favor = { f: hoy(), tipo: 'llevar', de: v.id, a: a[0] };
+    contar_aviso(`${v.nombre}: ¿le llevas esto a ${a[1]}?`, 4);
+  }
+  guardarBolsa(); sonar('mimo');
+}
+
+// --- Parque ---
+function pasearMonos(dt) {
+  const P = pueblo;
+  for (const h of P.monos) {
+    const g = h.m.grupo;
+    if (h.con) { // jugando o forcejeando con otro
+      const k = t * 10 + (h.lider ? 0 : 2);
+      g.position.set(h.x + (h.tipo === 'pleito' ? Math.sin(k * 2) * 0.2 : 0), Math.abs(Math.sin(k)) * (h.tipo === 'juego' ? 0.35 : 0.12), h.z);
+      g.rotation.y = Math.atan2(h.con.x - h.x, h.con.z - h.z);
+      g.rotation.z = h.tipo === 'pleito' ? Math.sin(k * 1.7) * 0.4 : 0;
+      if (h.lider && Math.random() < 0.08) explotar((h.x + h.con.x) / 2, h.tipo === 'juego' ? 1.3 : 0.4, (h.z + h.con.z) / 2, h.tipo === 'juego' ? ['#ff5d8f', '#ffd93d'] : ['#d8c9a0', '#ffffff'], 5, 2);
+      if (t > h.fin) { h.con = null; h.libre = t + 8; g.rotation.z = 0; h.mx = h.x; h.mz = h.z; }
+      continue;
+    }
+    const dx = h.mx - h.x, dz = h.mz - h.z, d = Math.hypot(dx, dz);
+    if (d < 0.1) {
+      if (Math.random() < dt * 0.6) { h.mx = PARQUE[0] + 1 + Math.random() * (PARQUE[2] - PARQUE[0] - 2); h.mz = PARQUE[1] + 1 + Math.random() * (PARQUE[3] - PARQUE[1] - 2); }
+    } else { h.x += dx / d * dt * 1.3; h.z += dz / d * dt * 1.3; g.rotation.y = Math.atan2(dx, dz); }
+    g.position.set(h.x, d >= 0.1 ? Math.abs(Math.sin(t * 9)) * 0.1 : 0, h.z);
+    const otro = t > h.libre && P.monos.find(o => o !== h && !o.con && t > o.libre && Math.hypot(o.x - h.x, o.z - h.z) < 1.3);
+    if (otro) { const tipo = Math.random() < 0.7 ? 'juego' : 'pleito'; Object.assign(h, { con: otro, tipo, lider: true, fin: t + 3 }); Object.assign(otro, { con: h, tipo, lider: false, fin: t + 3 }); }
+  }
+}
+function jugarCon(h) {
+  if (Date.now() - (h.e.jugoParque || 0) < 600000) return contar_aviso(`${nombreDe(h.e)} está cansado de jugar. Al rato.`);
+  h.e.jugoParque = Date.now(); Juego.jugaron([Juego.s, h.e].filter(e => !e.muerta));
+  h.m.grupo.position.y = 0.5; explotar(h.x, 1.4, h.z, ['#ff5d8f', '#ffd93d', '#ffffff'], 16, 2.5); sonar('jugar'); contar_aviso(`Jugaron un rato. ¡Más ánimo!`);
+}
+function retarEnParque(h) {
+  Juego.avanzar();
+  if (!Juego.puedePelear(Juego.s) || !Juego.puedePelear(h.e)) return contar_aviso('Alguno no tiene energía para pelear.');
+  const P = pueblo, mio = Juego.s;
+  mostrarPueblo(false); P.g.visible = P.interior.visible = P.m.grupo.visible = false; puebloGuardado = P; pueblo = null;
+  empezarLucha(mio, h.e);
+  lucha_despues = () => { pueblo = puebloGuardado; puebloGuardado = null; pueblo.g.visible = !pueblo.dentro; pueblo.interior.visible = pueblo.dentro; pueblo.m.grupo.visible = true; pueblo.antes = performance.now(); mostrarPueblo(true); };
+}
+
+// --- Qué hay cerca y los botones ---
+function opcionesCerca() {
+  const P = pueblo, a = (x, z, r) => Math.hypot(P.x - x, P.z - z) < r;
+  if (P.dentro) {
+    const i = (bolsa.casa || []).findIndex(p => a(p.x, p.z, 0.8));
+    const l = [];
+    if (a(0, 3.2, 0.9)) l.push(['Salir de casa', () => entrarCasa(false)]);
+    if (i >= 0) {
+      const id = bolsa.casa[i].id;
+      if (id === 'cama' && !Juego.s.muerta) l.push(['Dormir', () => { salirPueblo(); Juego.hacer('dormir'); lcd(); }]);
+      l.push([`Guardar ${nombreMueble(id)}`, () => { bolsa.casa = bolsa.casa.filter((_, k) => k !== i); bolsa.muebles = { ...bolsa.muebles, [id]: (bolsa.muebles?.[id] || 0) + 1 }; guardarBolsa(); pintarMuebles(); }]);
+    }
+    return { texto: 'Tu casa', l: l.slice(0, 2) };
+  }
+  if (a(...PUERTA_CASA, 1)) return { texto: 'Tu casa', l: [['Entrar', () => entrarCasa(true)]] };
+  if (a(...PUERTA_TIENDA, 1.2)) return { texto: 'La tienda', l: [['Comprar', abrirTienda]] };
+  const v = P.vecinos.find(v => a(v.x, v.z, 1.3));
+  if (v) return { texto: v.nombre, l: [['Hablar', () => hablar(v)]] };
+  const h = P.monos.find(h => a(h.x, h.z, 1.3));
+  if (h) return { texto: nombreDe(h.e), l: [['Jugar', () => jugarCon(h)], ['Pelear', () => retarEnParque(h)]] };
+  const enParque = P.x > PARQUE[0] && P.x < PARQUE[2] && P.z > PARQUE[1] && P.z < PARQUE[3];
+  return { texto: enParque ? (P.monos.length ? 'El parque' : 'El parque está solo: te faltan más Monos.') : a(6, 0, 4) ? 'La plaza' : 'El pueblo', l: [] };
+}
+function entrarCasa(si) {
+  const P = pueblo;
+  P.dentro = si; P.g.visible = !si; P.interior.visible = si;
+  [P.x, P.z] = si ? [0, 2.2] : [PUERTA_CASA[0], PUERTA_CASA[1] + 0.9];
+  $('lcd').classList.toggle('adentro', si);
+  limpiarEfectos(); sonar('mimo');
+}
+
+function cuadroPueblo() {
+  const P = pueblo, ahora = performance.now(), dt = Math.min(0.05, (ahora - P.antes) / 1000); P.antes = ahora;
+  let dx = palanca.x || (teclas.ArrowRight ? 1 : teclas.ArrowLeft ? -1 : 0), dz = palanca.y || (teclas.ArrowDown ? 1 : teclas.ArrowUp ? -1 : 0);
+  if (!menu.hidden) dx = dz = 0;
+  const anda = dx || dz, g = P.m.grupo;
+  if (anda) {
+    const l = Math.hypot(dx, dz), v = 3.6 * dt / l;
+    const libre = (x, z) => P.dentro ? Math.abs(x) < 3.8 && z > -3.1 && z < 3.4 : Math.abs(x) < 14 && z > -11.5 && z < 11.5 && !P.muros.some(m => x > m[0] - 0.3 && x < m[2] + 0.3 && z > m[1] - 0.3 && z < m[3] + 0.3);
+    if (libre(P.x + dx * v, P.z)) P.x += dx * v;
+    if (libre(P.x, P.z + dz * v)) P.z += dz * v;
+    g.rotation.y = Math.atan2(dx, dz);
+  }
+  const vuela = Juego.s.muerta ? 0.3 + Math.sin(t * 3) * 0.1 : 0;
+  g.position.set(P.x, vuela + (anda ? Math.abs(Math.sin(t * 12)) * 0.16 : Math.sin(t * 2.5) * 0.02), P.z);
+  P.m.patas?.forEach(f => f.o.position.y = f.y + (anda ? Math.max(0, Math.sin(t * 12 + (f.ph > 0 ? 0 : Math.PI))) * 0.13 : 0));
+
+  const f = bolsa.favor?.f === hoy() ? bolsa.favor : null;
+  P.cosa.visible = !!f && f.tipo === 'buscar' && !f.tiene;
+  if (P.cosa.visible) {
+    P.cosa.position.set(f.x, 0.45 + Math.sin(t * 4) * 0.12, f.z); P.cosa.rotation.y = t * 2;
+    if (!P.dentro && Math.hypot(P.x - f.x, P.z - f.z) < 0.7) { f.tiene = true; guardarBolsa(); sonar('nace'); contar_aviso(`¡Hallaste ${COSAS[f.cosa][1]}! Llévasela.`); }
+  }
+  for (const v of P.vecinos) {
+    v.marca.visible = f ? v.id === (f.tipo === 'llevar' ? f.a : f.de) : !hechosHoy().includes(v.id);
+    v.marca.rotation.y = t * 3; v.marca.position.y = 1.9 + Math.sin(t * 3) * 0.1;
+    v.m.grupo.position.y = Math.abs(Math.sin(t * 2 + v.x)) * 0.05;
+    v.m.grupo.rotation.y = Math.hypot(P.x - v.x, P.z - v.z) < 3 ? Math.atan2(P.x - v.x, P.z - v.z) : Math.sin(t * 0.5 + v.x) * 0.5;
+  }
+  pasearMonos(dt);
+  if (P.dentro) { camara.position.set(P.x * 0.3, 7, 8.2); camara.lookAt(P.x * 0.3, 0, 0); }
+  else { camara.position.set(P.x, 5.2, P.z + 6.2); camara.lookAt(P.x, 0.5, P.z - 0.4); }
+  moverChispas(dt);
+
+  const cerca = opcionesCerca();
+  [$('pa'), $('pb')].forEach((b, i) => { const o = cerca.l[i]; b.hidden = !o || !menu.hidden; if (o) { if (b.textContent !== o[0]) b.textContent = o[0]; b.accion = o[1]; } });
+  $('pm').hidden = !P.dentro || !menu.hidden;
+  $('info').textContent = t < P.hasta ? P.aviso : cerca.texto;
+}
+
+$('pueblobtn').onclick = empezarPueblo;
+for (const id of ['pa', 'pb']) $(id).onclick = () => $(id).accion?.();
+$('pm').onclick = abrirMuebles;
+$('ps').onclick = salirPueblo;
