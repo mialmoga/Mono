@@ -150,7 +150,8 @@ function lcd() {
   raiz.setProperty('--shell', `hsl(${tono} 75% 62%)`); raiz.setProperty('--shell-d', `hsl(${tono} 65% 40%)`); raiz.setProperty('--shell-l', `hsl(${tono} 90% 80%)`);
   const forma = EVOLUCIONES.find(e => e.id === s.forma)?.nombre;
   const peor = Math.min(...Object.values(s.n));
-  $('info').textContent = !s.nacida ? 'Elige su modo y toca el huevo 3 veces.'
+  $('info').textContent = Date.now() < avisoHasta ? aviso
+    : !s.nacida ? 'Elige su modo y toca el huevo 3 veces.'
     : s.muerta ? `${c.nombre} vivió ${(s.edad / 24).toFixed(1)} días y entrenó ${s.entrenos} veces. Gracias por cuidarle.`
     : Date.now() < avisoHasta ? aviso
     : s.modo === 'sobreviviente' && s.criticoT > 0 ? `¡Peligro! Le quedan ${Math.ceil(48 - s.criticoT)} horas. Cuídale ya.`
@@ -251,8 +252,12 @@ $('otro').onclick = () => {
   decir(`La guardería está llena (${Juego.MAX}).`); lcd();
 };
 $('liberar').onclick = () => {
-  if (Date.now() - liberarAntes > 3000) { liberarAntes = Date.now(); decir('Se irá para siempre. Toca Liberar otra vez.'); return lcd(); }
-  Juego.liberar(); cambiar();
+  const b = $('liberar');
+  if (Date.now() - liberarAntes > 3000) {
+    liberarAntes = Date.now(); b.textContent = '¿Seguro?'; setTimeout(() => b.textContent = 'Liberar', 3000);
+    sonar('no'); decir('Se irá para siempre. Toca otra vez para liberar.'); return lcd();
+  }
+  b.textContent = 'Liberar'; Juego.liberar(); cambiar();
 };
 function descargar(todas) {
   Juego.avanzar(); Juego.guardar();

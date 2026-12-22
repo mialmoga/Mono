@@ -67,3 +67,7 @@ h1{font-size:14px;margin:6px 0 14px}
 #grande:has(#qr:not([hidden])),#grande:has(#video:not([hidden])){display:flex}
 #qr,#video{width:min(94vw,70vh);border-radius:8px;image-rendering:pixelated}
 #lcd #jugadas.rejilla button{background:var(--lcd);color:var(--tinta);opacity:1}
+/* con un panel abierto el aviso sigue visible debajo de él */
+#lcd #panel{bottom:76px}
+#lcd:has(#panel:not([hidden])) #info{min-height:34px;display:flex;align-items:center;justify-content:center}
+#lcd:has(#panel:not([hidden])) :is(#modos,#entreno){display:none}
