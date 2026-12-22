@@ -111,3 +111,5 @@ body:has(#mando:not([hidden])) #salida button{font-size:6px;padding:4px}
 #labnota{margin:4px;text-align:center}
 .enlab #salida{justify-content:flex-end}
 .enlab #salida button{font-size:6px;padding:4px}
+#mentenota{margin:4px;text-align:center}
+#lcd #jugadas.rejilla button.otra{grid-column:1/-1;height:auto;font-size:8px;justify-self:center}

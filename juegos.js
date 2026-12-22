@@ -15,10 +15,10 @@ const JUEGOS = (() => {
         const [a, b] = e.elec;
         if (a === null || b === null) return;
         const g = a === b ? -1 : (a - b + 3) % 3 === 1 ? 0 : 1;
-        if (g >= 0 && ++e.pts[g] === 2) e.fin = g;
+        if (g >= 0 && ++e.pts[g] === (e.meta || 2)) e.fin = g;
         e.ultima = [a, b, g]; e.elec = [null, null];
       },
-      texto: (e, n) => !e.ultima ? 'Al mejor de 3.' : `${PPT[e.ultima[0]]} contra ${PPT[e.ultima[1]].toLowerCase()}. ${e.ultima[2] < 0 ? 'Empate.' : 'Punto de ' + n[e.ultima[2]] + '.'} ${e.pts[0]} a ${e.pts[1]}.` },
+      texto: (e, n) => !e.ultima ? e.meta ? '' : 'Al mejor de 3.' : `${PPT[e.ultima[0]]} contra ${PPT[e.ultima[1]].toLowerCase()}. ${e.ultima[2] < 0 ? 'Empate.' : 'Punto de ' + n[e.ultima[2]] + '.'} ${e.pts[0]} a ${e.pts[1]}.` },
 
     { id: 'dado', nombre: 'Dado',
       nuevo: () => ({ tiros: [null, null], turno: 0, fin: null }),

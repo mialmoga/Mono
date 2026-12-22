@@ -131,6 +131,11 @@ const Juego = (() => {
   }
   function cansar(v) { s.n.energia = tope(s.n.energia - v); contar('jug'); guardar(); }
   function practicar(cerebro) { s.lab = cerebro; if (!s.muerta) { s.n.energia = tope(s.n.energia - 6); contar('ent'); } guardar(); }
+  function aprender(clave, mente, energia) {
+    if (clave) s[clave] = mente;
+    if (energia && !s.muerta) { s.n.energia = tope(s.n.energia - energia); contar('jug'); }
+    guardar();
+  }
   function elegir(i) { g.activa = i; s = g.criaturas[i]; guardar(); }
   // Crianza: dos adultos bien cuidados, con un día de descanso entre crías
   const puedeCriar = e => !e.enfermo && e.nacida && !e.muerta && !e.durmiendo && ['adulto', 'viejo'].includes(fase(e)) &&
@@ -140,6 +145,7 @@ const Juego = (() => {
     if (g.criaturas.length >= MAX || a === b || !puedeCriar(a) || !remoto && !puedeCriar(b)) return false;
     const h = huevo();
     const heredada = semilla % 10 < 8 ? perso([a, b][(semilla >>> 4) % 2]) : PERSOS[(semilla >>> 6) % 4];
+    Object.assign(h, Mente.heredar(a, b));
     Object.assign(h, { semilla, genes, perso: heredada, tipo: [a, b][(semilla >>> 2) % 2].tipo, padres: nombres, gen: Math.max(a.gen || 1, b.gen || 1) + 1, modo: a.modo });
     for (const p of remoto ? [a] : [a, b]) p.ultimaCria = p.edad;
     g.criaturas.push(h); elegir(g.criaturas.length - 1); return true;
@@ -171,6 +177,8 @@ const Juego = (() => {
     ['popos', 'popT', 'malT'].every(k => e[k] === undefined || num(e[k])) && (e.perso === undefined || PERSOS.includes(e.perso)) &&
     (e.almas === undefined || Array.isArray(e.almas) && e.almas.length <= 5 && e.almas.every(k => /^#[0-9a-f]{6}$/i.test(k))) &&
     (e.lab === undefined || num(e.lab?.n) && Array.isArray(e.lab.w) && e.lab.w.length === 8 && e.lab.w.every(x => Number.isFinite(x) && Math.abs(x) <= 6)) &&
+    (e.gato === undefined || num(e.gato?.n) && Array.isArray(e.gato.w) && e.gato.w.length === 7 && e.gato.w.every(x => Number.isFinite(x) && Math.abs(x) <= 6)) &&
+    (e.ppt === undefined || num(e.ppt?.n) && Array.isArray(e.ppt.h) && e.ppt.h.length === 12 && e.ppt.h.every(num)) &&
     (e.rango === undefined || num(e.rango) && e.rango <= 3) && (e.et === undefined || ['ent', 'dul', 'jug', 'sum', 't'].every(k => num(e.et?.[k]))) &&
     (e.padres === undefined || Array.isArray(e.padres) && e.padres.every(x => typeof x === 'string')) && (e.forma === null || EVOLUCIONES.some(x => x.id === e.forma));
 
@@ -205,7 +213,7 @@ const Juego = (() => {
   function jugaron(l) { for (const e of l) e.n.animo = tope(e.n.animo + 15); guardar(); }
 
   return {
-    practicar, hallar, cansar, perso, rumbo, encajar, sacar, llenarCaja, get caja() { return g.caja; },
+    aprender, practicar, hallar, cansar, perso, rumbo, encajar, sacar, llenarCaja, get caja() { return g.caja; },
     premiar(puntos) { contar('jug'); s.n.animo = tope(s.n.animo + Math.min(25, puntos * 2)); s.n.energia = tope(s.n.energia - 8); guardar(); },
     puedeCriar, criar, jugaron, puedePelear, registrarPelea, MAX, STATS, get s() { return s; }, get todas() { return g.criaturas; }, get activa() { return g.activa; },
     set factor(f) { avanzar(); factor = f; },

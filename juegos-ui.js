@@ -34,9 +34,12 @@ function empezar(idJuego, criaturas, yo) {
 function pintar() {
   const { juego, e, yo, nombres } = partida;
   const j = yo ?? [0, 1].find(k => juego.toca(e, k));
-  const puede = e.fin === null && juego.toca(e, j);
+  const puede = e.fin === null && juego.toca(e, j) && !partida.replay && !(partida.bot && j === 1);
   $('info').textContent = juego.texto(e, nombres) + ' ' +
     (e.fin !== null ? (e.fin < 0 ? '¡Empate!' : `¡Gana ${nombres[e.fin]}!`) : puede ? `Turno de ${nombres[j]}.` : 'Esperando a tu rival…');
+  $('info').textContent = $('info').textContent.replace('¡Gana Tú!', '¡Ganaste!').replace('Turno de Tú.', 'Tu turno.').replace('Punto de Tú.', 'Punto para ti.');
+  if (partida.replay) $('info').textContent = partida.final || `${juego.texto(e, nombres)} ${partida.nota?.() || ''}`;
+  else if (partida.nota) $('info').textContent += ' ' + partida.nota();
   $('jugadas').className = juego.rejilla ? 'rejilla' : '';
   $('jugadas').replaceChildren(...(puede || juego.rejilla ? juego.opciones(e) : []).map(([v, txt]) => {
     const b = document.createElement('button');
@@ -45,24 +48,29 @@ function pintar() {
     b.onclick = () => { if (yo !== null) Red.enviar({ t: 'jugada', v }); mover(j, v); };
     return b;
   }));
+  if (e.fin !== null && partida.otra) $('jugadas').append(Object.assign(boton('Otra partida', partida.otra), { className: 'otra' }));
 }
 
 function mover(j, v) {
   const p = partida;
   if (p.e.fin !== null || !p.juego.toca(p.e, j) || !p.juego.vale(p.e, j, v)) return;
+  p.antesDe?.(j, v);
   p.juego.jugar(p.e, j, v); p.t0 = t;
   if (p.e.fin !== null && !p.pagado) {
     p.pagado = true;
     Juego.jugaron(p.criaturas.map(c => Juego.todas.find(x => x.id === c.id)).filter((x, i) => x && (p.yo === null || p.yo === i)));
   }
   pintar();
+  p.alMover?.(j, v);
 }
 
-function terminar() {
+function terminar(seguir) {
   if (!partida) return;
+  const volver = partida.volver && !seguir;
   partida.modelos.forEach(m => soltar(m.grupo)); partida = null; dado.visible = false; quitarManos();
   document.body.classList.remove('peleando'); $('partida').hidden = true;
   cambiar();
+  if (volver) { irA('jugar'); $('mentesel').hidden = true; $('mentebtn').onclick(); }
 }
 
 function cuadroPartida() {

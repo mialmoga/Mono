@@ -24,7 +24,7 @@
     </div>
     <div id="panel" hidden>
       <section data-tab="cuidar"><h1 id="nombre"></h1><div id="barras"></div><div id="stats"></div><p id="rumbo"></p><p id="salud"></p><p id="familia"></p></section>
-      <section data-tab="jugar"><div class="fila"><button id="explorar">Explorar</button><button id="laberinto">Laberinto</button></div><div id="labsel" hidden><p id="labnota"></p><div class="fila"><button id="labpractica">Practicar</button></div><div class="fila"><select id="labrival" aria-label="Rival de carrera"></select><button id="labcarrera">Carrera</button></div></div><div class="fila"><button id="lluviaya">Lluvia de comida</button><button id="abrirjuegos">Entre dos</button></div><div id="jugar" hidden>
+      <section data-tab="jugar"><div class="fila"><button id="explorar">Explorar</button><button id="laberinto">Laberinto</button><button id="mentebtn">Mente</button></div><div id="mentesel" hidden><div class="fila"><select id="mentejuego" aria-label="Juego a entrenar"><option value="gato">Gato</option><option value="ppt">Piedra, papel o tijera</option></select></div><p id="mentenota"></p><div class="fila"><button id="mentecontigo">Jugar conmigo</button><button id="mentesola">Practicar solo</button></div><div class="fila"><select id="menterival" aria-label="Rival de duelo"></select><button id="menteduelo">Duelo</button></div></div><div id="labsel" hidden><p id="labnota"></p><div class="fila"><button id="labpractica">Practicar</button></div><div class="fila"><select id="labrival" aria-label="Rival de carrera"></select><button id="labcarrera">Carrera</button></div></div><div class="fila"><button id="lluviaya">Lluvia de comida</button><button id="abrirjuegos">Entre dos</button></div><div id="jugar" hidden>
   <div class="fila"><select id="cualjuego" aria-label="Juego"></select></div>
   <div class="fila"><select id="p0" aria-label="Primera criatura"></select><select id="p1" aria-label="Segunda criatura"></select></div>
   <div class="fila"><button id="empezar">Jugar</button></div>
@@ -39,7 +39,7 @@
   
   <div id="duelo" hidden><div class="fila"><select id="mia" aria-label="Tu criatura"></select><select id="miest" aria-label="Tu estrategia"></select></div>
     <div class="fila"><button id="listo" hidden>¡Listo para pelear!</button></div>
-    <div class="fila"><select id="forma" aria-label="Tipo de pelea"><option value="arcade">Arcade en vivo</option><option value="auto">Automática</option><option value="laberinto">Laberinto</option></select><select id="riesgo" aria-label="Qué se juega"><option value="nada">Amistoso</option><option value="apuesta">Apuesta</option><option value="muerte">A muerte</option></select></div>
+    <div class="fila"><select id="forma" aria-label="Tipo de pelea"><option value="arcade">Arcade en vivo</option><option value="auto">Automática</option><option value="laberinto">Laberinto</option><option value="gato">Gato listo</option><option value="ppt">Piedra papel tijera</option></select><select id="riesgo" aria-label="Qué se juega"><option value="nada">Amistoso</option><option value="apuesta">Apuesta</option><option value="muerte">A muerte</option></select></div>
     <div class="fila"><select id="puesta" aria-label="Tu apuesta" hidden></select><button id="retarred">Retar</button><button id="aceptarreto" hidden>Aceptar reto</button><button id="norreto" hidden>No</button></div>
     <div class="fila"><select id="juegored" aria-label="Juego"></select><button id="invitar">Invitar a jugar</button><button id="aceptar" hidden>Aceptar</button></div>
     <div class="fila"><button id="criarred">Criar juntos</button><button id="criarok" hidden>Aceptar cría</button></div></div>
@@ -67,7 +67,7 @@
 <script src="criatura.js"></script>
 <script src="tipos.js"></script>
 <script src="evoluciones.js"></script>
-<script src="juego.js"></script><script src="cerebro.js"></script>
+<script src="juego.js"></script><script src="cerebro.js"></script><script src="mente.js"></script>
 <script src="peleas.js"></script>
 <script src="qrcode.js"></script>
 <script src="jsQR.js"></script>
@@ -172,7 +172,7 @@ function lcd() {
   $('stats').hidden = !s.nacida || s.muerta;
   const nombreForma = id => EVOLUCIONES.find(e => e.id === id)?.nombre;
   $('rumbo').textContent = !s.nacida || s.muerta ? '' : `Etapa: ${Juego.fase()}. ` + (['bebé', 'niño', 'joven'].includes(Juego.fase()) ? `Va camino a: ${nombreForma(Juego.rumbo(s))}.` : s.rango ? `Veterano ${'★'.repeat(s.rango)}` : '');
-  $('salud').textContent = s.nacida ? `Laberinto: ${s.lab ? `${maestriaDe(s.lab)}% (${s.lab.n} prácticas)` : 'sin practicar'}. Modo: ${s.modo === 'sobreviviente' ? 'sobreviviente' : 'compañero eterno'}. Carácter: ${NOMBRE_PERSO[Juego.perso(s)]}. Salud: ${s.muerta ? 'fantasma' : s.enfermo ? 'enfermo' : 'bien'}.` : '';
+  $('salud').textContent = s.nacida ? `Laberinto: ${s.lab ? `${maestriaDe(s.lab)}% (${s.lab.n} prácticas)` : 'sin practicar'}. Gato: ${s.gato ? Mente.maestriaGato(s.gato) + '%' : 'sin practicar'}. Piedra: ${s.ppt ? 'astucia ' + Math.round(Mente.astucia(s.ppt) * 100) + '%' : 'sin practicar'}. Modo: ${s.modo === 'sobreviviente' ? 'sobreviviente' : 'compañero eterno'}. Carácter: ${NOMBRE_PERSO[Juego.perso(s)]}. Salud: ${s.muerta ? 'fantasma' : s.enfermo ? 'enfermo' : 'bien'}.` : '';
   $('familia').textContent = (s.almas?.length ? `Almas absorbidas: ${s.almas.length}. ` : '') + (s.padres ? `Generación ${s.gen}. Hijo de ${s.padres.join(' y ')}.` : '');
   $('stats').textContent = `Fuerza ${s.fuerza}  Velocidad ${s.velocidad}  Defensa ${s.defensa}  Victorias ${s.victorias}`;
   $('nombre').textContent = s.nacida ? c.nombre : 'HUEVO';
@@ -524,6 +524,6 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 <script src="vida.js"></script>
 <script src="anima.js"></script>
 <script src="caja.js"></script>
-<script src="arcade.js"></script><script src="duelo.js"></script><script src="laberinto.js"></script>
+<script src="arcade.js"></script><script src="duelo.js"></script><script src="laberinto.js"></script><script src="mente-ui.js"></script>
 <script src="mapa.js"></script>
 <script src="carcasa.js"></script></body></html>

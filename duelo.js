@@ -59,7 +59,7 @@ $('norreto').onclick = () => { suReto = null; Red.enviar({ t: 'noreto' }); pinta
 
 function leerRival(m) {
   const [criatura] = Juego.leer(JSON.stringify({ app: 'tamagotchi', v: 1, criaturas: [m.criatura] }));
-  if (!['arcade', 'auto', 'laberinto'].includes(m.forma) || !['nada', 'apuesta', 'muerte'].includes(m.riesgo) || !Peleas.ESTRATEGIAS[m.estrategia]) return;
+  if (!['arcade', 'auto', 'laberinto', 'gato', 'ppt'].includes(m.forma) || !['nada', 'apuesta', 'muerte'].includes(m.riesgo) || !Peleas.ESTRATEGIAS[m.estrategia]) return;
   if (m.riesgo === 'apuesta' && !puestaValida(m.puesta) || m.riesgo === 'muerte' && criatura.muerta) return;
   return { criatura, puesta: m.riesgo === 'apuesta' ? m.puesta : null, estrategia: m.estrategia, forma: m.forma, riesgo: m.riesgo, semilla: m.semilla >>> 0 };
 }
@@ -73,7 +73,7 @@ function mensajeReto(m) {
     if (ocupado()) return Red.enviar({ t: 'noreto' });
     suReto = el; miReto = null; irA('pelear'); $('red').hidden = false; llenar(); pintarReto();
     const que = el.riesgo === 'muerte' ? 'A MUERTE' : el.riesgo === 'apuesta' ? `por ${nombrePuesta(el.puesta)}` : 'amistoso';
-    redDice(`${nombreDe(el.criatura)} te reta (${{ arcade: 'arcade', auto: 'automática', laberinto: 'laberinto' }[el.forma]}, ${que}). Elige tu Mono.`);
+    redDice(`${nombreDe(el.criatura)} te reta (${{ arcade: 'arcade', auto: 'automática', laberinto: 'laberinto', gato: 'gato', ppt: 'piedra, papel o tijera' }[el.forma]}, ${que}). Elige tu Mono.`);
     sonar('nace');
   } else if (miReto && el.riesgo === miReto.riesgo && el.forma === miReto.forma) { // 'acepto'
     const yo = miReto; miReto = null;
@@ -127,6 +127,12 @@ function pelearReto(yo, el, semilla) {
     return;
   }
   const quienes = host ? [real, el.criatura] : [el.criatura, real];
+  if (yo.forma === 'gato' || yo.forma === 'ppt') {
+    const serie = Mente.simular(yo.forma, par.map(x => x.criatura), semilla);
+    const nota = saldar(serie.ganador === lugar, yo, el); Juego.registrarPelea(quienes[serie.ganador], quienes[1 - serie.ganador]);
+    mostrarSerie(yo.forma, par.map(x => x.criatura), serie, () => nota);
+    return;
+  }
   if (yo.forma === 'laberinto') {
     $('labsel').hidden = true;
     let nota = '';
