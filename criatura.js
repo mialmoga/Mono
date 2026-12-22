@@ -1,0 +1,157 @@
+// Generador low-poly toon: la misma semilla produce la misma criatura.
+// tipos.js sigue decidiendo nombre y familia (ataques); aquí se dibuja el cuerpo.
+const Criaturas = (() => {
+  const tipos = [];
+  function azar(semilla) { // mulberry32
+    let a = semilla >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const tonos = new THREE.DataTexture(new Uint8Array([77, 77, 77, 255, 166, 166, 166, 255, 255, 255, 255, 255]), 3, 1);
+  tonos.minFilter = tonos.magFilter = THREE.NearestFilter; tonos.generateMipmaps = false; tonos.needsUpdate = true;
+  const toon = color => { const m = new THREE.MeshToonMaterial({ color, gradientMap: tonos }); m.flatShading = true; return m; };
+  const borde = new THREE.MeshBasicMaterial({ color: 0x1d2614, side: THREE.BackSide });
+  const NE = new THREE.MeshBasicMaterial({ color: 0x1b1b2a }), BL = new THREE.MeshBasicMaterial({ color: 0xffffff }), RS = new THREE.MeshBasicMaterial({ color: 0xff8fb0 });
+  const G = {
+    sph: new THREE.SphereGeometry(1, 8, 6), ico: new THREE.IcosahedronGeometry(1, 1), box: new THREE.BoxGeometry(1, 1, 1),
+    cone3: new THREE.ConeGeometry(1, 1, 3), cone5: new THREE.ConeGeometry(1, 1, 5), cap: new THREE.CapsuleGeometry(0.1, 0.42, 2, 6),
+    tor: new THREE.TorusGeometry(0.1, 0.03, 4, 8, Math.PI), curl: new THREE.TorusGeometry(0.2, 0.05, 4, 8, Math.PI * 1.5),
+    cyl: new THREE.CylinderGeometry(1, 1, 1, 6)
+  };
+  const S3 = n => [n, n, n];
+  function part(par, geo, mat, { p = [0, 0, 0], s = [1, 1, 1], r = [0, 0, 0], o = 0.045 } = {}) {
+    const m = new THREE.Mesh(geo, mat); m.position.set(...p); m.scale.set(...s); m.rotation.set(...r);
+    if (o > 0) { const k = new THREE.Mesh(geo, borde); k.scale.set(1 + o / s[0], 1 + o / s[1], 1 + o / s[2]); m.add(k); }
+    par.add(m); return m;
+  }
+  function sobre(f, th, ph) {
+    const x = f.W * Math.sin(ph) * Math.sin(th), y = f.cy + f.H * Math.cos(ph), z = f.D * Math.sin(ph) * Math.cos(th);
+    const n = new THREE.Vector3(x / (f.W * f.W), (y - f.cy) / (f.H * f.H), z / (f.D * f.D)).normalize();
+    return { p: new THREE.Vector3(x, y, z), n };
+  }
+  const zde = (f, x, y) => f.box ? f.D : f.D * (f.k || 1) * Math.sqrt(Math.max(0.08, 1 - (x / f.W) ** 2 - ((y - f.cy) / f.H) ** 2));
+
+  function rasgos(semilla) {
+    const r = azar(semilla ^ 0x9e3779b9), pick = a => a[Math.floor(r() * a.length)], T = {};
+    T.shape = pick(['blob', 'blob', 'tall', 'wide', 'pear', 'gem', 'cube']);
+    T.hue = r(); T.sat = 0.5 + r() * 0.35; T.lig = 0.52 + r() * 0.12; T.hue2 = (T.hue + 0.08 + r() * 0.5) % 1;
+    T.eyes = pick([2, 2, 2, 2, 1, 3]); T.eyeSize = 0.75 + r() * 0.55; T.eyeGap = 0.75 + r() * 0.5; T.eyeStyle = pick(['dot', 'dot', 'big']);
+    T.ears = pick(['none', 'cone', 'ball', 'bunny', 'fin', 'cone', 'ball']); T.horns = pick(['none', 'none', 'one', 'two']);
+    T.tail = pick(['none', 'ball', 'cone', 'curl', 'ball']); T.arms = r() < 0.7; T.feet = r() < 0.85;
+    T.antenna = pick(['none', 'none', 'one', 'two']); T.spots = pick(['none', 'none', 'dots', 'belly', 'belly']);
+    T.cheeks = r() < 0.6; T.wings = pick(['none', 'none', 'none', 'small']);
+    return T;
+  }
+
+  function cuerpo(semilla) {
+    const T = rasgos(semilla), R = azar(semilla ^ 0x1234567), inner = new THREE.Group();
+    const piezas = { ojos: [], brazos: [], orejas: [], alas: [], antenas: [], cola: null, boca: null, nino: [], adulto: [] };
+    const hsl = (h, s, l) => new THREE.Color().setHSL(h, s, l);
+    const mM = toon(hsl(T.hue, T.sat, T.lig)), mS = toon(hsl(T.hue2, T.sat, T.lig - 0.06)), mL = toon(hsl(T.hue, T.sat * 0.6, Math.min(0.9, T.lig + 0.26)));
+    let core, f;
+    switch (T.shape) {
+      case 'tall': core = f = { cy: 1.1, W: 0.72, H: 1.1, D: 0.7 }; part(inner, G.sph, mM, { p: [0, 1.1, 0], s: [0.72, 1.1, 0.7] }); break;
+      case 'wide': core = f = { cy: 0.68, W: 1.15, H: 0.68, D: 0.9 }; part(inner, G.sph, mM, { p: [0, 0.68, 0], s: [1.15, 0.68, 0.9] }); break;
+      case 'pear': core = { cy: 0.62, W: 0.95, H: 0.62, D: 0.85 }; f = { cy: 1.57, W: 0.7, H: 0.6, D: 0.62 };
+        part(inner, G.sph, mS, { p: [0, 0.62, 0], s: [0.95, 0.62, 0.85] }); part(inner, G.sph, mM, { p: [0, 1.57, 0], s: [0.7, 0.6, 0.62] }); break;
+      case 'gem': core = f = { cy: 1, W: 0.85, H: 1, D: 0.85, k: 0.92 }; part(inner, G.ico, mM, { p: [0, 1, 0], s: [0.85, 1, 0.85] }); break;
+      case 'cube': core = f = { cy: 0.8, W: 0.85, H: 0.8, D: 0.8, box: true }; part(inner, G.box, mM, { p: [0, 0.8, 0], s: [1.7, 1.6, 1.6] }); break;
+      default: core = f = { cy: 0.82, W: 0.95, H: 0.82, D: 0.85 }; part(inner, G.sph, mM, { p: [0, 0.82, 0], s: [0.95, 0.82, 0.85] });
+    }
+    const top = f.cy + f.H;
+    if (T.feet) [-1, 1].forEach(x => part(inner, G.sph, mS, { p: [x * 0.4 * core.W, 0.1, 0.2 * core.D], s: [0.17, 0.11, 0.22] }));
+    const er = 0.11 * T.eyeSize + 0.01;
+    const ep = T.eyes === 1 ? [[0, 0.1]] : T.eyes === 2 ? [[-0.38 * T.eyeGap, 0.12], [0.38 * T.eyeGap, 0.12]] : [[-0.42, 0.05], [0.42, 0.05], [0, 0.42]];
+    for (const [nx, ny] of ep) {
+      const x = nx * f.W, y = f.cy + ny * f.H, g = new THREE.Group();
+      g.position.set(x, y, zde(f, x, y) + er * 0.1); inner.add(g);
+      if (T.eyeStyle === 'big') { part(g, G.sph, BL, { s: [er * 1.5, er * 1.7, er * 0.6], o: 0.015 }); part(g, G.sph, NE, { p: [0, 0, er * 0.3], s: [er * 0.85, er, er * 0.4], o: 0 }); }
+      else part(g, G.sph, NE, { s: [er, er * 1.1, er * 0.7], o: 0 });
+      part(g, G.sph, BL, { p: [er * 0.28, er * 0.34, er * 0.75], s: S3(er * 0.24), o: 0 });
+      piezas.ojos.push(g);
+    }
+    const my = f.cy - 0.3 * f.H, mg = new THREE.Group(); mg.position.set(0, my, zde(f, 0, my) + 0.02); inner.add(mg);
+    piezas.boca = {
+      smile: part(mg, G.tor, NE, { r: [0, 0, Math.PI], p: [0, 0.05, 0], o: 0 }), sad: part(mg, G.tor, NE, { p: [0, -0.03, 0], o: 0 }),
+      open: part(mg, G.sph, NE, { s: [0.09, 0.07, 0.04], o: 0 }), flat: part(mg, G.box, NE, { s: [0.12, 0.025, 0.03], o: 0 })
+    };
+    if (T.cheeks) [-1, 1].forEach(s => { const x = s * 0.62 * f.W, y = f.cy - 0.12 * f.H; part(inner, G.sph, RS, { p: [x, y, zde(f, x, y) - 0.02], s: [0.1, 0.07, 0.03], r: [0, s * 0.35, 0], o: 0 }); });
+
+    // Rasgos de joven (nino) y de adulto
+    const N = new THREE.Group(), A = new THREE.Group(); inner.add(N, A); piezas.nino.push(N); piezas.adulto.push(A);
+    if (T.arms) [-1, 1].forEach(s => {
+      const g = new THREE.Group(); g.position.set(s * core.W * 0.95, core.cy + core.H * 0.1, 0.05); N.add(g);
+      part(g, G.sph, mS, { p: [s * 0.1, -0.05, 0], s: S3(0.14) }); g.rotation.z = -s * 0.3; piezas.brazos.push({ g, base: -s * 0.3, ph: s });
+    });
+    [-1, 1].forEach(s => {
+      let m = null;
+      if (T.ears === 'cone') m = part(N, G.cone5, mS, { p: [s * 0.55 * f.W, top - 0.02, 0], s: [0.17, 0.4, 0.17], r: [0, 0, -s * 0.4] });
+      else if (T.ears === 'ball') m = part(N, G.sph, mS, { p: [s * 0.68 * f.W, f.cy + f.H * 0.75, 0], s: S3(0.2) });
+      else if (T.ears === 'bunny') m = part(N, G.cap, mS, { p: [s * 0.38 * f.W, top + 0.2, 0], r: [0, 0, -s * 0.15], o: 0.04 });
+      else if (T.ears === 'fin') m = part(N, G.cone3, mS, { p: [s * f.W * 0.98, f.cy + 0.2 * f.H, 0], s: [0.2, 0.45, 0.07], r: [0, 0, -s * 1.2] });
+      if (m) piezas.orejas.push({ m, base: m.rotation.z, ph: s });
+    });
+    if (T.tail !== 'none') {
+      const ty = core.cy - 0.25 * core.H, tz = -core.D * 0.98;
+      piezas.cola = T.tail === 'ball' ? part(N, G.sph, mL, { p: [0, ty, tz], s: S3(0.17) })
+        : T.tail === 'cone' ? part(N, G.cone5, mL, { p: [0, ty + 0.1, tz - 0.1], s: [0.13, 0.45, 0.13], r: [-1.6, 0, 0] })
+        : part(N, G.curl, mL, { p: [0, ty, tz], r: [0, Math.PI / 2, 0], o: 0.03 });
+    }
+    if (T.spots === 'belly') part(N, G.sph, mL, { p: [0, core.cy - 0.38 * core.H, core.box ? core.D : core.D * 0.86], s: [core.W * 0.55, core.H * 0.5, 0.2 * core.D], o: 0 });
+    if (T.spots === 'dots' && !f.box) for (let i = 0; i < 7; i++) {
+      const arriba = R() < 0.6, th = arriba ? (R() * 2 - 1) * 1.5 : (R() < 0.5 ? -1 : 1) * (1.1 + R() * 0.5), ph = arriba ? 0.35 + R() * 0.5 : 1 + R() * 0.9;
+      const e = sobre(f, th, ph), m = part(N, G.sph, mS, { p: e.p.toArray(), s: [0.1, 0.1, 0.04], o: 0 });
+      m.lookAt(e.p.clone().add(e.n));
+    }
+    if (T.horns !== 'none') (T.horns === 'one' ? [0] : [-1, 1]).forEach(s => part(A, G.cone5, mL, { p: [s * 0.3 * f.W, top - 0.06, 0], s: [0.09, 0.32, 0.09], r: [0, 0, -s * 0.25] }));
+    if (T.antenna !== 'none') (T.antenna === 'one' ? [0] : [-1, 1]).forEach(s => {
+      const g = new THREE.Group(); g.position.set(s * 0.3 * f.W, top - 0.04, 0); A.add(g);
+      part(g, G.cyl, NE, { p: [0, 0.2, 0], s: [0.025, 0.4, 0.025], o: 0 });
+      part(g, G.sph, new THREE.MeshBasicMaterial({ color: hsl((T.hue + 0.5) % 1, 0.9, 0.6) }), { p: [0, 0.42, 0], s: S3(0.08) });
+      piezas.antenas.push({ g, base: s * 0.15, ph: s });
+    });
+    if (T.wings !== 'none') [-1, 1].forEach(s => {
+      const g = new THREE.Group(); g.position.set(s * core.W * 0.8, core.cy + 0.2 * core.H, -core.D * 0.5); A.add(g);
+      part(g, G.cone3, mL, { p: [s * 0.3, 0.15, 0], s: [0.3, 0.6, 0.07], r: [0, 0, -s * 1.2] }); piezas.alas.push({ g, sx: s });
+    });
+    return { inner, piezas, col: { piel: '#' + mM.color.clone().convertLinearToSRGB().getHexString() } };
+  }
+
+  function crear(semilla, tipoId) {
+    // Misma secuencia de azar que antes: así cada criatura conserva su nombre y familia
+    const r = azar(semilla), al = (a, b) => a + r() * (b - a), uno = l => l[Math.floor(r() * l.length)];
+    const sorteo = uno(tipos), tipo = tipos.find(x => x.id === tipoId) || sorteo, h = r();
+    uno([0.1, 0.5, 0.85]);
+    tipo.armar({ al, uno, col: {}, bola() {}, cono() {}, ojos() {} });
+    const silaba = () => uno(['mo', 'pi', 'ku', 'za', 'lu', 'ne', 'bo', 'ti', 'ra', 'chi']);
+    const nombre = silaba() + silaba() + (r() < 0.3 ? silaba() : '');
+
+    const { inner, piezas, col } = cuerpo(semilla);
+    // Normaliza tamaño para que todas quepan en pantalla y en la arena
+    inner.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(inner);
+    inner.scale.setScalar(Math.min(1, 1.75 / bb.max.y, 0.9 / Math.max(bb.max.x, -bb.min.x)));
+    const grupo = new THREE.Group(); grupo.add(inner);
+    for (const k in piezas.boca) piezas.boca[k].visible = k === 'smile';
+    return { grupo, ...piezas, semilla, tipo: tipo.nombre, tipoId: tipo.id, col, nombre: nombre[0].toUpperCase() + nombre.slice(1),
+      etapa(fase) { piezas.nino.forEach(g => g.visible = fase !== 'bebé'); piezas.adulto.forEach(g => g.visible = fase === 'adulto'); } };
+  }
+
+  function huevo(col) {
+    const g = new THREE.Group(), r = azar(parseInt(col.piel.slice(1), 16));
+    const f = { cy: 0.9, W: 0.7, H: 0.9, D: 0.7 }, base = toon(new THREE.Color().setHSL(r(), 0.55, 0.82)), mancha = toon(col.piel);
+    part(g, G.sph, base, { p: [0, 0.9, 0], s: [0.7, 0.9, 0.7] });
+    for (let i = 0; i < 8; i++) {
+      const e = sobre(f, (r() * 2 - 1) * 1.6, 0.5 + r() * 1.8), m = part(g, G.sph, mancha, { p: e.p.toArray(), s: [0.12, 0.12, 0.05], o: 0 });
+      m.lookAt(e.p.clone().add(e.n));
+    }
+    return g;
+  }
+
+  return { tipo: t => tipos.push(t), crear, huevo, toon };
+})();

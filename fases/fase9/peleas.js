@@ -1,0 +1,44 @@
+// Combate determinista: mismos datos y semilla dan la misma pelea en cualquier teléfono.
+const Peleas = (() => {
+  const ESTRATEGIAS = {
+    // Triángulo: cada una tiene ventaja sobre la que indica "vence"
+    atacar: { nombre: 'Atacar', ritmo: 1.15, vence: 'arriesgar' },
+    cuidarse: { nombre: 'Cuidarse', ritmo: 0.85, vence: 'atacar' },
+    arriesgar: { nombre: 'Arriesgar', ritmo: 1, vence: 'cuidarse' } // además falla 1 de 4, crítico 1 de 4
+  };
+  function azar(a) {
+    return () => {
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const vidaDe = e => e.edad >= 72 ? 70 : e.edad >= 24 ? 60 : 50;
+  const forma = e => 0.7 + 0.3 * (e.n.comida + e.n.energia + e.n.animo + e.n.limpieza) / 400;
+
+  function simular(luchadores, estrategias, semilla) {
+    const r = azar(semilla), max = luchadores.map(vidaDe), vida = [...max], turnos = [];
+    const [a, b] = luchadores;
+    let q = a.velocidad === b.velocidad ? (r() < 0.5 ? 0 : 1) : a.velocidad > b.velocidad ? 0 : 1;
+    while (vida[0] > 0 && vida[1] > 0 && turnos.length < 40) {
+      const yo = luchadores[q], otro = luchadores[1 - q], e = estrategias[q];
+      const esquiva = Math.max(0.02, Math.min(0.35, 0.08 + (otro.velocidad - yo.velocidad) * 0.004));
+      const suerte = r(), evade = r(), variacion = 0.8 + r() * 0.4;
+      let tipo = 'golpe', dano = 0;
+      if (e === 'arriesgar' && suerte < 0.25) tipo = 'falla';
+      else if (evade < esquiva) tipo = 'esquiva';
+      else {
+        if (e === 'arriesgar' && suerte >= 0.75) tipo = 'critico';
+        dano = Math.max(1, Math.round((7 + yo.fuerza * 0.25) * variacion * forma(yo) * (tipo === 'critico' ? 2.2 : 1)
+          * ESTRATEGIAS[e].ritmo * ESTRATEGIAS[estrategias[1 - q]].ritmo
+          * (ESTRATEGIAS[e].vence === estrategias[1 - q] ? 1.08 : 1) * 30 / (30 + otro.defensa * 0.5)));
+        vida[1 - q] = Math.max(0, vida[1 - q] - dano);
+      }
+      turnos.push({ quien: q, tipo, dano, vida: [...vida] });
+      q = 1 - q;
+    }
+    return { turnos, max, ganador: vida[0] / max[0] >= vida[1] / max[1] ? 0 : 1 };
+  }
+  return { ESTRATEGIAS, simular };
+})();
