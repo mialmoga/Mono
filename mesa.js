@@ -1,6 +1,6 @@
 // Juegos de mesa en compañía: batalla naval y lotería de Monos.
 // Contra un Mono de la casa o con otro teléfono (mensajes { t: 'mesa', k, ... }).
-const MESAS = { naval: 'Batalla naval', loteria: 'Lotería', cartas: 'Guerra de cartas' };
+const MESAS = { naval: 'Batalla naval', loteria: 'Lotería', cartas: 'Guerra de cartas', karts: 'Carreritas' };
 const APUESTAS = [0, 5, 10, 25, 50]; // solo entre dos teléfonos
 const enPartida = m => !!(m?.red && m.puesta && m.fase && m.fase !== 'fin');
 function pagar(n) { bolsa.monedas = Math.max(0, bolsa.monedas + n); guardarBolsa(); }
@@ -63,9 +63,13 @@ function invitarMesa(j) {
   mostrarMesa(nodo('p', { className: 'titulo', textContent: MESAS[j] }), nodo('p', { textContent: `¿Qué apuestan? Tienes ${bolsa.monedas}.` }), ...opciones);
 }
 function enviarInvitacion(j, p) {
-  mesa = { j, red: true, esperando: true, puesta: p }; mandar({ k: 'invita', j, p, c: miCarta() });
+  const pista = j === 'karts' ? $('kpista').value || 'pueblo' : undefined, no = pista && Carreras.puede(pista);
+  if (no) return mostrarMesa(nodo('p', { textContent: no }));
+  mesa = { j, red: true, esperando: true, puesta: p, pista }; mandar({ k: 'invita', j, p, c: miCarta(), x: pista && Carreras.paquete(pista) });
   mostrarMesa(nodo('p', { textContent: `Invitaste a jugar ${MESAS[j]}${p ? ` por ${p} monedas` : ''}. Esperando…` }));
 }
+// La carrera no usa la mesa: se cierra y arranca la pista
+function arrancaKarts(semilla, pista, x, puesta) { cerrarMesa(); Carreras.empezarRed(semilla, pista, x, puesta); }
 function empezarMesa(j, red, semilla = crypto.getRandomValues(new Uint32Array(1))[0], suya = null, puesta = 0) {
   clearInterval(mesa?.reloj); clearTimeout(mesa?.espera);
   mesa = { j, red, semilla, puesta: red ? puesta : 0 };
@@ -318,21 +322,25 @@ function mensajeMesa(msg) {
     if (!MESAS[msg.j]) return;
     // los dos invitaron a la vez: con la misma apuesta arranca quien creó la sala; si no, manda la suya
     if (m?.esperando && m.j === msg.j) {
-      if (m.puesta === p) { if (host) { const semilla = crypto.getRandomValues(new Uint32Array(1))[0]; mandar({ k: 'va', j: msg.j, p, semilla, c: miCarta() }); empezarMesa(msg.j, true, semilla, msg.c, p); } return; }
+      if (m.puesta === p) { if (host) { const semilla = crypto.getRandomValues(new Uint32Array(1))[0], karts = msg.j === 'karts'; mandar({ k: 'va', j: msg.j, p, semilla, c: miCarta(), x: karts ? Carreras.paquete(m.pista) : undefined }); karts ? arrancaKarts(semilla, m.pista, msg.x, p) : empezarMesa(msg.j, true, semilla, msg.c, p); } return; }
       if (host) return;
-    } else if (ocupado() || m?.fase && m.fase !== 'fin') return mandar({ k: 'no' });
+    } else if ((msg.j === 'karts' && Carreras.libre(), ocupado()) || m?.fase && m.fase !== 'fin') return mandar({ k: 'no' });
     irA(null); cerrar(); clearInterval(m?.reloj); clearTimeout(m?.espera); mesa = { j: msg.j, red: true }; sonar('nace');
+    const karts = msg.j === 'karts', pista = karts ? msg.x?.pista : undefined;
     const si = bot('Aceptar', () => {
+      const no = karts && Carreras.puede(pista);
+      if (no) { sonar('no'); si.textContent = no; return; }
       const semilla = crypto.getRandomValues(new Uint32Array(1))[0];
-      mandar({ k: 'va', j: msg.j, p, semilla, c: miCarta() }); empezarMesa(msg.j, true, semilla, msg.c, p);
+      mandar({ k: 'va', j: msg.j, p, semilla, c: miCarta(), x: karts ? Carreras.paquete(pista) : undefined });
+      karts ? arrancaKarts(semilla, pista, msg.x, p) : empezarMesa(msg.j, true, semilla, msg.c, p);
     });
     si.disabled = p > bolsa.monedas;
-    const texto = `Tu rival te invita a jugar ${MESAS[msg.j]}${p ? ` por ${p} monedas` : ''}.${si.disabled ? ` No te alcanza: tienes ${bolsa.monedas}.` : ''}`;
+    const texto = `Tu rival te invita a jugar ${MESAS[msg.j]}${karts ? ` en ${Carreras.pistaNombre(pista)}` : ''}${p ? ` por ${p} monedas` : ''}.${si.disabled ? ` No te alcanza: tienes ${bolsa.monedas}.` : ''}`;
     return mostrarMesa(nodo('p', { textContent: texto }), fila(si));
   }
   if (!m?.red) return;
   // la apuesta solo vale si los dos teléfonos dicen la misma
-  if (msg.k === 'va' && m.esperando && msg.j === m.j) return empezarMesa(m.j, true, msg.semilla >>> 0, msg.c, p === m.puesta ? p : 0);
+  if (msg.k === 'va' && m.esperando && msg.j === m.j) return m.j === 'karts' ? arrancaKarts(msg.semilla >>> 0, msg.x?.pista, msg.x, p === m.puesta ? p : 0) : empezarMesa(m.j, true, msg.semilla >>> 0, msg.c, p === m.puesta ? p : 0);
   if (msg.k === 'no' || msg.k === 'salgo') {
     const gano = msg.k === 'salgo' && enPartida(m) ? m.puesta : 0;
     if (gano) pagar(gano);
@@ -358,4 +366,8 @@ function mensajeMesa(msg) {
 window.mensajeMesa = mensajeMesa;
 window.hayMesa = () => !!mesa;
 window.mesaCerrada = () => { if (mesa?.red) { cerrarMesa(); decir('Se cerró la conexión.'); lcd(); } };
+$('karred').onclick = () => {
+  if (!hayRed()) { irA('jugar'); $('otrotel').click(); return redDice('Conéctense y vuelvan a tocar Carreritas.'); }
+  irA(null); invitarMesa('karts');
+};
 for (const [id, j] of [['naval', 'naval'], ['loteria', 'loteria'], ['cartas', 'cartas']]) { $(id).onclick = () => abrirMesa(j); $(id + 'red').onclick = () => { irA(null); invitarMesa(j); }; }

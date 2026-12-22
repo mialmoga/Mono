@@ -25,7 +25,7 @@ Juega aquí: https://mialmoga.github.io/Mono/
 - Pelea arcade, pelea automática y torneo.
 - Laberinto, Mente, batalla naval, lotería y guerra de cartas.
 - Explorar para hallar huevos y criaturas.
-- Carreritas en kart contra tus otros Monos.
+- Carreritas en kart contra tus otros Monos, o contra un amigo con dos teléfonos y apuesta.
 
 **Entre dos teléfonos**
 - Pelear, apostar, criar y jugar.
