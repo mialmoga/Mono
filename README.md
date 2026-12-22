@@ -25,6 +25,7 @@ Juega aquí: https://mialmoga.github.io/Mono/
 - Pelea arcade, pelea automática y torneo.
 - Laberinto, Mente, batalla naval, lotería y guerra de cartas.
 - Explorar para hallar huevos y criaturas.
+- Carreritas en kart contra tus otros Monos.
 
 **Entre dos teléfonos**
 - Pelear, apostar, criar y jugar.
@@ -57,3 +58,9 @@ Haz un respaldo de vez en cuando: **Guardería → Exportar → Respaldo**. Para
 Es HTML, CSS y JavaScript sin compilación: sube la carpeta completa a cualquier hosting estático, como GitHub Pages. Si cambias archivos, sube el número de versión del caché en `sw.js`.
 
 Usa [Three.js](https://threejs.org), jsQR y qrcode.js, incluidos en la carpeta.
+
+## Licencia
+
+[GNU GPL v3](LICENSE). Clónalo y haz tu versión; si la compartes, debe seguir siendo libre bajo la misma licencia.
+
+Las librerías incluidas y la fuente conservan sus propias licencias.

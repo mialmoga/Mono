@@ -91,6 +91,7 @@
     if (ceremonia) return null; // la evolución trae su propia fanfarria
     if (lucha) return lucha.fin !== null ? null : lucha.jefe ? 'jefe' : 'combate';
     if (pelea) return 'combate';
+    if (carrera) return carrera.fin !== null ? null : 'combate';
     if (pueblo || mapa) return 'pueblo';
     if (partida || lluvia || laber || window.hayMesa?.()) return 'juego';
     return null; // en casa, silencio: que se oiga al Mono

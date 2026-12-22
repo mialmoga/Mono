@@ -1,0 +1,333 @@
+// Carreritas: karts de Monos. Acelera solo; palanca para girar, derrape con turbo y objetos.
+(() => {
+  const ANCHO = 7, VUELTAS = 3, N = 400;
+  const PISTAS = {
+    pueblo: { nombre: 'Pueblo', pasto: '#a8c878', camino: '#8d8799', cielo: ['#8fd4ff', '#d9f2ff'], pts: [[0, -34], [30, -32], [44, -8], [28, 8], [42, 30], [12, 40], [-8, 22], [-34, 34], [-46, 8], [-32, -26]] },
+    bosque: { nombre: 'Bosque', pasto: '#4f8a52', camino: '#b08a5e', cielo: ['#6fb6a8', '#d6f0c8'], pts: [[0, -40], [34, -30], [20, -6], [44, 14], [30, 40], [2, 24], [-20, 44], [-44, 26], [-24, 2], [-42, -24]] },
+    playa: { nombre: 'Playa', pasto: '#e8d49a', camino: '#c79a6b', cielo: ['#54c4f0', '#ffe9c2'], pts: [[-10, -36], [28, -38], [46, -14], [40, 16], [16, 20], [8, 42], [-24, 40], [-28, 14], [-46, -4], [-38, -28]] },
+    mar: { nombre: 'Fondo del mar', pasto: '#7ea59a', camino: '#d9c28a', cielo: ['#1d5c8f', '#63c7e6'], pts: [[0, -38], [36, -28], [36, 4], [14, 8], [30, 36], [-4, 42], [-18, 18], [-42, 28], [-46, -10], [-22, -32]] } };
+  const OBJETOS = { popo: 'Popó', turbo: 'Manzana turbo', burbuja: 'Burbuja', disparo: 'Disparo' };
+  const VECINOS_K = [['Doña Pico', 1234567], ['Don Musgo', 7654321], ['Tita', 24681357]];
+
+  const corre = e => e.nacida && (e.muerta || !e.durmiendo && !e.enfermo && e.n.energia >= 15);
+  const impide = () => { const s = Juego.s; return !s.nacida ? 'El huevo todavía no maneja.' : corre(s) ? '' : s.durmiendo ? 'Está dormido.' : s.enfermo ? 'Está enfermo.' : 'Le falta energía para correr.'; };
+
+  // --- Los que corren ---
+  function corredores(pista) {
+    const s = Juego.s, agua = pista === 'mar';
+    const mios = Juego.todas.filter(e => e !== s && corre(e) && (!agua || esAcuatico(e))).sort(() => Math.random() - 0.5).slice(0, 3);
+    const l = [{ e: s, yo: true }, ...mios.map(e => ({ e }))];
+    for (const [nombre, base] of VECINOS_K) {
+      if (l.length >= 4) break;
+      let semilla = base;
+      if (agua) while (!esAcuatico({ semilla, tipo: null })) semilla++;
+      l.push({ nombre, e: { semilla, tipo: null, nacida: true, edad: 150, fuerza: 8 + semilla % 20, velocidad: 8 + (semilla >>> 5) % 20, defensa: 8 + (semilla >>> 9) % 20, forma: null, vecino: true } });
+    }
+    return l;
+  }
+
+  // --- La pista ---
+  const liso = color => new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide });
+  const toon = color => new THREE.MeshToonMaterial({ color });
+  const pon = (g, geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); g.add(o); return o; };
+  function cinta(g, pts, lados, desde, hasta, y, color) {
+    const v = [], idx = [];
+    pts.forEach((p, i) => { const l = lados[i]; v.push(p.x + l.x * desde, y, p.z + l.z * desde, p.x + l.x * hasta, y, p.z + l.z * hasta); });
+    for (let i = 0; i < N; i++) { const a = i * 2, b = (i + 1) % N * 2; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setIndex(idx);
+    g.add(new THREE.Mesh(geo, liso(color)));
+  }
+  function adorno(g, id, i, x, z) {
+    if (id === 'pueblo') {
+      if (i % 3) { pon(g, new THREE.CylinderGeometry(0.25, 0.3, 1.2, 6), toon('#8a5a3b'), x, 0.6, z); pon(g, new THREE.IcosahedronGeometry(1.1, 0), toon('#3f9b45'), x, 1.9, z); return; }
+      pon(g, new THREE.BoxGeometry(2.6, 1.8, 2.2), toon(['#ffe0b5', '#c9e4ff', '#ffd1dc'][i % 9 / 3 | 0]), x, 0.9, z); pon(g, new THREE.ConeGeometry(2.1, 1.2, 4), toon('#d9503f'), x, 2.4, z).rotation.y = Math.PI / 4;
+    } else if (id === 'bosque') {
+      pon(g, new THREE.CylinderGeometry(0.22, 0.3, 1, 6), toon('#6b4a2b'), x, 0.5, z);
+      for (let k = 0; k < 2; k++) pon(g, new THREE.ConeGeometry(1.3 - k * 0.35, 1.7, 7), toon(i % 2 ? '#2f7a45' : '#256338'), x, 1.6 + k * 0.9, z);
+    } else if (id === 'playa') {
+      if (i % 3 === 0) { pon(g, new THREE.ConeGeometry(1.1, 0.5, 8), toon(i % 2 ? '#ff5d8f' : '#3d7bff'), x, 1.7, z); pon(g, new THREE.CylinderGeometry(0.05, 0.05, 1.6, 5), toon('#ffffff'), x, 0.8, z); return; }
+      pon(g, new THREE.CylinderGeometry(0.16, 0.28, 2.6, 6), toon('#a8774a'), x, 1.3, z).rotation.z = i % 2 ? 0.14 : -0.14;
+      for (let k = 0; k < 5; k++) { const h = pon(g, new THREE.ConeGeometry(0.32, 1.7, 4), toon('#2fae58'), x + Math.cos(k * 1.26) * 0.7, 2.55, z + Math.sin(k * 1.26) * 0.7); h.rotation.set(Math.sin(k * 1.26) * 1.9, 0, -Math.cos(k * 1.26) * 1.9); }
+    } else {
+      if (i % 2) { for (let k = 0; k < 4; k++) pon(g, new THREE.ConeGeometry(0.34 - k * 0.05, 0.8, 5), toon('#2f9e62'), x + Math.sin(k * 1.7) * 0.2, 0.4 + k * 0.6, z); return; }
+      const c = toon(['#ff6f91', '#ffa23e', '#c08bff'][i % 3]);
+      for (const [dx, h, giro] of [[0, 1.6, 0], [-0.5, 1, 0.6], [0.5, 1.1, -0.6]]) pon(g, new THREE.CylinderGeometry(0.12, 0.2, h, 6), c, x + dx, h / 2, z).rotation.z = giro;
+    }
+  }
+  function armarPista(id) {
+    const P = PISTAS[id], g = new THREE.Group(); escena.add(g);
+    const curva = new THREE.CatmullRomCurve3(P.pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal');
+    const pts = Array.from({ length: N }, (_, i) => curva.getPointAt(i / N)), tan = Array.from({ length: N }, (_, i) => curva.getTangentAt(i / N));
+    const lados = tan.map(t_ => new THREE.Vector3(-t_.z, 0, t_.x)); // a la derecha de quien avanza
+    pon(g, new THREE.PlaneGeometry(220, 220), liso(P.pasto), 0, -0.05, 0).rotation.x = -Math.PI / 2;
+    cinta(g, pts, lados, -ANCHO / 2, ANCHO / 2, 0.01, P.camino);
+    // bordillos a rayas y línea del centro
+    for (let i = 0; i < N; i += 4) for (const s of [-1, 1]) {
+      const a = pts[i], b = pts[(i + 3) % N], l = lados[i];
+      const o = pon(g, new THREE.BoxGeometry(0.4, 0.14, a.distanceTo(b)), liso(i % 8 ? '#ffffff' : '#e8432e'), (a.x + b.x) / 2 + l.x * s * (ANCHO / 2 + 0.2), 0.07, (a.z + b.z) / 2 + l.z * s * (ANCHO / 2 + 0.2));
+      o.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+    }
+    for (let i = 0; i < N; i += 10) pon(g, new THREE.BoxGeometry(0.16, 0.02, 1.1), liso('#ffffff'), pts[i].x, 0.03, pts[i].z).rotation.y = Math.atan2(tan[i].x, tan[i].z);
+    // meta a cuadros
+    for (let a = 0; a < 8; a++) for (let b = 0; b < 2; b++) {
+      const lat = -ANCHO / 2 + (a + 0.5) * ANCHO / 8, p = pts[0], l = lados[0], t_ = tan[0];
+      pon(g, new THREE.BoxGeometry(ANCHO / 8, 0.02, 0.6), liso((a + b) % 2 ? '#1b1030' : '#ffffff'), p.x + l.x * lat + t_.x * b * 0.6, 0.035, p.z + l.z * lat + t_.z * b * 0.6).rotation.y = Math.atan2(t_.x, t_.z);
+    }
+    for (const s of [-1, 1]) pon(g, new THREE.CylinderGeometry(0.18, 0.18, 3.6, 6), toon('#ffcf3a'), pts[0].x + lados[0].x * s * (ANCHO / 2 + 0.6), 1.8, pts[0].z + lados[0].z * s * (ANCHO / 2 + 0.6));
+    for (let k = 0, i = 6; i < N; i += 9, k++) for (const s of [-1, 1]) {
+      const d = ANCHO / 2 + 4.5 + ((k * 7 + s + 3) % 5), x = pts[i].x + lados[i].x * s * d, z = pts[i].z + lados[i].z * s * d;
+      if (pts.every(p => (p.x - x) ** 2 + (p.z - z) ** 2 > (ANCHO / 2 + 2.5) ** 2)) adorno(g, id, k * 2 + (s > 0 ? 1 : 0), x, z);
+    }
+    // cajas de objetos y rampas
+    const cajas = [];
+    for (const i of [55, 175, 300]) for (const lat of [-2.1, 0, 2.1]) {
+      const o = pon(g, new THREE.BoxGeometry(0.8, 0.8, 0.8), new THREE.MeshToonMaterial({ color: '#ffcf3a', transparent: true, opacity: 0.85 }), pts[i].x + lados[i].x * lat, 0.8, pts[i].z + lados[i].z * lat);
+      pon(o, new THREE.OctahedronGeometry(0.28), liso('#ffffff'), 0, 0, 0.42);
+      cajas.push({ o, vuelve: 0 });
+    }
+    const rampas = [120, 250].map(i => {
+      const r = new THREE.Group(); r.position.set(pts[i].x, 0, pts[i].z); r.rotation.y = Math.atan2(tan[i].x, tan[i].z); g.add(r);
+      pon(r, new THREE.BoxGeometry(ANCHO * 0.8, 0.12, 2), toon('#ff8a2b'), 0, 0.22, 0).rotation.x = -0.22;
+      for (const x of [-1.6, 0, 1.6]) pon(r, new THREE.ConeGeometry(0.3, 0.7, 3), liso('#ffffff'), x, 0.34, 0).rotation.x = Math.PI / 2 - 0.22;
+      return i;
+    });
+    return { g, pts, tan, lados, cajas, rampas, P };
+  }
+
+  // --- El kart ---
+  function kart(c, pista) {
+    const e = c.e, m = Criaturas.crear(e.semilla, e.tipo, e.genes); vestir(m, e); m.grupo.scale.multiplyScalar(0.55);
+    if (e.muerta) m.fantasma();
+    if (pista !== 'mar') Mar.pecera(m, e);
+    const g = new THREE.Group(), cuerpo = new THREE.Group(); g.add(cuerpo); escena.add(g);
+    const color = Magia.elemento(e).colores[0];
+    pon(cuerpo, new THREE.BoxGeometry(1.1, 0.28, 1.6), toon(color), 0, 0.36, 0);
+    pon(cuerpo, new THREE.BoxGeometry(0.7, 0.22, 0.45), toon(color), 0, 0.42, 0.95);
+    pon(cuerpo, new THREE.BoxGeometry(1.2, 0.1, 0.25), toon('#2a1b3e'), 0, 0.72, -0.85);
+    const ruedas = [];
+    for (const x of [-0.66, 0.66]) for (const z of [-0.55, 0.62]) { const r = pon(cuerpo, new THREE.CylinderGeometry(0.27, 0.27, 0.24, 9), toon('#2a1b3e'), x, 0.27, z); r.rotation.z = Math.PI / 2; ruedas.push(r); }
+    m.grupo.position.set(0, 0.46, -0.1); cuerpo.add(m.grupo);
+    const burbuja = pon(cuerpo, new THREE.IcosahedronGeometry(1.25, 1), new THREE.MeshBasicMaterial({ color: '#bfefff', transparent: true, opacity: 0.3, depthWrite: false }), 0, 0.85, 0);
+    burbuja.visible = false;
+    const sombrita = pon(g, new THREE.CircleGeometry(0.95, 10), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.22 }), 0, 0.04, 0); sombrita.rotation.x = -Math.PI / 2;
+    return { m, g, cuerpo, ruedas, burbuja, sombrita };
+  }
+
+  // --- La carrera ---
+  const giro = { x: 0 };
+  let derrapando = false;
+  const caja = Object.assign(document.createElement('div'), { id: 'kbtns' });
+  const bDerrape = Object.assign(document.createElement('button'), { textContent: 'Derrape' }), bObjeto = Object.assign(document.createElement('button'), { textContent: 'Objeto' });
+  caja.append(bDerrape, bObjeto); $('mando').append(caja);
+  const zona = $('palanca');
+  const mover = ev => { const r = zona.getBoundingClientRect(); giro.x = Math.max(-1, Math.min(1, (ev.clientX - r.left - r.width / 2) / (r.width * 0.34))); }; // giro suave, no de golpe
+  zona.addEventListener('pointerdown', mover);
+  zona.addEventListener('pointermove', ev => ev.buttons && mover(ev));
+  for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) zona.addEventListener(k, () => giro.x = 0);
+  bDerrape.addEventListener('pointerdown', ev => { ev.preventDefault(); bDerrape.setPointerCapture(ev.pointerId); derrapando = true; });
+  for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) bDerrape.addEventListener(k, () => derrapando = false);
+  bObjeto.addEventListener('pointerdown', ev => { ev.preventDefault(); usar(carrera?.k[0]); });
+  addEventListener('keydown', ev => { if (carrera && ev.key === 'x') usar(carrera.k[0]); });
+
+  const podio = Object.assign(document.createElement('div'), { id: 'podio', hidden: true }); $('lcd').append(podio);
+  const grito = (texto, color = '#e0457b') => Magia.grito(texto, { colores: [color] });
+
+  function empezar(id) {
+    const no = impide(); if (no) { sonar('no'); decir(no); return lcd(); }
+    irA(null); cerrar(); accion = null;
+    const pista = armarPista(id);
+    const k = corredores(id).map((c, n) => {
+      const v = kart(c, id), i = N - 6 - (n >> 1) * 6, lat = n % 2 ? 1.7 : -1.7, t_ = pista.tan[i];
+      const k = { ...c, ...v, x: pista.pts[i].x + pista.lados[i].x * lat, z: pista.pts[i].z + pista.lados[i].z * lat, h: Math.atan2(t_.x, t_.z), v: 0, y: 0, vy: 0, i, vuelta: -1, turbo: 0, trompo: 0, escudo: 0, carga: 0, obj: null, espera: 0, meta: 0, gusto: (n - 1.5) * 1.1, volador: esVolador(c.e) };
+      k.nombre = c.nombre || v.m.nombre;
+      return k;
+    });
+    carrera = { id, pista, k, cosas: [], intro: 3.4, cuenta: 4, reloj: 0, fin: null, antes: performance.now(), cam: null };
+    camara.fov = 55; camara.far = 160; camara.updateProjectionMatrix(); suelo.visible = false;
+    $('lcd').classList.add('corriendo'); $('lcd').classList.toggle('carrera-mar', id === 'mar'); $('lcd').style.setProperty('--cielo', `linear-gradient(${pista.P.cielo[0]},${pista.P.cielo[1]} 55%)`);
+    document.body.classList.add('corriendo', 'peleando'); $('mando').hidden = $('salida').hidden = false; $('btns').style.visibility = 'hidden'; $('salir').textContent = 'Salir de la carrera';
+    giro.x = 0; derrapando = false; SONIDOS.entrada();
+  }
+  function salir() {
+    const C = carrera; if (!C) return;
+    C.k.forEach(k => soltar(k.g)); C.cosas.forEach(o => soltar(o.o)); soltar(C.pista.g); carrera = null; limpiarEfectos();
+    camara.fov = 35; camara.far = 50; camara.position.set(0, 2.1, 6.4); camara.lookAt(0, 1, 0); camara.updateProjectionMatrix(); suelo.visible = true;
+    $('lcd').classList.remove('corriendo', 'carrera-mar'); document.body.classList.remove('corriendo', 'peleando');
+    $('mando').hidden = $('salida').hidden = podio.hidden = true; $('btns').style.visibility = ''; $('salir').textContent = 'Salir de la arena';
+    cambiar();
+  }
+  $('salir').addEventListener('click', salir);
+
+  const avance = k => k.vuelta * N + k.i;
+  const lugares = () => [...carrera.k].sort((a, b) => a.meta && b.meta ? a.meta - b.meta : a.meta ? -1 : b.meta ? 1 : avance(b) - avance(a));
+
+  function golpear(k) {
+    if (k.escudo > 0) { k.escudo = 0; return; }
+    if (k.trompo > 0) return;
+    k.trompo = Math.max(0.6, 1.4 - (k.e.defensa || 5) * 0.008); k.v *= 0.3; k.turbo = 0; k.carga = 0;
+    explotar(k.x, 1.2, k.z, ['#ffffff', '#ffd93d'], 14, 3);
+    if (k.yo) { sonar('no'); navigator.vibrate?.(120); }
+  }
+  function usar(k) {
+    const C = carrera;
+    if (!C || !k?.obj || C.intro > 0 || C.fin !== null || k.trompo > 0) return;
+    const fx = Math.sin(k.h), fz = Math.cos(k.h);
+    if (k.obj === 'turbo') { k.turbo = 1.6; if (k.yo) nota(200, 900, 0.3); }
+    else if (k.obj === 'burbuja') { k.escudo = 6; if (k.yo) nota(500, 900, 0.2, 0, 'sine'); }
+    else if (k.obj === 'popo') {
+      const o = new THREE.Group(); [[0.42, 0.18], [0.3, 0.42], [0.17, 0.62]].forEach(([r, y]) => pon(o, new THREE.IcosahedronGeometry(r, 0), toon('#7a4a24'), 0, y, 0));
+      o.position.set(k.x - fx * 1.6, 0, k.z - fz * 1.6); escena.add(o); C.cosas.push({ tipo: 'popo', o, de: k, vida: 25 }); if (k.yo) nota(160, 80, 0.2);
+    } else {
+      const color = Magia.elemento(k.e).colores[1], o = new THREE.Group(); pon(o, new THREE.IcosahedronGeometry(0.36, 0), liso(color), 0, 0, 0); pon(o, new THREE.IcosahedronGeometry(0.55, 0), new THREE.MeshBasicMaterial({ color, wireframe: true }), 0, 0, 0);
+      o.position.set(k.x + fx * 1.4, 0.8, k.z + fz * 1.4); escena.add(o);
+      const lat = (k.x - C.pista.pts[k.i].x) * C.pista.lados[k.i].x + (k.z - C.pista.pts[k.i].z) * C.pista.lados[k.i].z;
+      C.cosas.push({ tipo: 'disparo', o, de: k, vida: 2.6, s: k.i + 2, lat }); if (k.yo) nota(900, 300, 0.25);
+    }
+    k.obj = null;
+  }
+
+  function mover_(k, dt) {
+    const C = carrera, P = C.pista;
+    k.turbo -= dt; k.trompo -= dt; k.escudo -= dt;
+    let g = 0, derrape = false;
+    if (k.yo && !k.meta) {
+      g = giro.x || (teclas.ArrowRight ? 1 : teclas.ArrowLeft ? -1 : 0);
+      derrape = derrapando || !!teclas.z;
+    } else { // piloto automático: apunta un poco adelante, en su carril
+      const j = (k.i + 12) % N, c = k.gusto + Math.sin(C.reloj * 0.7 + k.gusto * 3) * 0.8;
+      const quiere = Math.atan2(P.pts[j].x + P.lados[j].x * c - k.x, P.pts[j].z + P.lados[j].z * c - k.z);
+      let d = quiere - k.h; d = Math.atan2(Math.sin(d), Math.cos(d));
+      g = Math.max(-1, Math.min(1, -d * 3));
+    }
+    const lat = (k.x - P.pts[k.i].x) * P.lados[k.i].x + (k.z - P.pts[k.i].z) * P.lados[k.i].z;
+    const fuera = Math.abs(lat) > ANCHO / 2 + 0.3 && k.y === 0;
+    let max = 12.5 + Math.min(99, k.e.velocidad || 5) * 0.035;
+    if (!k.yo) max *= 0.94 + Math.max(-0.07, Math.min(0.09, (avance(C.k[0]) - avance(k)) / 300)); // nadie se va solo ni se queda atrás
+    if (k.meta) max *= 0.6;
+    if (fuera) max *= 0.55;
+    if (k.turbo > 0) max *= 1.45;
+    if (k.trompo > 0) max *= 0.25;
+    // derrape: gira más cerrado y junta turbo
+    if (derrape && k.v > 6 && k.y === 0 && Math.abs(g) > 0.2) {
+      k.carga += dt;
+      if (Math.random() < 0.5) explotar(k.x - Math.sin(k.h) * 0.9, 0.2, k.z - Math.cos(k.h) * 0.9, k.carga > 1.4 ? ['#ff5d8f', '#c08bff'] : k.carga > 0.6 ? ['#ffd93d', '#ff8a2b'] : ['#ffffff'], 2, 1.2);
+    } else if (!derrape && k.carga > 0) {
+      if (k.carga > 0.6) { k.turbo = Math.max(k.turbo, k.carga > 1.4 ? 1.4 : 0.7); nota(300, 1000, 0.2); }
+      k.carga = 0;
+    }
+    k.v += (max - k.v) * Math.min(1, dt * (k.turbo > 0 ? 5 : 1.6));
+    if (k.trompo <= 0) k.h -= g * (derrape ? 2.9 : 2.1) * dt * Math.min(1, k.v / 6);
+    k.x += Math.sin(k.h) * k.v * dt; k.z += Math.cos(k.h) * k.v * dt;
+    // ¿en qué parte de la pista va?
+    let mejor = k.i, d2 = Infinity;
+    for (let j = -8; j <= 20; j++) { const n = (k.i + j + N) % N, d = (P.pts[n].x - k.x) ** 2 + (P.pts[n].z - k.z) ** 2; if (d < d2) { d2 = d; mejor = n; } }
+    if (k.i > N * 0.8 && mejor < N * 0.2) k.vuelta++;
+    else if (k.i < N * 0.2 && mejor > N * 0.8) k.vuelta--;
+    const rampa = k.y === 0 && P.rampas.some(r => k.i < r && mejor >= r);
+    k.i = mejor;
+    const borde = ANCHO / 2 + 3, l2 = (k.x - P.pts[k.i].x) * P.lados[k.i].x + (k.z - P.pts[k.i].z) * P.lados[k.i].z;
+    if (Math.abs(l2) > borde) { const s = Math.sign(l2) * borde - l2; k.x += P.lados[k.i].x * s; k.z += P.lados[k.i].z * s; k.v *= 0.97;
+      const d = Math.atan2(P.tan[k.i].x, P.tan[k.i].z) - k.h; k.h += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 3); } // contra la orilla se endereza solito
+    if (rampa && Math.abs(l2) < ANCHO * 0.45) { k.vy = 5.5; if (k.yo) nota(300, 800, 0.2); }
+    k.vy -= (k.volador && k.vy < 0 ? 5 : C.id === 'mar' ? 8 : 15) * dt; k.y = Math.max(0, k.y + k.vy * dt); if (k.y === 0) k.vy = 0;
+    // cajas
+    for (const c of P.cajas) if (c.o.visible && Math.hypot(c.o.position.x - k.x, c.o.position.z - k.z) < 1 && k.y < 1) {
+      c.o.visible = false; c.vuelve = C.reloj + 3;
+      if (!k.obj) {
+        const atras = lugares().indexOf(k) >= 2, bolsa_ = atras ? ['turbo', 'turbo', 'disparo', 'disparo', 'burbuja'] : ['popo', 'popo', 'burbuja', 'disparo', 'turbo'];
+        k.obj = bolsa_[Math.floor(Math.random() * bolsa_.length)]; k.espera = C.reloj + 0.8 + Math.random() * 2.5;
+        if (k.yo) nota(700, 1200, 0.15);
+      }
+    }
+    if (!k.yo && k.obj && C.reloj > k.espera) usar(k);
+    if (!k.meta && k.vuelta >= VUELTAS) { k.meta = C.reloj; if (k.yo) terminar(); }
+    else if (k.yo && k.vuelta === VUELTAS - 1 && !k.avisado) { k.avisado = true; grito('¡ÚLTIMA VUELTA!'); }
+    return g;
+  }
+
+  function terminar() {
+    const C = carrera, orden = lugares(), puesto = orden.indexOf(C.k[0]) + 1;
+    C.fin = puesto;
+    let premio = 0;
+    const n = bolsa.carreras?.f === hoy() ? bolsa.carreras.n : 0;
+    if (puesto <= 2 && n < 5) { premio = puesto === 1 ? 10 : 5; bolsa.monedas += premio; bolsa.carreras = { f: hoy(), n: n + 1 }; guardarBolsa(); }
+    for (const k of C.k) if (!k.e.vecino && !k.e.muerta) { k.e.n.energia = Math.max(0, k.e.n.energia - 8); k.e.n.animo = Math.min(100, k.e.n.animo + (k === orden[0] ? 15 : 8)); }
+    Juego.guardar();
+    if (puesto === 1) { SONIDOS.gana(); window.anotarDiario?.(Juego.s.id, `Ganó una carrera en ${C.pista.P.nombre.toLowerCase()}.`); window.evento?.('ganar'); }
+    grito(puesto === 1 ? '¡GANASTE!' : `¡${puesto}º LUGAR!`, '#e8a81a');
+    setTimeout(() => {
+      if (carrera !== C) return;
+      const boton = (t_, f) => Object.assign(document.createElement('button'), { textContent: t_, onclick: f });
+      podio.replaceChildren(...lugares().map((k, i) => Object.assign(document.createElement('p'), { textContent: `${i + 1}º ${k.nombre}`, className: k.yo ? 'yo' : '' })),
+        Object.assign(document.createElement('p'), { textContent: premio ? `+${premio} monedas` : '' }),
+        boton('Otra vez', () => { salir(); empezar(C.id); }), boton('Salir', salir));
+      podio.hidden = false;
+    }, 1800);
+  }
+
+  window.cuadroCarrera = () => {
+    const C = carrera, ahora = performance.now(), dt = Math.min(0.05, (ahora - C.antes) / 1000); C.antes = ahora;
+    const yo = C.k[0];
+    let giros = [];
+    if (C.intro > 0) {
+      C.intro -= dt;
+      const n = Math.ceil(C.intro - 0.4);
+      if (n !== C.cuenta) { C.cuenta = n; if (n >= 0) { grito(n ? String(n) : '¡YA!'); nota(n ? 440 : 880, n ? 440 : 880, 0.2); } }
+    } else {
+      C.reloj += dt;
+      giros = C.k.map(k => mover_(k, dt));
+      // empujones: gana el más fuerte
+      for (let a = 0; a < C.k.length; a++) for (let b = a + 1; b < C.k.length; b++) {
+        const p = C.k[a], q = C.k[b], dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) || 0.01;
+        if (d > 1.4 || Math.abs(p.y - q.y) > 1) continue;
+        const m = 1.4 - d, fp = 10 + (p.e.fuerza || 5), fq = 10 + (q.e.fuerza || 5), tp = fq / (fp + fq);
+        p.x -= dx / d * m * tp; p.z -= dz / d * m * tp; q.x += dx / d * m * (1 - tp); q.z += dz / d * m * (1 - tp);
+      }
+      for (let n = C.cosas.length - 1; n >= 0; n--) {
+        const c = C.cosas[n]; c.vida -= dt;
+        if (c.tipo === 'disparo') {
+          c.s += dt * 75; const j = Math.floor(c.s) % N, P = C.pista;
+          const meta = C.k.filter(k => k !== c.de && (k.i - j + N) % N < 40).sort((a, b) => (a.i - j + N) % N - (b.i - j + N) % N)[0];
+          if (meta) { const ql = (meta.x - P.pts[meta.i].x) * P.lados[meta.i].x + (meta.z - P.pts[meta.i].z) * P.lados[meta.i].z; c.lat += (ql - c.lat) * Math.min(1, dt * 6); }
+          c.o.position.set(P.pts[j].x + P.lados[j].x * c.lat, 0.8, P.pts[j].z + P.lados[j].z * c.lat); c.o.rotation.y += dt * 12; c.o.rotation.x += dt * 9;
+        }
+        const toca = C.k.find(k => (k !== c.de || c.tipo === 'popo' && c.vida < 24) && k.y < 0.8 && Math.hypot(k.x - c.o.position.x, k.z - c.o.position.z) < 1.1);
+        if (toca) golpear(toca);
+        if (toca || c.vida <= 0) { soltar(c.o); C.cosas.splice(n, 1); }
+      }
+    }
+    for (const c of C.pista.cajas) { c.o.rotation.y = t * 2; c.o.position.y = 0.8 + Math.sin(t * 3 + c.o.position.x) * 0.1; if (!c.o.visible && C.reloj > c.vuelve) c.o.visible = true; }
+    C.k.forEach((k, n) => {
+      k.g.position.set(k.x, 0, k.z); k.g.rotation.y = k.h;
+      const g = giros[n] || 0;
+      k.cuerpo.position.y = k.y + (C.intro > 0 ? Math.sin(t * 30 + n) * 0.015 : 0);
+      k.cuerpo.rotation.y = k.trompo > 0 ? k.trompo * 14 : k.carga > 0 ? -g * 0.45 : -g * 0.12;
+      k.cuerpo.rotation.z = -g * 0.08; k.cuerpo.rotation.x = k.y > 0 ? -k.vy * 0.04 : 0;
+      k.ruedas.forEach(r => r.rotation.x += k.v * dt * 3);
+      k.burbuja.visible = k.escudo > 0;
+      if (k.volador) k.m.alas.forEach(a => a.g.rotation.y = a.sx * (0.5 + Math.sin(t * (k.y > 0 ? 28 : 10)) * 0.6));
+      if (k.turbo > 0 && Math.random() < 0.6) explotar(k.x - Math.sin(k.h) * 1.1, 0.5 + k.y, k.z - Math.cos(k.h) * 1.1, ['#ff8a2b', '#ffd93d'], 2, 1);
+    });
+    // cámara detrás, siguiendo con suavidad
+    if (C.cam === null) C.cam = yo.h;
+    C.cam += Math.atan2(Math.sin(yo.h - C.cam), Math.cos(yo.h - C.cam)) * Math.min(1, dt * 6);
+    const lejos = yo.turbo > 0 ? 6.4 : 5.6;
+    camara.position.set(yo.x - Math.sin(C.cam) * lejos, 3.3 + yo.y * 0.6, yo.z - Math.cos(C.cam) * lejos);
+    camara.lookAt(yo.x + Math.sin(C.cam) * 3, 0.9 + yo.y * 0.6, yo.z + Math.cos(C.cam) * 3);
+    bObjeto.textContent = yo.obj ? OBJETOS[yo.obj] : 'Objeto'; bObjeto.classList.toggle('lista', !!yo.obj);
+    $('info').textContent = C.intro > 0.4 ? C.pista.P.nombre : `Vuelta ${Math.max(1, Math.min(VUELTAS, yo.vuelta + 1))}/${VUELTAS} · ${lugares().indexOf(yo) + 1}º de ${C.k.length}`;
+    moverChispas(dt);
+  };
+
+  // --- El menú ---
+  $('carreras').onclick = () => {
+    const sel = $('karsel'); sel.hidden = !sel.hidden;
+    if (sel.hidden) return;
+    const elige = $('kpista'), antes = elige.value;
+    elige.replaceChildren(...Object.entries(PISTAS).filter(([id]) => id !== 'mar' || Juego.s.nacida && esAcuatico(Juego.s)).map(([id, p]) => new Option(p.nombre, id)));
+    if ([...elige.options].some(o => o.value === antes)) elige.value = antes;
+  };
+  $('karya').onclick = () => empezar($('kpista').value);
+
+  window.Carreras = { empezar, salir, usar, derrapar: v => derrapando = v, girar: v => giro.x = v };
+})();
