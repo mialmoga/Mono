@@ -29,7 +29,7 @@ function timbre(s, m) {
 let hablando = 0, globo = null;
 function decirVoz(frase, conGlobo = true) {
   const s = Juego.s;
-  if (!c || !s.nacida || pelea || partida || lluvia) return;
+  if (!c || !s.nacida || ocupado()) return;
   const v = timbre(s, c), letras = [...frase.toLowerCase().normalize('NFD').replace(/[^a-z ]/g, '')].slice(0, 28);
   let cuando = 0, vocal = 'a';
   if (!mudo && audio) for (const l of letras) {
@@ -78,7 +78,7 @@ function pose() {
   p.brazo = (lado, angulo, k) => { const a = angulo * Math.min(1, sube(k) * 3); if (lado >= 0) p.brazos[1] = a; if (lado <= 0) p.brazos[0] = a; };
   return p;
 }
-function mover(m, p, anda) {
+function articula(m, p, anda) {
   if (m.testa) { m.testa.rotation.z = p.ladea; m.testa.rotation.x = p.cabeceo; m.testa.rotation.y = mx * 0.5; }
   m.patas?.forEach(f => {
     const paso = p.pasos || anda ? Math.max(0, Math.sin(t * 11 + (f.ph > 0 ? 0 : Math.PI))) : 0;
@@ -88,9 +88,11 @@ function mover(m, p, anda) {
 let xAntes = 0;
 function cuadroAnima() {
   const s = Juego.s;
+  if (ocupado()) globo?.remove();
+  if (lucha) return;
   const otros = pelea ? pelea.modelos : partida ? partida.modelos : lluvia ? [lluvia.m] : null;
   if (otros) { // en peleas y juegos: respiran y mueven la cabeza
-    otros.forEach((m, i) => { const p = pose(); p.ladea = Math.sin(t * 2 + i * 2) * 0.08; p.pasos = lluvia ? 1 : 0; mover(m, p); });
+    otros.forEach((m, i) => { const p = pose(); p.ladea = Math.sin(t * 2 + i * 2) * 0.08; p.pasos = lluvia ? 1 : 0; articula(m, p); });
     return;
   }
   if (!c || !s.nacida || s.muerta) return;
@@ -121,20 +123,20 @@ function cuadroAnima() {
   const boca = t < hablando ? (Math.sin(t * 28) > 0 ? 'open' : 'smile') : p.boca;
   if (boca && c.boca[boca]) for (const k in c.boca) c.boca[k].visible = k === boca;
   c.brazos.forEach(b => { const lado = b.ph > 0 ? 1 : 0; if (p.brazos[lado]) b.g.rotation.z = b.base + b.ph * p.brazos[lado]; });
-  mover(c, p, anda);
+  articula(c, p, anda);
 }
 
 // Tocarlo dispara una reacción distinta cada vez
 caja.addEventListener('click', () => {
   const s = Juego.s;
-  if (pelea || partida || lluvia || !s.nacida || s.durmiendo || !c) return;
+  if (ocupado() || !s.nacida || s.durmiendo || !c) return;
   if (s.muerta) return decirVoz(frase('mimo'));
   if (s.enfermo) return decirVoz(frase('malo'));
   hacerGesto(elegir(['cosquillas', 'sorpresa', 'saludar', 'maroma', 'trompo', 'bailar'])); accion = null;
   decirVoz(frase('mimo'));
 });
 function seguir(e) {
-  if (pelea || partida || lluvia) return;
+  if (ocupado()) return;
   const r = caja.getBoundingClientRect(); mirada = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2.5));
 }
 caja.addEventListener('pointerdown', seguir);

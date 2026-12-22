@@ -60,7 +60,7 @@ function mover(j, v) {
 
 function terminar() {
   if (!partida) return;
-  partida.modelos.forEach(m => soltar(m.grupo)); partida = null; dado.visible = false;
+  partida.modelos.forEach(m => soltar(m.grupo)); partida = null; dado.visible = false; quitarManos();
   document.body.classList.remove('peleando'); $('partida').hidden = true;
   cambiar();
 }
@@ -73,6 +73,7 @@ function cuadroPartida() {
     g.rotation.z = pierde ? (i ? -0.35 : 0.35) : e.fin === -1 ? Math.sin(t * 12) * 0.12 : 0;
     m.ojos.forEach(o => o.scale.y = pierde || t % 3.4 < 0.13 ? 0.15 : 1);
   });
+  if (juego.id === 'ppt') animarManos(e);
   dado.visible = juego.id === 'dado' && !!e.dado;
   if (dado.visible) {
     const gira = Math.max(0, 1 - d / 0.9), [x, y] = GIROS[e.dado - 1];

@@ -5,7 +5,7 @@ const popos = [0, 1, 2, 3].map(i => {
 });
 const verde = new THREE.Color('#8fc95a');
 function cuadroVida() {
-  const s = Juego.s, enCasa = !pelea && !partida && !lluvia && s.nacida && !s.muerta;
+  const s = Juego.s, enCasa = !ocupado() && s.nacida && !s.muerta;
   popos.forEach((p, i) => p.visible = enCasa && i < (s.popos || 0));
   if (!enCasa || !c) return;
   c.grupo.traverse(o => {

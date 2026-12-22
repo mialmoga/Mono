@@ -27,7 +27,7 @@
   <div class="fila"><select id="cualjuego" aria-label="Juego"></select></div>
   <div class="fila"><select id="p0" aria-label="Primera criatura"></select><select id="p1" aria-label="Segunda criatura"></select></div>
   <div class="fila"><button id="empezar">Jugar</button></div>
-</div></section><section data-tab="pelear"><div class="fila"><button id="pelear">Pelear</button></div><div id="retar" hidden>
+</div></section><section data-tab="pelear"><div class="fila"><button id="arcade">Pelea arcade</button><button id="pelear">Automática</button></div><div id="arcadesel" hidden><div class="fila"><select id="a0" aria-label="Tu peleador"></select><select id="a1" aria-label="Rival"></select></div><div class="fila"><button id="aya">¡Round 1!</button></div></div><div id="retar" hidden>
   <div class="fila"><select id="l0" aria-label="Primera criatura"></select><select id="e0" aria-label="Estrategia de la primera"></select></div>
   <div class="fila"><select id="l1" aria-label="Segunda criatura"></select><select id="e1" aria-label="Estrategia de la segunda"></select></div>
   <div class="fila"><button id="iniciar">¡A pelear!</button></div>
@@ -53,6 +53,7 @@
 </div><div class="fila"><button id="prueba" aria-pressed="false">Modo prueba</button></div></section>
     </div>
   </div></div>
+  <div id="mando" hidden><div id="palanca"><i></i></div><div id="golpes"><button data-g="golpe">Golpe</button><button data-g="patada">Patada</button><button data-g="especial">Especial</button></div></div>
   <div id="btns"><button id="bA">A</button><button id="bB">B</button><button id="bC">C</button></div>
 </div>
 <div id="tools"><button id="sonido"></button><button id="modo"></button></div>
@@ -228,7 +229,7 @@ function corazones(n = 3) {
 }
 caja.onclick = () => {
   const s = Juego.s;
-  if (pelea || partida || lluvia) return;
+  if (ocupado()) return;
   if (s.nacida) {
     if (s.muerta) { sonar('mimo'); return; }
     if (s.durmiendo) { emitir('z', 0.4, 2); return; }
@@ -318,7 +319,8 @@ $('archivo').onchange = async e => {
 $('si').onclick = () => pendiente && aplicar();
 $('no').onclick = () => { cerrar(); decir('No se cambió nada.'); lcd(); };
 
-let pelea = null, partida = null, lluvia = null;
+let pelea = null, partida = null, lluvia = null, lucha = null;
+function ocupado() { return !!(pelea || partida || lluvia || lucha); }
 for (const i of [0, 1]) for (const [k, v] of Object.entries(Peleas.ESTRATEGIAS)) $('e' + i).add(new Option(v.nombre, k));
 $('pelear').onclick = () => {
   if (!$('retar').hidden) { $('retar').hidden = true; return; }
@@ -352,6 +354,7 @@ function arrancar(datos, quienes, estrategias, semilla) {
   $('nombre').textContent = '¡Pelea!'; $('info').textContent = `${modelos[0].nombre} contra ${modelos[1].nombre}`;
 }
 $('salir').onclick = () => {
+  if (!pelea) return; // en la arcade lo atiende arcade.js
   pelea.modelos.forEach(m => soltar(m.grupo)); pelea = null; limpiarEfectos();
   document.body.classList.remove('peleando'); $('vidas').hidden = $('salida').hidden = true;
   cambiar(); intentar();
@@ -432,7 +435,7 @@ $('listo').onclick = () => {
 };
 
 Juego.cargar(); Juego.avanzar(); armar(); lcd();
-setInterval(() => { Juego.avanzar(); if (!pelea && !partida && !lluvia) { armar(); lcd(); } }, 500);
+setInterval(() => { Juego.avanzar(); if (!ocupado()) { armar(); lcd(); } }, 500);
 setInterval(Juego.guardar, 5000);
 document.addEventListener('visibilitychange', () => { Juego.avanzar(); Juego.guardar(); });
 addEventListener('pagehide', Juego.guardar);
@@ -447,7 +450,7 @@ render.setAnimationLoop(ms => {
   if (d > 2) accion = null;
   const a = accion?.id;
   const dt = Math.min(0.1, t - paseo.antes); paseo.antes = t;
-  $('lcd').classList.toggle('sleeping', !!s.durmiendo && !pelea && !partida && !lluvia);
+  $('lcd').classList.toggle('sleeping', !!s.durmiendo && !ocupado());
   comida.visible = a === 'comer'; pelota.visible = a === 'jugar'; burbujas.visible = a === 'banar';
   piedra.visible = s.muerta; piedra.position.set(-1.35, 0, -0.3); piedra.scale.setScalar(0.65);
   moscas.visible = s.nacida && !s.muerta && s.n.limpieza < 30;
@@ -492,16 +495,16 @@ render.setAnimationLoop(ms => {
     pelota.position.set(Math.sin(d * 3 + 0.9) * 1.3, 0.3 + Math.abs(Math.sin(d * 7)) * 0.8, 0.9);
     burbujas.position.y = d * 0.5;
   }
-  if (pelea || partida || lluvia) {
+  if (ocupado()) {
     comida.visible = pelota.visible = burbujas.visible = moscas.visible = piedra.visible = false;
     if (c) c.grupo.visible = false;
     if (huevo) huevo.visible = false;
-    if (pelea) cuadroPelea(); else if (partida) cuadroPartida(); else cuadroLluvia();
+    if (pelea) cuadroPelea(); else if (partida) cuadroPartida(); else if (lluvia) cuadroLluvia(); else cuadroLucha();
   } else if (huevo) huevo.visible = true;
   window.cuadroVida?.();
   window.cuadroAnima?.();
-  if (!pelea && !partida && !lluvia && s.nacida && s.muerta && c) { c.grupo.position.set(Math.sin(t * 0.7) * 0.5 + 0.2, 0.35 + Math.sin(t * 2) * 0.15, 0); c.grupo.rotation.set(0, Math.sin(t * 0.9) * 0.4, Math.sin(t * 1.3) * 0.08); }
-  sombra.visible = !pelea && !partida && !lluvia && !s.muerta;
+  if (!ocupado() && s.nacida && s.muerta && c) { c.grupo.position.set(Math.sin(t * 0.7) * 0.5 + 0.2, 0.35 + Math.sin(t * 2) * 0.15, 0); c.grupo.rotation.set(0, Math.sin(t * 0.9) * 0.4, Math.sin(t * 1.3) * 0.08); }
+  sombra.visible = !ocupado() && !s.muerta;
   sombra.position.x = s.nacida ? c.grupo.position.x : 0; sombra.scale.set(0.8, 0.65, 1);
   render.render(escena, camara);
 });
@@ -514,4 +517,5 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 <script src="vida.js"></script>
 <script src="anima.js"></script>
 <script src="caja.js"></script>
+<script src="arcade.js"></script>
 <script src="carcasa.js"></script></body></html>

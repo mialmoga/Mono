@@ -88,3 +88,17 @@ h1{font-size:14px;margin:6px 0 14px}
 .globo::after{content:'';position:absolute;left:50%;bottom:-6px;width:8px;height:8px;margin-left:-4px;background:#fff;border-right:2px solid #2a3519;border-bottom:2px solid #2a3519;transform:rotate(45deg)}
 @keyframes brota{from{transform:translateX(-50%) scale(.3)}}
 #lcd #vidas{background:var(--lcd);border:2px solid var(--tinta);padding:3px 6px}
+#mando{position:relative;height:0;z-index:5}
+#mando::before{content:'';position:absolute;left:0;right:0;top:12px}
+#palanca{position:absolute;left:8px;top:16px;width:108px;height:108px;border-radius:50%;background:rgba(0,0,0,.28);box-shadow:inset 0 4px 10px rgba(0,0,0,.4);touch-action:none}
+#palanca i{position:absolute;left:29px;top:29px;width:50px;height:50px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#e8432e 35%,#8e1f14);box-shadow:0 4px 0 rgba(0,0,0,.35)}
+#golpes{position:absolute;right:4px;top:18px;display:grid;grid-template-columns:66px 66px;gap:6px}
+#golpes button{width:66px;height:56px;border-radius:50%;border:3px solid rgba(0,0,0,.3);font:inherit;font-size:7px;color:#fff;background:#3d7bff;box-shadow:0 5px 0 rgba(0,0,0,.3);touch-action:none;text-shadow:1px 1px 0 #000}
+#golpes [data-g=patada]{background:#2fae58}
+#golpes [data-g=especial]{grid-column:1/-1;justify-self:center;width:96px;height:46px;border-radius:24px;background:#777}
+#golpes [data-g=especial].lista{background:#e0457b;animation:late .5s infinite alternate}
+@keyframes late{to{transform:scale(1.08)}}
+#golpes button:active{transform:translateY(3px)}
+/* salir de la arcade: chico y en la esquina para no tapar la pelea */
+body:has(#mando:not([hidden])) #salida{justify-content:flex-end}
+body:has(#mando:not([hidden])) #salida button{font-size:6px;padding:4px}

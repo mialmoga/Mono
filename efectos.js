@@ -74,6 +74,21 @@ const ATAQUES = {
   otro: (a, d, f) => { a.position.x += d * ida(f) * 1.4; } // tipos nuevos sin ataque propio
 };
 
+// Ataques extra para que no todas las peleas se vean igual
+const EXTRAS = [
+  (a, d, f) => { // rayo
+    a.rotation.x = -ida(f) * 0.3;
+    if (f > 0.25 && f < 0.55) for (let i = 0; i < 5; i++) explotar(a.position.x + d * (0.5 + i * 0.4), 0.9 + Math.sin(f * 90 + i * 2) * 0.18, 0.4, ['#9fefff', '#ffffff'], 1, 0.2);
+  },
+  (a, d, f) => { // lluvia de cristales sobre el rival
+    a.position.y = ida(f) * 0.35; a.rotation.y += f * 12;
+    if (f > 0.25 && f < 0.55) explotar(a.position.x + d * 2.3 + (Math.random() - 0.5), 2.6 - (f - 0.25) * 6, 0.4, ['#c08bff', '#ff8ad1', '#ffffff'], 3, 0.8);
+  },
+  (a, d, f) => { // embestida giratoria
+    a.position.x += d * ida(f) * 1.7; a.rotation.z = -d * f * 12.56;
+    if (f > 0.15 && f < 0.8) explotar(a.position.x - d * 0.3, 0.3, 0.3, ['#d8c9a0', '#ffffff'], 1, 0.8);
+  }
+];
 const INTRO = 1.5, TURNO = 1.2;
 let antes = 0;
 function limpiarEfectos() {
@@ -100,7 +115,7 @@ function cuadroPelea() {
   if (!pelea.entro) { pelea.entro = true; SONIDOS.entrada(); }
   if (turno && total >= INTRO) {
     const q = turno.quien, a = modelos[q].grupo, otro = modelos[1 - q].grupo, d = q ? -1 : 1;
-    (ATAQUES[modelos[q].tipoId] || ATAQUES.otro)(a, d, f);
+    (i % 3 === 2 || turno.tipo === 'critico' ? EXTRAS[i % EXTRAS.length] : ATAQUES[modelos[q].tipoId] || ATAQUES.otro)(a, d, f);
     if (turno.tipo === 'falla') { a.position.set(q ? 1.15 : -1.15, 0, 0); a.rotation.z = ida(f) * 0.9; }
     if (turno.tipo === 'esquiva' && f > 0.25) { otro.position.z = -ida((f - 0.25) * 1.5) * 1.6; otro.position.y = ida((f - 0.25) * 1.5) * 0.7; }
     const golpeado = turno.dano && f >= 0.5;
