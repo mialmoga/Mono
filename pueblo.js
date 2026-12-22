@@ -36,7 +36,7 @@ function hacerPueblo() {
   const caja = (w, h, d, c, x, y, z) => poner(g, new THREE.BoxGeometry(w, h, d), c, x, y, z);
   const solido = (x, z, w, d) => muros.push([x - w / 2, z - d / 2, x + w / 2, z + d / 2]);
   caja(30, 0.2, 26, '#a8c878', 0, -0.11, 0);
-  caja(20, 0.02, 1.3, '#d8c49a', -0.5, 0, -2.6); caja(1.3, 0.02, 9, '#d8c49a', -7, 0, 1.6); // caminos
+  caja(20, 0.02, 1.3, '#d8c49a', -0.5, 0, -2.6); caja(1.3, 0.02, 5.2, '#d8c49a', -7, 0.015, -0.3); // caminos (un pelo arriba del pasto; el del parque llega a su orilla)
   caja(PARQUE[2] - PARQUE[0], 0.01, PARQUE[3] - PARQUE[1], '#8fbb66', (PARQUE[0] + PARQUE[2]) / 2, 0.005, (PARQUE[1] + PARQUE[3]) / 2);
   const casa = (x, z, pared, techo, puerta) => {
     caja(3.6, 1.8, 2.6, pared, x, 0.9, z);
