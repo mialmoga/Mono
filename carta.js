@@ -1,0 +1,271 @@
+// La tarjeta del Mono: un PNG con sus datos adentro, que en el juego se ve en 3D y con brillo tornasol
+(() => {
+  const AN = 750, AL = 1050, CHUNK = 'moNo', CLAVE = 'mono-cartas', VENTANA = { x: 56, y: 150, w: 638, h: 500 };
+  const NOMBRES = { fuego: 'Fuego', agua: 'Agua', rayo: 'Rayo', hielo: 'Hielo', planta: 'Planta', sombra: 'Sombra', cosmico: 'Cósmico', cristal: 'Cristal' };
+  const AVISO = 'Para que no pierda sus datos, mándala como DOCUMENTO (en WhatsApp: clip, Documento). Como foto ya no sirve.';
+  const lienzo = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+
+  // --- El PNG: los datos van en un pedacito propio, antes del final ---
+  const TABLA = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ n >>> 1 : n >>> 1; return n >>> 0; });
+  const crc = b => { let c = 0xffffffff; for (const x of b) c = TABLA[(c ^ x) & 255] ^ c >>> 8; return (c ^ 0xffffffff) >>> 0; };
+  async function empacar(c, texto) {
+    const png = new Uint8Array(await (await new Promise(r => c.toBlob(r, 'image/png'))).arrayBuffer());
+    const datos = new TextEncoder().encode(texto), pedazo = new Uint8Array(12 + datos.length), v = new DataView(pedazo.buffer);
+    v.setUint32(0, datos.length); pedazo.set([...CHUNK].map(x => x.charCodeAt(0)), 4); pedazo.set(datos, 8); v.setUint32(8 + datos.length, crc(pedazo.subarray(4, 8 + datos.length)));
+    return new Blob([png.subarray(0, -12), pedazo, png.subarray(-12)], { type: 'image/png' }); // los últimos 12 son el fin
+  }
+  async function desempacar(archivo) {
+    if (archivo.size > 8e6) return null;
+    const b = new Uint8Array(await archivo.arrayBuffer()), v = new DataView(b.buffer);
+    for (let i = 8; i + 12 <= b.length;) {
+      const n = v.getUint32(i);
+      if (String.fromCharCode(...b.subarray(i + 4, i + 8)) === CHUNK && i + 12 + n <= b.length) return new TextDecoder().decode(b.subarray(i + 8, i + 8 + n));
+      i += 12 + n;
+    }
+    return null;
+  }
+
+  // --- Un dibujante aparte, en alta definición ---
+  let hd = null;
+  function dibujante() {
+    if (!hd) { hd = new THREE.WebGLRenderer({ antialias: true, alpha: true }); hd.outputEncoding = THREE.sRGBEncoding; }
+    return hd;
+  }
+  const luces = escenario => { const b = new THREE.DirectionalLight(0xffffff, 0.7); b.position.set(2.5, 5, 4); escenario.add(new THREE.AmbientLight(0xffffff, 0.38), b); };
+  // el modelo del Mono, centrado y medido (sin tus accesorios)
+  function figura(e) {
+    let m, g;
+    if (!e.nacida) g = Criaturas.huevo(Criaturas.crear(e.semilla, e.tipo, e.genes).col);
+    else {
+      m = Criaturas.crear(e.semilla, e.tipo, e.genes); vestir(m, { ...e, acc: undefined }); g = m.grupo;
+      if (e.muerta) m.fantasma();
+    }
+    g.position.set(0, 0, 0); g.updateMatrixWorld(true);
+    const caja = new THREE.Box3().setFromObject(g);
+    return { g, m, tam: caja.getSize(new THREE.Vector3()), centro: caja.getCenter(new THREE.Vector3()) };
+  }
+  function retratoGrande(e) {
+    const r = dibujante(), otra = new THREE.Scene(), f = figura(e); luces(otra); otra.add(f.g);
+    const cam = new THREE.PerspectiveCamera(30, VENTANA.w / VENTANA.h, 0.1, 50);
+    const d = Math.max(f.tam.y, f.tam.x / (VENTANA.w / VENTANA.h)) * 1.3 / (2 * Math.tan(Math.PI / 12)) + f.tam.z / 2;
+    cam.position.set(f.centro.x + d * 0.22, f.centro.y + d * 0.16, f.centro.z + d * 0.96); cam.lookAt(f.centro);
+    r.setSize(VENTANA.w, VENTANA.h, false); r.render(otra, cam);
+    const c = lienzo(VENTANA.w, VENTANA.h); c.getContext('2d').drawImage(r.domElement, 0, 0); soltar(f.g);
+    return c;
+  }
+
+  // --- Lo que dice la tarjeta ---
+  function ficha(e) {
+    const m = Criaturas.crear(e.semilla, e.tipo, e.genes), el = Magia.elemento(e), genes = Criaturas.genesDe(e.semilla, e.tipo, e.genes);
+    const nombre = e.nacida ? m.nombre : 'Huevo', forma = EVOLUCIONES.find(x => x.id === e.forma)?.nombre;
+    const estrellas = genes.raro || e.rango || e.edad >= 720 ? 3 : e.forma && e.forma !== 'comun' || Juego.fase(e) === 'adulto' ? 2 : 1;
+    soltar(m.grupo);
+    return { nombre, el, forma, estrellas, tipo: e.nacida ? m.tipo : 'Sorpresa',
+      linea: e.nacida ? [m.tipo, e.muerta ? 'fantasma' : Juego.fase(e), forma].filter(Boolean).join(' · ') : 'Todavía no nace',
+      rasgos: [e.nacida && esVolador(e) && 'Vuela', e.nacida && esAcuatico(e) && 'Nada', e.rango && `Veterano ${e.rango}`, e.modo === 'sobreviviente' ? 'Sobreviviente' : 'Compañero eterno'].filter(Boolean).join(' · '),
+      frase: e.diario?.at(-1)?.[2] || (e.nacida ? 'Su historia apenas empieza.' : '¿Quién saldrá de aquí?') };
+  }
+
+  const redondo = (x, a, b, w, h, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
+  function texto(x, t, a, b, tam, color = '#2a1b3e', ancho = 620, lado = 'left') {
+    do { x.font = `${tam}px 'Press Start 2P', monospace`; } while (x.measureText(t).width > ancho && --tam > 10);
+    x.fillStyle = color; x.textAlign = lado; x.textBaseline = 'middle'; x.fillText(t, a, b);
+  }
+  function renglones(x, t, ancho, max) {
+    const l = [''];
+    for (const p of t.split(' ')) { const junto = `${l.at(-1)} ${p}`.trim(); if (x.measureText(junto).width > ancho && l.at(-1)) l.push(p); else l[l.length - 1] = junto; }
+    if (l.length > max) { l.length = max; l[max - 1] += '…'; }
+    return l;
+  }
+  function estrella(x, a, b, radio, color) {
+    x.beginPath();
+    for (let i = 0; i < 10; i++) { const g = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? radio * 0.45 : radio; x.lineTo(a + Math.cos(g) * r, b + Math.sin(g) * r); }
+    x.closePath(); x.fillStyle = color; x.fill(); x.lineWidth = 3; x.strokeStyle = '#2a1b3e'; x.stroke();
+  }
+  // textura de cartón: puntitos claros y oscuros, siempre los mismos
+  function grano(x) {
+    let s = 7;
+    const azar = () => (s = s * 16807 % 2147483647) / 2147483647;
+    for (let i = 0; i < 16000; i++) { x.fillStyle = azar() < 0.5 ? 'rgba(255,255,255,0.11)' : 'rgba(40,20,60,0.07)'; x.fillRect(azar() * AN, azar() * AL, 2 + azar() * 2, 2); }
+  }
+  function marco(x, c1, c2) {
+    const d = x.createLinearGradient(0, 0, AN, AL); d.addColorStop(0, c1); d.addColorStop(0.5, c2); d.addColorStop(1, c1);
+    redondo(x, 0, 0, AN, AL, 38); x.fillStyle = d; x.fill(); x.clip();
+  }
+
+  // sinMono: para el visor, donde el Mono va en 3D encima
+  function frente(e, sinMono) {
+    const c = lienzo(AN, AL), x = c.getContext('2d'), F = ficha(e), [fuerte, claro] = F.el.colores, v = VENTANA;
+    marco(x, fuerte, claro);
+    redondo(x, 26, 26, AN - 52, AL - 52, 22); x.fillStyle = '#fdf6e3'; x.fill(); x.lineWidth = 4; x.strokeStyle = '#2a1b3e'; x.stroke();
+    texto(x, F.nombre, 56, 92, 40, '#2a1b3e', 420);
+    redondo(x, 494, 66, 200, 54, 27); x.fillStyle = fuerte; x.fill(); x.stroke();
+    texto(x, NOMBRES[F.el.id], 594, 95, 20, '#ffffff', 170, 'center');
+    // la ventana
+    x.save(); redondo(x, v.x, v.y, v.w, v.h, 16); x.clip();
+    const fondo = x.createRadialGradient(v.x + v.w / 2, v.y + v.h * 0.45, 40, v.x + v.w / 2, v.y + v.h / 2, v.w * 0.75);
+    fondo.addColorStop(0, claro); fondo.addColorStop(1, fuerte); x.fillStyle = fondo; x.fillRect(v.x, v.y, v.w, v.h);
+    x.fillStyle = 'rgba(255,255,255,0.16)';
+    for (let i = 0; i < 14; i++) { const a = i * Math.PI / 7; x.beginPath(); x.moveTo(v.x + v.w / 2, v.y + v.h * 0.55); x.arc(v.x + v.w / 2, v.y + v.h * 0.55, 600, a, a + 0.18); x.fill(); }
+    x.fillStyle = 'rgba(20,8,40,0.22)'; x.beginPath(); x.ellipse(v.x + v.w / 2, v.y + v.h * 0.86, 170, 30, 0, 0, Math.PI * 2); x.fill();
+    if (!sinMono) x.drawImage(retratoGrande(e), v.x, v.y);
+    x.restore(); redondo(x, v.x, v.y, v.w, v.h, 16); x.lineWidth = 6; x.stroke();
+    texto(x, F.linea, AN / 2, 682, 18, '#6a4f8a', 630, 'center');
+    // fuerzas
+    [['Fuerza', e.fuerza, '#e8432e'], ['Velocidad', e.velocidad, '#e8a81a'], ['Defensa', e.defensa, '#2f7bd9']].forEach(([n, val = 5, color], i) => {
+      const y = 728 + i * 40;
+      texto(x, n, 60, y, 18, '#2a1b3e', 190);
+      x.fillStyle = '#e4d8bd'; x.fillRect(270, y - 11, 330, 22); x.fillStyle = color; x.fillRect(270, y - 11, Math.max(8, 330 * Math.min(99, val) / 99), 22);
+      texto(x, String(val), 690, y, 22, '#2a1b3e', 70, 'right');
+    });
+    texto(x, F.rasgos, AN / 2, 858, 15, '#2a1b3e', 630, 'center');
+    x.font = "16px 'Press Start 2P', monospace"; x.fillStyle = '#6a4f8a'; x.textAlign = 'center';
+    renglones(x, `«${F.frase}»`, 600, 2).forEach((t, i) => x.fillText(t, AN / 2, 906 + i * 28));
+    for (let i = 0; i < F.estrellas; i++) estrella(x, 76 + i * 40, 990, 18, '#ffb81a');
+    texto(x, `${e.nacida ? (e.edad / 24).toFixed(1) : 0} días · ${e.victorias || 0} victorias`, 694, 992, 15, '#2a1b3e', 440, 'right');
+    grano(x);
+    return { c, F };
+  }
+  // el reverso es igual para todas
+  function reverso() {
+    const c = lienzo(AN, AL), x = c.getContext('2d');
+    marco(x, '#3a2670', '#8a5bd6');
+    redondo(x, 30, 30, AN - 60, AL - 60, 24); x.fillStyle = '#1d1440'; x.fill(); x.clip();
+    x.lineWidth = 3;
+    for (let r = 60; r < 800; r += 42) { x.strokeStyle = r % 84 ? 'rgba(155,120,240,0.28)' : 'rgba(90,220,230,0.22)'; x.beginPath(); x.arc(AN / 2, AL / 2, r, 0, Math.PI * 2); x.stroke(); }
+    // un huevo con estrellita
+    x.fillStyle = '#fdf6e3'; x.beginPath(); x.ellipse(AN / 2, 530, 118, 150, 0, 0, Math.PI * 2); x.fill(); x.lineWidth = 8; x.strokeStyle = '#ffcf3a'; x.stroke();
+    x.fillStyle = '#ff5d8f'; x.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 26 : 60; x.lineTo(AN / 2 + Math.cos(a) * r, 540 + Math.sin(a) * r); } x.fill();
+    texto(x, 'MONO', AN / 2, 230, 92, '#ffcf3a', 560, 'center');
+    texto(x, 'COMPÁRTELA COMO', AN / 2, 846, 22, '#cfc0ff', 600, 'center');
+    texto(x, 'DOCUMENTO', AN / 2, 892, 34, '#7ef0e0', 600, 'center');
+    grano(x);
+    return c;
+  }
+
+  // --- El brillo ---
+  const VERT = `varying vec2 vUv; varying vec3 vN, vP;
+    void main() { vUv = uv; vN = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position, 1.0); vP = p.xyz; gl_Position = projectionMatrix * p; }`;
+  const FRAG = `uniform sampler2D mapa; uniform float holo, tiempo; varying vec2 vUv; varying vec3 vN, vP;
+    float azar(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.55); }
+    void main() {
+      vec4 base = texture2D(mapa, vUv);
+      if (base.a < 0.5) discard;
+      vec3 n = normalize(vN), v = normalize(-vP);
+      vec3 r = reflect(-v, n);
+      float inclina = smoothstep(0.02, 0.45, length(r.xy));
+      vec2 b = min(vUv, 1.0 - vUv) * vec2(1.0, 1.4);
+      float borde = 1.0 - smoothstep(0.045, 0.06, min(b.x, b.y));
+      float banda = vUv.x * 1.3 + vUv.y * 0.9 + r.x * 1.9 + r.y * 1.4;
+      vec3 arco = 0.5 + 0.5 * cos(6.2832 * (banda + vec3(0.0, 0.33, 0.67)));
+      float fuerza = borde * 0.55 + holo * (0.16 + 0.16 * sin(banda * 19.0));
+      vec3 col = mix(base.rgb, 1.0 - (1.0 - base.rgb) * (1.0 - arco), fuerza * (0.2 + inclina));
+      float luz = pow(max(0.0, 1.0 - abs(vUv.x + vUv.y - 1.0 - r.x * 1.6 + r.y * 1.2) * 2.6), 3.0);
+      col += luz * (0.12 + holo * 0.12) * inclina;
+      vec2 celda = floor(vUv * vec2(34.0, 48.0));
+      float chispa = step(0.965, azar(celda)) * pow(max(0.0, sin(azar(celda + 3.0) * 6.28 + banda * 7.0 + tiempo * 0.7)), 10.0);
+      chispa *= 1.0 - smoothstep(0.12, 0.34, length(fract(vUv * vec2(34.0, 48.0)) - 0.5));
+      col += chispa * step(0.9, holo) * arco * 1.4;
+      col *= 0.9 + 0.1 * abs(dot(n, v));
+      gl_FragColor = vec4(col, 1.0);
+    }`;
+
+  // --- El visor ---
+  const visor = Object.assign(document.createElement('div'), { id: 'vcarta', hidden: true });
+  document.body.append(visor);
+  let vivo = null;
+  function cerrarVisor() {
+    if (!vivo) return;
+    cancelAnimationFrame(vivo.cuadro);
+    vivo.cosas.forEach(o => { o.geometry.dispose(); [o.material].flat().forEach(m => { m.uniforms?.mapa.value.dispose(); m.dispose(); }); });
+    soltar(vivo.figura.g); vivo = null; visor.hidden = true; visor.replaceChildren();
+  }
+  // botones: [[texto, función]]
+  function mostrar(e, botones, nota) {
+    cerrarVisor();
+    const r = dibujante(), tela = r.domElement, escenario = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, 0.1, 50);
+    const carta = new THREE.Group(); escenario.add(carta); luces(escenario);
+    const W = 1.5, H = 2.1, hecho = frente(e, true), holo = [0, 0.15, 0.45, 1][hecho.F.estrellas];
+    const cara = c => new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { mapa: { value: new THREE.CanvasTexture(c) }, holo: { value: holo }, tiempo: { value: 0 } } }));
+    const a = cara(hecho.c), b = cara(reverso()); a.position.z = 0.021; b.position.z = -0.021; b.rotation.y = Math.PI;
+    const forma = new THREE.Shape(), radio = 38 / AN * W, x0 = -W / 2, y0 = -H / 2;
+    forma.moveTo(x0 + radio, y0); forma.lineTo(-x0 - radio, y0); forma.quadraticCurveTo(-x0, y0, -x0, y0 + radio); forma.lineTo(-x0, -y0 - radio); forma.quadraticCurveTo(-x0, -y0, -x0 - radio, -y0);
+    forma.lineTo(x0 + radio, -y0); forma.quadraticCurveTo(x0, -y0, x0, -y0 - radio); forma.lineTo(x0, y0 + radio); forma.quadraticCurveTo(x0, y0, x0 + radio, y0);
+    const canto = new THREE.Mesh(new THREE.ExtrudeGeometry(forma, { depth: 0.04, bevelEnabled: false }), [new THREE.MeshBasicMaterial({ visible: false }), new THREE.MeshBasicMaterial({ color: '#d9cba6' })]);
+    canto.position.z = -0.02; carta.add(a, b, canto);
+    // el Mono sale de su ventana
+    const f = figura(e), v = VENTANA, escala = Math.min(v.h / AL * H * 0.82 / f.tam.y, v.w / AN * W * 0.82 / f.tam.x);
+    const monito = new THREE.Group(), fondo = 0.55; // aplastadito, como relieve
+    f.g.position.copy(f.centro).multiplyScalar(-1); monito.add(f.g); monito.scale.set(escala, escala, escala * fondo);
+    monito.position.set(0, (0.5 - (v.y + v.h * 0.53) / AL) * H, 0.05 + f.tam.z * escala * fondo / 2);
+    carta.add(monito);
+
+    const p = Object.assign(document.createElement('p'), { textContent: nota || '' }), fila = document.createElement('div');
+    fila.append(...botones.map(([t_, fn]) => Object.assign(document.createElement('button'), { textContent: t_, onclick: fn })), Object.assign(document.createElement('button'), { textContent: 'Cerrar', onclick: cerrarVisor }));
+    visor.replaceChildren(tela, p, fila); visor.hidden = false;
+    let giroX = 0, giroY = -0.35, vel = 0, toque = null, quieto = 0;
+    tela.onpointerdown = ev => { toque = [ev.clientX, ev.clientY]; vel = 0; tela.setPointerCapture(ev.pointerId); };
+    tela.onpointermove = ev => {
+      if (!toque) return;
+      vel = (ev.clientX - toque[0]) * 0.011; giroY += vel; giroX = Math.max(-0.6, Math.min(0.6, giroX + (ev.clientY - toque[1]) * 0.007));
+      toque = [ev.clientX, ev.clientY]; quieto = performance.now() + 2500;
+    };
+    tela.onpointerup = tela.onpointercancel = () => { toque = null; quieto = performance.now() + 2500; };
+    const cosas = [a, b, canto];
+    let w = 0, h = 0;
+    vivo = { cosas, figura: f, carta, cuadro: 0, gira: (x, y) => { giroX = x; giroY = y; vel = 0; quieto = performance.now() + 1e7; } };
+    const dibujar = ahora => {
+      vivo.cuadro = requestAnimationFrame(dibujar);
+      const nw = tela.clientWidth, nh = tela.clientHeight;
+      if (nw !== w || nh !== h) { w = nw; h = nh; r.setPixelRatio(Math.min(2, devicePixelRatio)); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); cam.position.z = Math.max(2.45 / 0.4987, 1.75 / (0.4987 * cam.aspect)); }
+      if (!toque) { giroY += vel; vel *= 0.93; }
+      const solo = !toque && ahora > quieto; // si nadie la toca, se mece para que brille
+      carta.rotation.set(giroX * (solo ? 0.3 : 1) + (solo ? Math.sin(ahora / 1300) * 0.09 : 0), giroY + (solo ? Math.sin(ahora / 900) * 0.3 : 0), 0);
+      a.material.uniforms.tiempo.value = b.material.uniforms.tiempo.value = ahora / 1000;
+      f.m?.alas?.forEach(q => q.g.rotation.y = q.sx * (0.5 + Math.sin(ahora / 90) * 0.5));
+      r.render(escenario, cam);
+    };
+    vivo.cuadro = requestAnimationFrame(dibujar);
+  }
+
+  const listas = () => document.fonts.load("20px 'Press Start 2P'").catch(() => {});
+  async function exportar() {
+    Juego.avanzar(); Juego.guardar(); await listas();
+    const e = Juego.s, datos = Juego.exportar('una'), F = ficha(e);
+    mostrar(e, [['Descargar', async () => {
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(await empacar(frente(e).c, datos)), download: `mono-${F.nombre}-${new Date().toISOString().slice(0, 10)}.png` });
+      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      if (vivo) visor.querySelector('p').textContent = 'Lista en Descargas. ' + AVISO;
+    }]], AVISO);
+  }
+
+  // --- Las tarjetas que te han pasado ---
+  const album = () => { try { const l = JSON.parse(localStorage.getItem(CLAVE)); return Array.isArray(l) ? l : []; } catch { return []; } };
+  const guardarAlbum = l => { try { localStorage.setItem(CLAVE, JSON.stringify(l.slice(0, 30))); } catch {} };
+  const leer = t_ => Juego.leer(t_)[0];
+  function ver(datos, i) {
+    const e = leer(datos), l = album();
+    const botones = [['Adoptar', () => { cerrarVisor(); cargarTexto(datos); }]];
+    if (i !== undefined) {
+      if (l.length > 1) botones.push(['Siguiente', () => ver(l[(i + 1) % l.length], (i + 1) % l.length)]);
+      botones.push(['Quitar', () => { guardarAlbum(l.filter((_, k) => k !== i)); l.length > 1 ? abrirAlbum() : cerrarVisor(); }]);
+    }
+    mostrar(e, botones, i === undefined ? 'Gírala con el dedo.' : `Tarjeta ${i + 1} de ${l.length}`);
+  }
+  async function importar(archivo) {
+    const datos = await desempacar(archivo);
+    await listas();
+    try { if (!datos) throw 0; const e = leer(datos); guardarAlbum([datos, ...album().filter(d => { try { return leer(d).id !== e.id; } catch { return false; } })]); ver(datos); }
+    catch (err) { console.log('CARTA', err.stack || err, datos?.length); decir(datos ? 'Esa tarjeta está dañada.' : 'Esa imagen no trae un Mono. Pide que la manden como documento.'); sonar('no'); lcd(); }
+  }
+  async function abrirAlbum() {
+    await listas();
+    const l = album().filter(d => { try { return !!leer(d); } catch { return false; } });
+    guardarAlbum(l);
+    if (l.length) return ver(l[0], 0);
+    decir('Todavía no tienes tarjetas. Usa Importar para cargar una.'); lcd();
+  }
+  $('tarjetas').onclick = abrirAlbum;
+
+  window.Carta = { exportar, importar, ver: abrirAlbum, cerrar: cerrarVisor, girar: (x, y) => vivo?.gira(x, y), empacar, desempacar, frente };
+})();

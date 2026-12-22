@@ -54,8 +54,8 @@
   <div class="fila"><button id="cortar">Cerrar conexión</button></div>
 </div><section data-tab="guarderia"><div class="fila" id="guarderia"></div><div class="fila"><button id="otro" aria-pressed="false">Nuevo huevo</button><button id="liberar" aria-pressed="false">Liberar</button></div><div class="fila"><button id="criar">Criar</button><button id="veralbum">Álbum</button><button id="vertienda">Tienda</button></div><div class="fila"><button id="vercosas">Mis cosas</button><button id="verdiario">Diario</button></div><div id="cosas" hidden></div><div id="diario" hidden></div><div class="fila"><button id="encajar">A la Caja</button><button id="vercaja">Caja</button></div><div id="caja" hidden></div><div id="tienda" hidden></div><div id="cria" hidden>
   <div class="fila"><select id="c0" aria-label="Primer padre"></select><select id="c1" aria-label="Segundo padre"></select></div>
-  <div class="fila"><button id="criarya">¡Criar!</button></div></div><div id="album" hidden></div><div class="fila"><button id="exportar">Exportar</button><button id="importar">Importar</button></div><input id="archivo" type="file" accept=".json,application/json" hidden><div class="fila" id="cuales" hidden>
-  <button id="una">Este Mono</button><button id="todas">Guardería</button><button id="respaldo">Respaldo completo</button>
+  <div class="fila"><button id="criarya">¡Criar!</button></div></div><div id="album" hidden></div><div class="fila"><button id="exportar">Exportar</button><button id="importar">Importar</button><button id="tarjetas">Tarjetas</button></div><input id="archivo" type="file" accept=".json,application/json,.png,image/png" hidden><div class="fila" id="cuales" hidden>
+  <button id="una">Este Mono (tarjeta)</button><button id="todas">Guardería</button><button id="respaldo">Respaldo completo</button>
 </div><div class="fila" id="confirma" hidden>
   <button id="si">Sí, cargar</button><button id="no" aria-pressed="false">Cancelar</button>
 </div><div class="fila"><button id="prueba" aria-pressed="false">Modo prueba</button></div></section>
@@ -327,7 +327,7 @@ function descargar(tipo) {
   cerrar(); decir('Archivo enviado a Descargas.'); lcd();
 }
 $('exportar').onclick = () => { $('cuales').hidden = !$('cuales').hidden; };
-$('una').onclick = () => descargar('una');
+$('una').onclick = () => { cerrar(); Carta.exportar(); };
 $('todas').onclick = () => descargar('todas');
 $('respaldo').onclick = () => descargar('respaldo');
 let extras = null;
@@ -341,7 +341,12 @@ $('archivo').onchange = async e => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
   cerrar();
-  try { const texto = await f.text(); pendiente = Juego.leer(texto); extras = JSON.parse(texto).extras || null; }
+  if (/png/i.test(f.type) || /\.png$/i.test(f.name)) return Carta.importar(f);
+  cargarTexto(await f.text());
+};
+function cargarTexto(texto) {
+  cerrar();
+  try { pendiente = Juego.leer(texto); extras = JSON.parse(texto).extras || null; }
   catch { decir('Ese archivo no es un respaldo válido.'); return lcd(); }
   const n = Juego.repetidas(pendiente);
   if (!n && !extras) return aplicar();
@@ -567,4 +572,4 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 <script src="caja.js"></script>
 <script src="arcade.js"></script><script src="duelo.js"></script><script src="laberinto.js"></script><script src="mente-ui.js"></script>
 <script src="mapa.js"></script><script src="misiones.js"></script><script src="navidad.js"></script><script src="comidas.js"></script><script src="pueblo.js"></script><script src="torneo.js"></script><script src="huerto.js"></script><script src="inventario.js"></script><script src="mesa.js"></script><script src="foto.js"></script><script src="guia.js"></script><script src="clima.js"></script><script src="amigos.js"></script><script src="trueque.js"></script>
-<script src="carcasa.js"></script><script src="look.js"></script><script src="jefe.js"></script><script src="diario.js"></script><script src="musica.js"></script><script src="evolucion.js"></script><script src="mar.js"></script></body></html>
+<script src="carcasa.js"></script><script src="look.js"></script><script src="jefe.js"></script><script src="diario.js"></script><script src="musica.js"></script><script src="evolucion.js"></script><script src="mar.js"></script><script src="carta.js"></script></body></html>

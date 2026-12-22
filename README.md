@@ -31,6 +31,7 @@ Juega aquí: https://mialmoga.github.io/Mono/
 - Jefe cooperativo, pueblo juntos, recaditos e intercambio.
 
 **Además**
+- Tarjetas coleccionables: cada Mono se exporta como un PNG con brillo tornasol que trae sus datos (compártelo como documento).
 - Accesorios, muebles, fondos, carcasas y álbum de cromos.
 - Misiones, medallas, clima y fiestas de temporada.
 - Música con varios sabores y modo de pantalla retro o limpio.
