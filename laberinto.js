@@ -35,12 +35,13 @@ function abrirLaberinto(L, corredores, fin) {
   SONIDOS.entrada();
 }
 function salirLaberinto() {
-  const G = laber;
+  const G = laber, alMenu = !$('labsel').hidden;
   soltar(G.muros); soltar(G.meta); G.corredores.forEach(r => soltar(r.m.grupo)); G.marcas.forEach(soltar);
   laber = null; limpiarEfectos(); camara.position.set(0, 2.1, 6.4); camara.lookAt(0, 1, 0);
   suelo.visible = true; $('salir').textContent = textoSalir;
   document.body.classList.remove('peleando', 'enlab'); $('vidas').hidden = $('salida').hidden = true;
   cambiar();
+  if (alMenu) { irA('jugar'); $('labsel').hidden = true; $('laberinto').onclick(); }
 }
 function cuadroLab() {
   const G = laber, L = G.L, pasado = Math.max(0, t - G.t0);
@@ -112,7 +113,7 @@ $('laberinto').onclick = () => {
   $('labnota').textContent = `${nombreDe(s)}: maestría ${Cerebro.maestria(s.lab || Cerebro.nuevo())}%, ${s.lab?.n || 0} prácticas.`;
   $('labsel').hidden = false; $('labsel').scrollIntoView({ block: 'nearest' });
 };
-$('labpractica').onclick = () => { $('labsel').hidden = true; practicarLab(); };
+$('labpractica').onclick = () => practicarLab();
 $('labcarrera').onclick = () => {
   Juego.avanzar(); const s = Juego.s, no = listoParaLab(s);
   if (no) { decir(no); sonar('no'); return lcd(); }
@@ -122,7 +123,6 @@ $('labcarrera').onclick = () => {
     for (let i = Math.floor(Math.random() * 25); i > 0; i--) c = Cerebro.practicar(c, rival.semilla + i).cerebro;
     rival.lab = c;
   }
-  $('labsel').hidden = true;
   if (!s.muerta) Juego.cansar(6);
   carreraLab([s, rival], crypto.getRandomValues(new Uint32Array(1))[0], g => {
     if (g !== 0) return '';

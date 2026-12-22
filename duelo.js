@@ -128,6 +128,7 @@ function pelearReto(yo, el, semilla) {
   }
   const quienes = host ? [real, el.criatura] : [el.criatura, real];
   if (yo.forma === 'laberinto') {
+    $('labsel').hidden = true;
     let nota = '';
     const g = carreraLab(par.map(x => x.criatura), semilla, () => nota);
     nota = saldar(g === lugar, yo, el); Juego.registrarPelea(quienes[g], quienes[1 - g]);
