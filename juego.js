@@ -104,6 +104,7 @@ const Juego = (() => {
     (e.id === undefined || num(e.id)) && ['eterno', 'sobreviviente'].includes(e.modo) &&
     (e.tipo === null || typeof e.tipo === 'string') &&
     (e.genes === undefined || ['c1', 'c2', 'c3'].every(k => /^#[0-9a-f]{6}$/i.test(e.genes?.[k]))) &&
+    (e.acc === undefined || e.acc === null || typeof e.acc === 'string') &&
     (e.padres === undefined || Array.isArray(e.padres) && e.padres.every(x => typeof x === 'string')) && (e.forma === null || EVOLUCIONES.some(x => x.id === e.forma));
 
   function leer(texto) {
@@ -135,6 +136,7 @@ const Juego = (() => {
   function jugaron(l) { for (const e of l) e.n.animo = tope(e.n.animo + 15); guardar(); }
 
   return {
+    premiar(puntos) { s.n.animo = tope(s.n.animo + Math.min(25, puntos * 2)); s.n.energia = tope(s.n.energia - 8); guardar(); },
     puedeCriar, criar, jugaron, puedePelear, registrarPelea, MAX, STATS, get s() { return s; }, get todas() { return g.criaturas; }, get activa() { return g.activa; },
     set factor(f) { avanzar(); factor = f; },
     fase, avanzar, guardar, cargar, elegir, nuevo, liberar, exportar, leer, repetidas, importar, puedeEntrenar, entrenar,

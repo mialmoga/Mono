@@ -1,0 +1,104 @@
+// Monedas, tienda de accesorios y el minijuego «Lluvia de comida»
+const ARTICULOS = [['gorra', 'Gorra', 15], ['mono', 'Moño', 15], ['fiesta', 'Fiesta', 25], ['lentes', 'Lentes', 30], ['bufanda', 'Bufanda', 40],
+  ['corona', 'Corona', 80, 8], ['chistera', 'Chistera', 80, 12]]; // [id, nombre, precio, cromos necesarios]
+const CLAVE_TIENDA = 'mono-tienda';
+let bolsa = { monedas: 0, comprados: [] };
+try { bolsa = { ...bolsa, ...JSON.parse(localStorage.getItem(CLAVE_TIENDA)) }; } catch {}
+const guardarBolsa = () => { try { localStorage.setItem(CLAVE_TIENDA, JSON.stringify(bolsa)); } catch {} };
+
+function pintarTienda() {
+  const s = Juego.s, cromos = Object.keys(album).length;
+  const saldo = document.createElement('p'); saldo.textContent = `Monedas: ${bolsa.monedas}`;
+  const rejilla = document.createElement('div'); rejilla.className = 'cromos';
+  for (const [id, nombre, precio, pide] of ARTICULOS) {
+    const tiene = bolsa.comprados.includes(id), bloqueado = !tiene && pide && cromos < pide;
+    const b = document.createElement('button'); b.className = 'articulo'; b.setAttribute('aria-pressed', s.acc === id);
+    b.append(retrato({ semilla: s.semilla, tipo: s.tipo, genes: s.genes, forma: null, acc: id }));
+    b.append(Object.assign(document.createElement('span'), { textContent: nombre }),
+      Object.assign(document.createElement('small'), { textContent: s.acc === id ? 'Puesto' : tiene ? 'Poner' : bloqueado ? `${pide} cromos` : `$${precio}` }));
+    b.onclick = () => {
+      if (bloqueado) { decir(`Se desbloquea con ${pide} cromos del álbum.`); sonar('no'); return lcd(); }
+      if (!bolsa.comprados.includes(id)) {
+        if (bolsa.monedas < precio) { decir(`Te faltan ${precio - bolsa.monedas} monedas. Juega a la lluvia.`); sonar('no'); return lcd(); }
+        bolsa.monedas -= precio; bolsa.comprados.push(id); guardarBolsa(); s.acc = id; sonar('nace');
+      } else { s.acc = s.acc === id ? null : id; sonar('mimo'); }
+      Juego.guardar(); armar(); pintarTienda(); lcd();
+    };
+    rejilla.append(b);
+  }
+  $('tienda').replaceChildren(saldo, rejilla);
+}
+$('vertienda').onclick = () => {
+  $('cria').hidden = $('album').hidden = true;
+  if (!$('tienda').hidden) { $('tienda').hidden = true; return; }
+  if (!Juego.s.nacida || Juego.s.muerta) { decir('Elige una criatura que ya haya nacido.'); return lcd(); }
+  $('tienda').hidden = false; pintarTienda(); $('tienda').scrollIntoView();
+};
+document.querySelectorAll('nav button').forEach(x => x.addEventListener('click', () => $('tienda').hidden = true));
+
+// --- Lluvia de comida ---
+const DURA = 30;
+function bocado(tipo) {
+  const g = new THREE.Group();
+  if (tipo === 'popo') {
+    [[0.26, 0], [0.19, 0.16], [0.12, 0.3]].forEach(([r, y]) => poner(g, new THREE.ConeGeometry(r, 0.22, 7), '#8a5a2b', 0, y - 0.1, 0));
+    for (const x of [-0.07, 0.07]) poner(g, new THREE.SphereGeometry(0.035, 6, 4), '#1b1b2a', x, -0.04, 0.2);
+  } else if (tipo === 'arroz') {
+    poner(g, new THREE.ConeGeometry(0.26, 0.34, 3), '#f2f2e6', 0, 0, 0); poner(g, new THREE.BoxGeometry(0.18, 0.11, 0.05), '#2e4a2a', 0, -0.1, 0.14);
+  } else {
+    poner(g, new THREE.IcosahedronGeometry(0.19, 1), '#e8432e', 0, 0, 0); poner(g, new THREE.ConeGeometry(0.06, 0.14, 5), '#3f9b45', 0, 0.22, 0);
+  }
+  return g;
+}
+function empezarLluvia() {
+  Juego.avanzar(); const s = Juego.s;
+  const no = !s.nacida || s.muerta ? 'Necesitas una criatura nacida.' : s.durmiendo ? 'Shh, está durmiendo.' : s.n.energia < 8 ? 'Está muy cansado para jugar.' : null;
+  if (no) { decir(no); sonar('no'); return lcd(); }
+  irA(null); cerrar(); accion = null;
+  const m = Criaturas.crear(s.semilla, s.tipo, s.genes); vestir(m, s); m.grupo.scale.multiplyScalar(0.75); escena.add(m.grupo);
+  lluvia = { m, x: 0, meta: 0, cosas: [], puntos: 0, queda: DURA, prox: 0.5, antes: performance.now() };
+  document.body.classList.add('peleando'); $('lluvia').hidden = false;
+}
+function moverLluvia(dx) { lluvia.meta = Math.max(-1.5, Math.min(1.5, lluvia.meta + dx)); }
+function cuadroLluvia() {
+  const L = lluvia, ahora = performance.now(), dt = Math.min(0.05, (ahora - L.antes) / 1000); L.antes = ahora;
+  const g = L.m.grupo;
+  if (L.queda <= 0) { g.position.y = Math.abs(Math.sin(t * 6)) * 0.4; return; }
+  L.queda -= dt; L.prox -= dt;
+  if (L.prox <= 0) {
+    L.prox = 0.45 + Math.random() * 0.35;
+    const tipo = Math.random() < 0.28 ? 'popo' : Math.random() < 0.5 ? 'arroz' : 'manzana', o = bocado(tipo);
+    o.position.set((Math.random() - 0.5) * 3, 3.3, 0); escena.add(o);
+    L.cosas.push({ o, tipo, v: 1.3 + Math.random() * 0.6 + (DURA - L.queda) * 0.04 });
+  }
+  const dx = L.meta - L.x, paso = Math.sign(dx) * Math.min(Math.abs(dx), 4 * dt); L.x += paso;
+  g.position.set(L.x, Math.abs(dx) > 0.05 ? Math.abs(Math.sin(t * 12)) * 0.08 : 0, 0); g.rotation.y = Math.abs(dx) > 0.05 ? Math.sign(dx) * 0.6 : 0;
+  for (let i = L.cosas.length - 1; i >= 0; i--) {
+    const c = L.cosas[i]; c.o.position.y -= c.v * dt; c.o.rotation.y += dt * 2;
+    const atrapa = c.o.position.y < 1.15 && c.o.position.y > 0.2 && Math.abs(c.o.position.x - L.x) < 0.55;
+    if (atrapa) {
+      const mala = c.tipo === 'popo'; L.puntos = Math.max(0, L.puntos + (mala ? -2 : 1));
+      sonar(mala ? 'no' : 'mimo'); if (!mala) emitir('corazon', L.x, 1.7);
+    }
+    if (atrapa || c.o.position.y < 0) { soltar(c.o); L.cosas.splice(i, 1); }
+  }
+  $('info').textContent = `Puntos ${L.puntos} · ${Math.ceil(Math.max(0, L.queda))} s`;
+  if (L.queda <= 0) {
+    L.cosas.forEach(c => soltar(c.o)); L.cosas = [];
+    bolsa.monedas += L.puntos; guardarBolsa(); Juego.premiar(L.puntos); sonar('nace');
+    $('info').textContent = `¡Ganaste ${L.puntos} monedas! Tienes ${bolsa.monedas}.`;
+  }
+}
+function salirLluvia() {
+  if (!lluvia) return;
+  lluvia.cosas.forEach(c => soltar(c.o)); soltar(lluvia.m.grupo); lluvia = null;
+  document.body.classList.remove('peleando'); $('lluvia').hidden = true; cambiar();
+}
+function apuntar(e) {
+  if (!lluvia || (e.type === 'pointermove' && !e.buttons && e.pointerType === 'mouse')) return;
+  const r = caja.getBoundingClientRect(); lluvia.meta = Math.max(-1.5, Math.min(1.5, ((e.clientX - r.left) / r.width - 0.5) * 3.8));
+}
+caja.addEventListener('pointerdown', apuntar); caja.addEventListener('pointermove', apuntar);
+caja.style.touchAction = 'none';
+$('lluviaya').onclick = empezarLluvia;
+$('fuera').onclick = salirLluvia;

@@ -8,7 +8,7 @@ function irA(pestana) {
   lcd();
 }
 const abierta = () => document.querySelector('nav button[aria-pressed=true]')?.dataset.ir || null;
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => { if (!pelea && !partida) irA(abierta() === b.dataset.ir ? null : b.dataset.ir); });
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => { if (!pelea && !partida && !lluvia) irA(abierta() === b.dataset.ir ? null : b.dataset.ir); });
 $('acciones').addEventListener('click', () => { if (abierta()) irA(null); }, true);
 
 let foco = null;
@@ -21,11 +21,12 @@ function opciones() {
   return visibles('#modos button, #acciones button, nav button');
 }
 function enfocar(e) { foco?.classList.remove('foco'); foco = e; e?.classList.add('foco'); e?.scrollIntoView?.({ block: 'nearest' }); }
-$('bA').onclick = () => { const l = opciones(); enfocar(l[(l.indexOf(foco) + 1) % l.length]); nota(660, 660, 0.04); };
+$('bA').onclick = () => { if (lluvia) return moverLluvia(-0.6); const l = opciones(); enfocar(l[(l.indexOf(foco) + 1) % l.length]); nota(660, 660, 0.04); };
 $('bB').onclick = () => {
+  if (lluvia) return;
   if (!foco || !opciones().includes(foco)) return caja.click();
   if (foco.tagName === 'SELECT') { foco.selectedIndex = (foco.selectedIndex + 1) % foco.options.length; foco.dispatchEvent(new Event('change')); return; }
   foco.click();
 };
-$('bC').onclick = () => { enfocar(null); if (!$('entreno').hidden) cerrar(); else if (abierta()) irA(null); };
+$('bC').onclick = () => { if (lluvia) return moverLluvia(0.6); enfocar(null); if (!$('entreno').hidden) cerrar(); else if (abierta()) irA(null); };
 irA(null);

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+@font-face{font-family:'Press Start 2P';src:url('fuente.woff2') format('woff2');font-display:swap}
 :root{--shell:hsl(330 75% 62%);--shell-d:hsl(330 65% 40%);--shell-l:hsl(330 90% 80%)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{margin:0;height:100%;background:#1c1b29;overflow:hidden;font-family:'Press Start 2P',ui-monospace,monospace;touch-action:manipulation}
@@ -76,3 +76,8 @@ h1{font-size:14px;margin:6px 0 14px}
 .cromos canvas,.cromos b{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated}
 .cromos b{display:flex;align-items:center;justify-content:center;font-size:22px}
 #familia{margin:8px 0}
+#lcd .articulo{display:flex;flex-direction:column;align-items:center;padding:2px;font-size:7px;background:var(--lcd);color:var(--tinta)}
+#lcd .articulo[aria-pressed=true]{background:var(--tinta);color:var(--lcd)}
+.articulo canvas{width:100%;aspect-ratio:1;image-rendering:pixelated;background:var(--lcd)}
+#lluvia{display:flex;justify-content:flex-end;padding:0 6px}
+#lcd #lluvia button{font-size:7px;padding:5px}

@@ -45,11 +45,11 @@ function pintarAlbum() {
 }
 
 $('veralbum').onclick = () => {
-  $('cria').hidden = true; $('album').hidden = !$('album').hidden;
+  $('cria').hidden = $('tienda').hidden = true; $('album').hidden = !$('album').hidden;
   if (!$('album').hidden) { descubrir(); pintarAlbum(); $('album').scrollIntoView(); }
 };
 $('criar').onclick = () => {
-  $('album').hidden = true;
+  $('album').hidden = $('tienda').hidden = true;
   if (!$('cria').hidden) { $('cria').hidden = true; return; }
   Juego.avanzar();
   const listos = Juego.todas.filter(Juego.puedeCriar);
