@@ -96,7 +96,7 @@ h1{font-size:14px;margin:6px 0 14px}
 #golpes button{width:66px;height:56px;border-radius:50%;border:3px solid rgba(0,0,0,.3);font:inherit;font-size:7px;color:#fff;background:#3d7bff;box-shadow:0 5px 0 rgba(0,0,0,.3);touch-action:none;text-shadow:1px 1px 0 #000}
 #golpes [data-g=patada]{background:#2fae58}
 #golpes [data-g=especial]{grid-column:1/-1;justify-self:center;width:96px;height:46px;border-radius:24px;background:#777}
-#golpes [data-g=especial].lista{background:#e0457b;animation:late .5s infinite alternate}
+#golpes [data-g=especial].lista{background:var(--c,#e0457b);text-shadow:1px 1px 0 #000;animation:late .5s infinite alternate}
 @keyframes late{to{transform:scale(1.08)}}
 #golpes button:active{transform:translateY(3px)}
 /* salir de la arcade: chico y en la esquina para no tapar la pelea */
@@ -259,3 +259,7 @@ body:not(.peleando) #lcd.sleeping:not(.mono) #pantalla canvas{z-index:1;filter:b
   text-shadow:2px 2px 0 var(--c),-2px -2px 0 var(--c),2px -2px 0 var(--c),-2px 2px 0 var(--c),0 0 12px var(--c);animation:gritazo 1.7s ease-out forwards}
 @keyframes gritazo{0%{transform:scale(2.2);opacity:0}14%{transform:scale(1);opacity:1}80%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
 #lcd.hechizo::after{display:none} /* mientras hay poder, sin rejilla */
+#vidas .delJefe{color:#b0122c;font-weight:bold}
+#jefe.lista{animation:late .5s infinite alternate}
+#lcd #diario p{margin:6px 4px;font-size:7px;text-align:left;line-height:1.6;border-bottom:1px dashed var(--tinta);padding-bottom:4px}
+#diario b{font-size:6px;opacity:.7}

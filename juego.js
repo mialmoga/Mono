@@ -193,6 +193,8 @@ const Juego = (() => {
     (e.lab === undefined || num(e.lab?.n) && Array.isArray(e.lab.w) && e.lab.w.length === 8 && e.lab.w.every(x => Number.isFinite(x) && Math.abs(x) <= 6)) &&
     (e.gato === undefined || num(e.gato?.n) && Array.isArray(e.gato.w) && e.gato.w.length === 7 && e.gato.w.every(x => Number.isFinite(x) && Math.abs(x) <= 6)) &&
     (e.ppt === undefined || num(e.ppt?.n) && Array.isArray(e.ppt.h) && e.ppt.h.length === 12 && e.ppt.h.every(num)) &&
+    (e.diario === undefined || Array.isArray(e.diario) && e.diario.length <= 60 && e.diario.every(r => Array.isArray(r) && num(r[0]) && num(r[1]) && typeof r[2] === 'string' && r[2].length <= 90)) &&
+    (e.marca === undefined || e.marca === null || typeof e.marca === 'object' && Array.isArray(e.marca.st)) &&
     (e.rango === undefined || num(e.rango) && e.rango <= 3) && (e.et === undefined || ['ent', 'dul', 'jug', 'sum', 't'].every(k => num(e.et?.[k]))) &&
     (e.padres === undefined || Array.isArray(e.padres) && e.padres.every(x => typeof x === 'string')) && (e.forma === null || EVOLUCIONES.some(x => x.id === e.forma));
 

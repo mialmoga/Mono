@@ -29,7 +29,7 @@ function contarme() {
 }
 setInterval(contarme, 1000);
 const datosDePaseo = () => ({
-  zonas: Object.keys(ZONAS).filter(z => abierta_zona(z)), casa: bolsa.casa || [], panteon: (bolsa.panteon || []).slice(-12), huerto: Array.from({ length: 6 }, (_, i) => parcela(i)),
+  zonas: Object.keys(ZONAS).filter(z => abierta_zona(z)), casa: bolsa.casa || [], panteon: (bolsa.panteon || []).slice(-12).map(({ diario, ...x }) => x), /* el diario es privado */ huerto: Array.from({ length: 6 }, (_, i) => parcela(i)),
   monos: Juego.todas.filter(e => e !== Juego.s && e.nacida && !e.muerta).slice(0, 6)
 });
 function leerDatos(d) {

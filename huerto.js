@@ -25,7 +25,7 @@ window.platilloExtra = id => {
 function recordar(e) {
   if (!e?.nacida) return;
   const t0 = bolsa.panteon || [], antes = t0.find(x => x.id === e.id);
-  const tumba = { ...antes, id: e.id, nombre: nombreDe(e), dias: +(e.edad / 24).toFixed(1), semilla: e.semilla, tipo: e.tipo, genes: e.genes };
+  const tumba = { ...antes, id: e.id, nombre: nombreDe(e), dias: +(e.edad / 24).toFixed(1), semilla: e.semilla, tipo: e.tipo, genes: e.genes, diario: e.diario?.slice(-40) ?? antes?.diario };
   bolsa.panteon = antes ? t0.map(x => x === antes ? tumba : x) : [...t0, tumba].slice(-24);
   guardarBolsa();
 }
