@@ -116,16 +116,22 @@
   // --- La carrera ---
   const giro = { x: 0 };
   let derrapando = false;
-  const caja = Object.assign(document.createElement('div'), { id: 'kbtns' });
-  const bDerrape = Object.assign(document.createElement('button'), { textContent: 'Derrape' }), bObjeto = Object.assign(document.createElement('button'), { textContent: 'Objeto' });
-  caja.append(bDerrape, bObjeto); $('mando').append(caja);
-  const zona = $('palanca');
-  const mover = ev => { const r = zona.getBoundingClientRect(); giro.x = Math.max(-1, Math.min(1, (ev.clientX - r.left - r.width / 2) / (r.width * 0.34))); }; // giro suave, no de golpe
-  zona.addEventListener('pointerdown', mover);
-  zona.addEventListener('pointermove', ev => ev.buttons && mover(ev));
-  for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) zona.addEventListener(k, () => giro.x = 0);
-  bDerrape.addEventListener('pointerdown', ev => { ev.preventDefault(); bDerrape.setPointerCapture(ev.pointerId); derrapando = true; });
-  for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) bDerrape.addEventListener(k, () => derrapando = false);
+  // La cabina va fuera de la carcasa: volante, pedal de derrape y botón de objeto
+  const cabina = Object.assign(document.createElement('div'), { id: 'cabina', hidden: true });
+  const volante = Object.assign(document.createElement('div'), { id: 'volante' }), aro = document.createElement('div');
+  volante.setAttribute('aria-label', 'Volante'); aro.className = 'aro'; aro.append(...[0, 1, 2].map(() => document.createElement('i')), document.createElement('b')); volante.append(aro);
+  const bDerrape = Object.assign(document.createElement('button'), { id: 'pedal', textContent: 'Derrape' }), bObjeto = Object.assign(document.createElement('button'), { id: 'kobjeto', textContent: 'Objeto' });
+  cabina.append(volante, bObjeto, bDerrape); $('device').after(cabina);
+  cabina.addEventListener('contextmenu', ev => ev.preventDefault());
+
+  const girar = v => { giro.x = v; aro.style.transform = `rotate(${v * 80}deg)`; };
+  let agarre = null; // se gira arrastrando de lado, agarres de donde agarres
+  volante.addEventListener('pointerdown', ev => { ev.preventDefault(); volante.setPointerCapture(ev.pointerId); agarre = ev.clientX; });
+  volante.addEventListener('pointermove', ev => { if (agarre !== null) girar(Math.max(-1, Math.min(1, (ev.clientX - agarre) / (volante.getBoundingClientRect().width * 0.28)))); });
+  for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) volante.addEventListener(k, () => { agarre = null; girar(0); });
+  const pisar = si => { derrapando = si; bDerrape.classList.toggle('pisado', si); };
+  bDerrape.addEventListener('pointerdown', ev => { ev.preventDefault(); bDerrape.setPointerCapture(ev.pointerId); pisar(true); });
+  for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) bDerrape.addEventListener(k, () => pisar(false));
   bObjeto.addEventListener('pointerdown', ev => { ev.preventDefault(); usar(carrera?.k[0]); });
   addEventListener('keydown', ev => { if (carrera && ev.key === 'x') usar(carrera.k[0]); });
 
@@ -145,15 +151,15 @@
     carrera = { id, pista, k, cosas: [], intro: 3.4, cuenta: 4, reloj: 0, fin: null, antes: performance.now(), cam: null };
     camara.fov = 55; camara.far = 160; camara.updateProjectionMatrix(); suelo.visible = false;
     $('lcd').classList.add('corriendo'); $('lcd').classList.toggle('carrera-mar', id === 'mar'); $('lcd').style.setProperty('--cielo', `linear-gradient(${pista.P.cielo[0]},${pista.P.cielo[1]} 55%)`);
-    document.body.classList.add('corriendo', 'peleando'); $('mando').hidden = $('salida').hidden = false; $('btns').style.visibility = 'hidden'; $('salir').textContent = 'Salir de la carrera';
-    giro.x = 0; derrapando = false; SONIDOS.entrada();
+    document.body.classList.add('corriendo', 'peleando'); cabina.hidden = $('salida').hidden = false; $('salir').textContent = 'Salir de la carrera';
+    girar(0); pisar(false); ajustar(); SONIDOS.entrada();
   }
   function salir() {
     const C = carrera; if (!C) return;
     C.k.forEach(k => soltar(k.g)); C.cosas.forEach(o => soltar(o.o)); soltar(C.pista.g); carrera = null; limpiarEfectos();
     camara.fov = 35; camara.far = 50; camara.position.set(0, 2.1, 6.4); camara.lookAt(0, 1, 0); camara.updateProjectionMatrix(); suelo.visible = true;
     $('lcd').classList.remove('corriendo', 'carrera-mar'); document.body.classList.remove('corriendo', 'peleando');
-    $('mando').hidden = $('salida').hidden = podio.hidden = true; $('btns').style.visibility = ''; $('salir').textContent = 'Salir de la arena';
+    cabina.hidden = $('salida').hidden = podio.hidden = true; $('salir').textContent = 'Salir de la arena'; ajustar();
     cambiar();
   }
   $('salir').addEventListener('click', salir);
@@ -329,5 +335,5 @@
   };
   $('karya').onclick = () => empezar($('kpista').value);
 
-  window.Carreras = { empezar, salir, usar, derrapar: v => derrapando = v, girar: v => giro.x = v };
+  window.Carreras = { empezar, salir, usar, derrapar: v => derrapando = v, girar };
 })();
