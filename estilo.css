@@ -193,3 +193,27 @@ body:not(.peleando) #lcd.sleeping:not(.mono) #pantalla canvas{z-index:1;filter:b
 #visor img{max-width:88vw;max-height:76vh;border-radius:6px}
 #visor div{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 #visor button{font:inherit;font-size:10px;padding:10px;background:#2b2a44;color:#c9c8ee;border:2px solid #56549a}
+/* clima y fiestas */
+#clima{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2;transition:background .6s}
+#clima[hidden]{display:none}
+#clima.nublado{background:rgba(120,130,150,.25)}
+#clima.lluvia{background:rgba(40,55,95,.3)}
+#clima.tormenta{background:rgba(20,25,60,.45)}
+#clima.rayo{background:rgba(255,255,240,.85);transition:none}
+#clima i{position:absolute;top:-8%;animation:caer linear infinite}
+#clima i.gota{width:2px;height:9px;opacity:.85}
+#clima i.papelito{width:6px;height:6px}
+#clima i.corazoncito{width:7px;height:7px;clip-path:polygon(50% 100%,0 40%,0 15%,25% 0,50% 20%,75% 0,100% 15%,100% 40%)}
+@keyframes caer{to{top:108%;margin-left:-6%}}
+#clima b{position:absolute;left:-10%;right:-10%;top:12%;aspect-ratio:2/1;border-radius:999px 999px 0 0;opacity:.55;
+  background:radial-gradient(circle at 50% 100%,#0000 0 60%,#9b6bff 61% 64%,#4aa8ff 64% 68%,#62d26f 68% 72%,#ffe03d 72% 76%,#ff9a2b 76% 80%,#ff4d5e 80% 84%,#0000 85%)}
+/* guerra de cartas */
+#mesa .duelo-cartas{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:94%;margin:4px auto}
+#mesa .naipe{display:flex;flex-direction:column;align-items:center;gap:3px;border:2px solid var(--tinta);border-radius:5px;padding:4px;min-height:190px;background:#eef6d4}
+#mesa .naipe img{width:74px;height:74px;image-rendering:pixelated}
+#mesa .naipe small{font-size:7px}
+#lcd #mesa .naipe button{width:100%;font-size:6px;padding:5px 1px;background:var(--lcd);color:var(--tinta);border:2px solid var(--tinta);opacity:1}
+#lcd #mesa .naipe button:not(:disabled){background:var(--tinta);color:var(--lcd)}
+#lcd #mesa .naipe button.elegido{background:#ffd93d;color:var(--tinta)}
+#mesa .naipe.tapada{justify-content:center;background:repeating-linear-gradient(45deg,#7b4dff 0 8px,#5a35c4 8px 16px)}
+#mesa .naipe.tapada b{font-size:28px;color:#fff}

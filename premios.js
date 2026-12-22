@@ -3,7 +3,8 @@ const ARTICULOS = [['gorra', 'Gorra', 15], ['mono', 'Moño', 15], ['fiesta', 'Fi
   ['corona', 'Corona', 80, 8], ['chistera', 'Chistera', 80, 12],
   ['flor', 'Flor', 20], ['parche', 'Parche', 30], ['audifonos', 'Audífonos', 35], ['charro', 'Charro', 45], ['vikingo', 'Vikingo', 55, 10], ['halo', 'Aureola', 100, 15], ['santa', 'Santa', 0], ['laurel', 'Laurel', 0],
   ['orejas', 'Orejas', 30], ['chef', 'Chef', 45], ['cuernos', 'Cuernitos', 40], ['collar', 'Collar', 50], ['capa', 'Capa', 60], ['alas', 'Alas', 90, 10],
-  ['paja', 'De paja', 0], ['pescador', 'Pescador', 0], ['catrina', 'Catrina', 0]]; // [id, nombre, precio, cromos necesarios]
+  ['paja', 'De paja', 0], ['pescador', 'Pescador', 0], ['catrina', 'Catrina', 0],
+  ['diadema', 'Diadema', 0], ['guirnalda', 'Guirnalda', 0], ['bigote', 'Bigote', 0], ['bruja', 'Bruja', 0]]; // [id, nombre, precio, cromos necesarios]
 const CLAVE_TIENDA = 'mono-tienda';
 let bolsa = { monedas: 0, comprados: [] };
 try { bolsa = { ...bolsa, ...JSON.parse(localStorage.getItem(CLAVE_TIENDA)) }; } catch {}

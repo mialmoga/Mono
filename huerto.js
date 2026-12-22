@@ -116,7 +116,7 @@ function lanzar() {
   const hechas = bolsa.pescas?.f === hoy() ? bolsa.pescas.n : 0;
   if (hechas >= 25) return contar_aviso('Ya no pican. Vuelve mañana.');
   const P = pueblo;
-  P.pesca = { pica: t + 2 + Math.random() * 5, z: P.z }; P.corcho.visible = true; sonar('mimo');
+  P.pesca = { pica: t + (window.lloviendo?.() ? 1 + Math.random() * 2.5 : 2 + Math.random() * 5), z: P.z }; // con lluvia pican más P.corcho.visible = true; sonar('mimo');
 }
 function recogerCana() { pueblo.pesca = null; pueblo.corcho.visible = false; }
 function jalar() {

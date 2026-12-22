@@ -42,6 +42,8 @@ function pista(clase, id, precio, pide) {
   const l = logro(clase, id);
   if (l) return `${l[2]} (${Math.min(l[4], l[3]())}/${l[4]})`;
   if (id === 'santa') return 'Regalo de Navidad';
+  const fiesta = window.FIESTAS_REGALO?.[id];
+  if (fiesta) return fiesta;
   if (id === 'laurel') return 'Gana todo el torneo';
   return pide ? `Tienda $${precio}, ${pide} cromos` : `Tienda $${precio}`;
 }

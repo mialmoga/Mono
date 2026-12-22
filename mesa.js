@@ -1,6 +1,9 @@
 // Juegos de mesa en compañía: batalla naval y lotería de Monos.
 // Contra un Mono de la casa o con otro teléfono (mensajes { t: 'mesa', k, ... }).
-const MESAS = { naval: 'Batalla naval', loteria: 'Lotería' };
+const MESAS = { naval: 'Batalla naval', loteria: 'Lotería', cartas: 'Guerra de cartas' };
+const APUESTAS = [0, 5, 10, 25, 50]; // solo entre dos teléfonos
+const enPartida = m => !!(m?.red && m.puesta && m.fase && m.fase !== 'fin');
+function pagar(n) { bolsa.monedas = Math.max(0, bolsa.monedas + n); guardarBolsa(); }
 let mesa = null; // { j, red, ... }
 const vista = Object.assign(document.createElement('div'), { id: 'mesa', hidden: true });
 $('lcd').append(vista);
@@ -14,7 +17,14 @@ const barajar = (l, r) => { for (let i = l.length - 1; i > 0; i--) { const j = M
 const mandar = o => Red.enviar({ t: 'mesa', ...o });
 
 function mostrarMesa(...hijos) {
-  vista.replaceChildren(bot('Salir', () => cerrarMesa(true), 'salirmesa'), ...hijos); vista.hidden = false;
+  const salir = bot('Salir', () => {
+    if (!enPartida(mesa)) return cerrarMesa(true);
+    if (!mesa.rindiendo) { mesa.rindiendo = Date.now(); salir.textContent = `¿Rendirte? -${mesa.puesta}`; return; }
+    if (Date.now() - mesa.rindiendo < 400) return; // un doble toque sin querer no cuenta
+    const n = mesa.puesta; pagar(-n); cerrarMesa(true); decir(`Te rendiste: -${n} monedas.`); lcd();
+  }, 'salirmesa');
+  if (enPartida(mesa) && mesa.rindiendo) salir.textContent = `¿Rendirte? -${mesa.puesta}`;
+  vista.replaceChildren(salir, ...hijos); vista.hidden = false;
 }
 function cerrarMesa(avisar) {
   if (mesa?.reloj) clearInterval(mesa.reloj);
@@ -24,10 +34,15 @@ function cerrarMesa(avisar) {
 }
 // Premio contra la casa, con tope diario; con amigos solo se presume
 function finMesa(gane) {
-  if (!gane) { sonar('no'); return 'Perdiste. ¿La revancha?'; }
+  if (!gane) {
+    sonar('no');
+    if (!mesa.red || !mesa.puesta) return 'Perdiste. ¿La revancha?';
+    pagar(-mesa.puesta); return `Perdiste ${mesa.puesta} monedas.`;
+  }
   sonar('nace'); window.evento?.('ganar');
   const r = bolsa.mesas?.f === hoy() ? bolsa.mesas : { f: hoy(), n: 0 };
-  if (mesa.red || r.n >= 5) return '¡Ganaste!';
+  if (mesa.red) { if (!mesa.puesta) return '¡Ganaste!'; pagar(mesa.puesta); return `¡Ganaste! +${mesa.puesta} monedas`; }
+  if (r.n >= 5) return '¡Ganaste!';
   bolsa.monedas += 10; bolsa.mesas = { f: r.f, n: r.n + 1 }; guardarBolsa(); return '¡Ganaste! +10 monedas';
 }
 
@@ -43,13 +58,19 @@ function abrirMesa(j) {
     })));
 }
 function invitarMesa(j) {
-  clearInterval(mesa?.reloj); mesa = { j, red: true, esperando: true }; mandar({ k: 'invita', j });
-  mostrarMesa(nodo('p', { textContent: `Invitaste a jugar ${MESAS[j]}. Esperando…` }));
+  clearInterval(mesa?.reloj); clearTimeout(mesa?.espera); mesa = { j, red: true };
+  const opciones = APUESTAS.map(n => { const b = bot(n ? `${n} monedas` : 'Sin apuesta', () => enviarInvitacion(j, n)); b.disabled = n > bolsa.monedas; return fila(b); });
+  mostrarMesa(nodo('p', { className: 'titulo', textContent: MESAS[j] }), nodo('p', { textContent: `¿Qué apuestan? Tienes ${bolsa.monedas}.` }), ...opciones);
 }
-function empezarMesa(j, red, semilla = crypto.getRandomValues(new Uint32Array(1))[0]) {
+function enviarInvitacion(j, p) {
+  mesa = { j, red: true, esperando: true, puesta: p }; mandar({ k: 'invita', j, p, c: miCarta() });
+  mostrarMesa(nodo('p', { textContent: `Invitaste a jugar ${MESAS[j]}${p ? ` por ${p} monedas` : ''}. Esperando…` }));
+}
+function empezarMesa(j, red, semilla = crypto.getRandomValues(new Uint32Array(1))[0], suya = null, puesta = 0) {
   clearInterval(mesa?.reloj); clearTimeout(mesa?.espera);
-  mesa = { j, red, semilla };
-  (j === 'naval' ? navalNueva : loteriaNueva)();
+  mesa = { j, red, semilla, puesta: red ? puesta : 0 };
+  mesa.suCarta = leerCarta(suya);
+  ({ naval: navalNueva, loteria: loteriaNueva, cartas: guerraNueva })[j]();
 }
 
 // --- Batalla naval: tablero de 7x7, cuatro balsas, si le das repites ---
@@ -194,23 +215,129 @@ function pintarLoteria() {
   mostrarMesa(arriba, tabla, fila(abajo));
 }
 
+// --- Guerra de cartas: gana la carta con más en lo que elijas; quien se queda sin cartas pierde ---
+const ATRIBUTOS = { f: 'Fuerza', v: 'Velocidad', d: 'Defensa' }, RONDAS = 24;
+const aCarta = x => Math.max(1, Math.min(9, 3 + Math.round((x || 0) / 6))); // lo entrenado cuenta
+function miCarta() {
+  const s = Juego.s;
+  return s.nacida ? { semilla: s.semilla, tipo: s.tipo, genes: s.genes, acc: s.acc || null, f: aCarta(s.fuerza), v: aCarta(s.velocidad), d: aCarta(s.defensa) } : null;
+}
+function leerCarta(c) {
+  const n = x => Number.isInteger(x) && x >= 1 && x <= 9;
+  if (!c || !Number.isFinite(c.semilla) || !n(c.f) || !n(c.v) || !n(c.d) || !(c.tipo === null || c.tipo === undefined || typeof c.tipo === 'string') || c.genes !== undefined && !['c1', 'c2', 'c3'].every(k => /^#[0-9a-f]{6}$/i.test(c.genes?.[k]))) return null;
+  return { semilla: c.semilla, tipo: c.tipo ?? null, genes: c.genes, acc: ARTICULOS.some(a => a[0] === c.acc) ? c.acc : null, f: c.f, v: c.v, d: c.d };
+}
+// 20 cartas fijas, todas suman parecido: lo que cambia es en qué son buenas
+const BARAJA = Array.from({ length: 20 }, (_, i) => {
+  const semilla = 9001 + i * 7919, f = 2 + Math.floor(revolver(semilla, 1) * 8), v = 2 + Math.floor(revolver(semilla, 2) * 8);
+  return { semilla, tipo: null, acc: ARTICULOS[(i * 7) % ARTICULOS.length][0], f, v, d: Math.max(1, Math.min(9, 16 - f - v)) };
+});
+function revolver(a, b) { const x = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return x - Math.floor(x); }
+const fotos = new Map();
+function fotoCarta(c) {
+  const clave = `${c.semilla}:${c.acc}:${c.tipo}`;
+  if (!fotos.has(clave)) fotos.set(clave, { src: retrato({ semilla: c.semilla, tipo: c.tipo, genes: c.genes, forma: null, acc: c.acc }).toDataURL(), nombre: nombreDe(c) });
+  return fotos.get(clave);
+}
+function guerraNueva() {
+  const r = azar(mesa.semilla), l = barajar([...BARAJA], r), yo = mesa.red && !host ? 1 : 0;
+  const rivalCasa = { semilla: 424242, tipo: null, acc: 'corona', f: 6, v: 5, d: 5 };
+  const propias = [];
+  propias[yo] = miCarta(); propias[1 - yo] = mesa.red ? mesa.suCarta : rivalCasa;
+  const manos = [0, 1].map(i => barajar([...l.slice(i * 9, i * 9 + 9), propias[i] || l[18 + i]], r));
+  Object.assign(mesa, { manos, yo, turno: 0, monton: [], ronda: 1, fase: 'juego', mostrando: false, cola: [], dice: '' });
+  mesa.miTurno = yo === 0;
+  pintarGuerra();
+  if (!mesa.miTurno && !mesa.red) mesa.espera = setTimeout(eligeCasa, 1200);
+}
+function elegir_atributo(s) {
+  const m = mesa;
+  if (m.fase !== 'juego' || m.mostrando || !m.miTurno) return;
+  if (m.red) mandar({ k: 'elige', s });
+  jugarRonda(s);
+}
+function eligeCasa() {
+  const m = mesa; if (!m || m.fase !== 'juego' || m.miTurno) return;
+  const c = m.manos[1 - m.yo][0], claves = Object.keys(ATRIBUTOS);
+  jugarRonda(Math.random() < 0.3 ? claves[Math.floor(Math.random() * 3)] : claves.reduce((a, b) => c[b] > c[a] ? b : a));
+}
+function jugarRonda(s) {
+  const m = mesa, [a, b] = m.manos.map(x => x.shift()), gana = a[s] === b[s] ? null : a[s] > b[s] ? 0 : 1;
+  m.mostrando = { s, cartas: [a, b] };
+  m.monton.push(a, b);
+  if (gana === null) m.dice = `${ATRIBUTOS[s]}: ¡empate! Se quedan en la mesa.`;
+  else {
+    // el montón se reparte igual en los dos teléfonos: primero la carta del ganador
+    m.manos[gana].push(...(gana === 0 ? m.monton : [...m.monton].reverse())); m.monton = []; m.turno = gana;
+    m.dice = `${ATRIBUTOS[s]}: ${gana === m.yo ? '¡te las llevas!' : 'se las lleva tu rival.'}`;
+  }
+  sonar(gana === m.yo ? 'comer' : 'mimo'); pintarGuerra();
+  m.espera = setTimeout(siguienteRonda, 2000);
+}
+function siguienteRonda() {
+  const m = mesa; if (!m) return;
+  m.mostrando = false;
+  const [x, y] = m.manos.map(h => h.length);
+  if (!x || !y || m.ronda >= RONDAS) {
+    m.fase = 'fin';
+    const mias = m.manos[m.yo].length, suyas = m.manos[1 - m.yo].length;
+    m.dice = mias === suyas ? 'Empate. ¿Otra?' : finMesa(mias > suyas);
+    return pintarGuerra();
+  }
+  m.ronda++; m.miTurno = m.turno === m.yo; m.dice = '';
+  pintarGuerra();
+  if (m.cola.length && !m.miTurno) jugarRonda(m.cola.shift());
+  else if (!m.miTurno && !m.red) m.espera = setTimeout(eligeCasa, 1000);
+}
+function pintarGuerra() {
+  const m = mesa, ver = m.mostrando;
+  const carta2 = lado => { // 0: la mía, 1: la del rival
+    const i = lado ? 1 - m.yo : m.yo, c = ver ? ver.cartas[i] : m.manos[i][0];
+    const d = nodo('div', { className: 'naipe' });
+    if (!c || lado && !ver) { d.classList.add('tapada'); d.append(nodo('b', { textContent: '?' })); return d; }
+    const f = fotoCarta(c);
+    d.append(nodo('img', { src: f.src, alt: f.nombre }), nodo('small', { textContent: f.nombre }));
+    for (const [s, nombre] of Object.entries(ATRIBUTOS)) {
+      const b = bot(`${nombre} ${c[s]}`, () => elegir_atributo(s), ver?.s === s ? 'elegido' : '');
+      b.disabled = !!(lado || ver || !m.miTurno || m.fase !== 'juego'); d.append(b);
+    }
+    return d;
+  };
+  const dice = m.dice || (m.miTurno ? 'Tu turno: elige.' : 'Elige tu rival…');
+  const partes = [nodo('p', { className: 'aviso', textContent: `Tú ${m.manos[m.yo].length}  Rival ${m.manos[1 - m.yo].length}${m.monton.length ? `  Mesa ${m.monton.length}` : ''}` })];
+  if (m.fase === 'fin') partes.push(nodo('p', { className: 'titulo', textContent: m.dice }), fila(bot('Otra partida', () => m.red ? invitarMesa('cartas') : empezarMesa('cartas', false))));
+  else partes.push(nodo('div', { className: 'duelo-cartas' }, carta2(0), carta2(1)), nodo('p', { textContent: `${dice} (${m.ronda}/${RONDAS})` }));
+  mostrarMesa(...partes);
+}
+
 // --- Mensajes del otro teléfono ---
 function mensajeMesa(msg) {
   const m = mesa;
+  const p = APUESTAS.includes(msg.p) ? msg.p : 0;
   if (msg.k === 'invita') {
     if (!MESAS[msg.j]) return;
-    // los dos pidieron revancha a la vez: arranca quien creó la sala
-    if (m?.esperando && m.j === msg.j) { if (host) { const semilla = crypto.getRandomValues(new Uint32Array(1))[0]; mandar({ k: 'va', j: msg.j, semilla }); empezarMesa(msg.j, true, semilla); } return; }
-    if (ocupado() || m?.fase && m.fase !== 'fin') return mandar({ k: 'no' });
-    irA(null); cerrar(); clearInterval(m?.reloj); mesa = { j: msg.j, red: true }; sonar('nace');
-    return mostrarMesa(nodo('p', { textContent: `Tu rival te invita a jugar ${MESAS[msg.j]}.` }), fila(bot('Aceptar', () => {
+    // los dos invitaron a la vez: con la misma apuesta arranca quien creó la sala; si no, manda la suya
+    if (m?.esperando && m.j === msg.j) {
+      if (m.puesta === p) { if (host) { const semilla = crypto.getRandomValues(new Uint32Array(1))[0]; mandar({ k: 'va', j: msg.j, p, semilla, c: miCarta() }); empezarMesa(msg.j, true, semilla, msg.c, p); } return; }
+      if (host) return;
+    } else if (ocupado() || m?.fase && m.fase !== 'fin') return mandar({ k: 'no' });
+    irA(null); cerrar(); clearInterval(m?.reloj); clearTimeout(m?.espera); mesa = { j: msg.j, red: true }; sonar('nace');
+    const si = bot('Aceptar', () => {
       const semilla = crypto.getRandomValues(new Uint32Array(1))[0];
-      mandar({ k: 'va', j: msg.j, semilla }); empezarMesa(msg.j, true, semilla);
-    })));
+      mandar({ k: 'va', j: msg.j, p, semilla, c: miCarta() }); empezarMesa(msg.j, true, semilla, msg.c, p);
+    });
+    si.disabled = p > bolsa.monedas;
+    const texto = `Tu rival te invita a jugar ${MESAS[msg.j]}${p ? ` por ${p} monedas` : ''}.${si.disabled ? ` No te alcanza: tienes ${bolsa.monedas}.` : ''}`;
+    return mostrarMesa(nodo('p', { textContent: texto }), fila(si));
   }
   if (!m?.red) return;
-  if (msg.k === 'va' && m.esperando && msg.j === m.j) return empezarMesa(m.j, true, msg.semilla >>> 0);
-  if (msg.k === 'no' || msg.k === 'salgo') { cerrarMesa(); decir(msg.k === 'no' ? 'Tu rival está ocupado.' : 'Tu rival salió del juego.'); return lcd(); }
+  // la apuesta solo vale si los dos teléfonos dicen la misma
+  if (msg.k === 'va' && m.esperando && msg.j === m.j) return empezarMesa(m.j, true, msg.semilla >>> 0, msg.c, p === m.puesta ? p : 0);
+  if (msg.k === 'no' || msg.k === 'salgo') {
+    const gano = msg.k === 'salgo' && enPartida(m) ? m.puesta : 0;
+    if (gano) pagar(gano);
+    cerrarMesa(); decir(msg.k === 'no' ? 'Tu rival está ocupado.' : gano ? `Tu rival se rindió: +${gano} monedas.` : 'Tu rival salió del juego.'); return lcd();
+  }
   if (m.j === 'naval') {
     if (msg.k === 'listo') { m.suListo = true; if (m.fase === 'espera') { navalArranca(); pintarNaval(); } return; }
     if (m.fase !== 'juego') return;
@@ -218,13 +345,17 @@ function mensajeMesa(msg) {
     if (msg.k === 'tiro' && !m.miTurno && valido(msg.i)) { const res = recibirTiro(m.flota, m.tocadas, msg.i); mandar({ k: 'res', i: msg.i, ...res }); return golpeado(res); }
     if (msg.k === 'res' && m.miTurno && valido(msg.i) && ['agua', 'toque', 'hundido'].includes(msg.r)) return resultado(msg.i, { r: msg.r, fin: !!msg.fin, celdas: Array.isArray(msg.celdas) ? msg.celdas.filter(valido) : null });
   }
+  if (m.j === 'cartas' && msg.k === 'elige' && ['f', 'v', 'd'].includes(msg.s) && m.fase === 'juego') {
+    if (m.mostrando || m.cola.length) m.cola.push(msg.s); else if (!m.miTurno) jugarRonda(msg.s); // si su teléfono va adelantado, espera
+    return;
+  }
   if (m.j === 'loteria' && msg.k === 'loteria') {
     if (m.fase === 'juego') return terminarLoteria(false);
     // gritaron casi a la vez: gana quien lo hizo con menos cartas cantadas; empate, quien creó la sala
-    if (m.grito !== undefined && (msg.n < m.grito || msg.n === m.grito && !host)) { m.grito = undefined; m.dice = 'Tu rival gritó primero.'; pintarLoteria(); }
+    if (m.grito !== undefined && (msg.n < m.grito || msg.n === m.grito && !host)) { m.grito = undefined; if (m.puesta) pagar(-2 * m.puesta); m.dice = m.puesta ? `Tu rival gritó primero. -${m.puesta}` : 'Tu rival gritó primero.'; pintarLoteria(); }
   }
 }
 window.mensajeMesa = mensajeMesa;
 window.hayMesa = () => !!mesa;
 window.mesaCerrada = () => { if (mesa?.red) { cerrarMesa(); decir('Se cerró la conexión.'); lcd(); } };
-for (const [id, j] of [['naval', 'naval'], ['loteria', 'loteria']]) { $(id).onclick = () => abrirMesa(j); $(id + 'red').onclick = () => { irA(null); invitarMesa(j); }; }
+for (const [id, j] of [['naval', 'naval'], ['loteria', 'loteria'], ['cartas', 'cartas']]) { $(id).onclick = () => abrirMesa(j); $(id + 'red').onclick = () => { irA(null); invitarMesa(j); }; }
