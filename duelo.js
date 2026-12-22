@@ -16,6 +16,7 @@ function pintarReto() {
   if (riesgo === 'apuesta') llenarPuestas();
   $('retarred').hidden = !!suReto; $('forma').hidden = $('riesgo').hidden = !!suReto;
   $('aceptarreto').hidden = $('norreto').hidden = !suReto;
+  llenarPoderes();
   $('retarred').textContent = 'Retar'; $('aceptarreto').textContent = 'Aceptar reto'; seguro = '';
 }
 $('riesgo').onchange = pintarReto;
@@ -32,7 +33,8 @@ function misDatos(riesgo) {
     puesta = $('puesta').value;
     if (!puesta || !puedoPoner(puesta)) return void redDice('No tienes qué apostar. Junta monedas en la lluvia.');
   }
-  return { criatura: JSON.parse(JSON.stringify(e)), puesta, estrategia: $('miest').value };
+  llenarPoderes();
+  return { criatura: JSON.parse(JSON.stringify(e)), puesta, estrategia: $('miest').value, poder: tengo($('pred').value) ? $('pred').value : '' };
 }
 // Si hay algo que perder, se pide tocar dos veces
 function confirmado(boton, riesgo) {
@@ -61,7 +63,7 @@ function leerRival(m) {
   const [criatura] = Juego.leer(JSON.stringify({ app: 'tamagotchi', v: 1, criaturas: [m.criatura] }));
   if (!['arcade', 'auto', 'laberinto', 'gato', 'ppt'].includes(m.forma) || !['nada', 'apuesta', 'muerte'].includes(m.riesgo) || !Peleas.ESTRATEGIAS[m.estrategia]) return;
   if (m.riesgo === 'apuesta' && !puestaValida(m.puesta) || m.riesgo === 'muerte' && criatura.muerta) return;
-  return { criatura, puesta: m.riesgo === 'apuesta' ? m.puesta : null, estrategia: m.estrategia, forma: m.forma, riesgo: m.riesgo, semilla: m.semilla >>> 0 };
+  return { criatura, puesta: m.riesgo === 'apuesta' ? m.puesta : null, estrategia: m.estrategia, poder: PODERES.some(p => p[0] === m.poder) ? m.poder : '', forma: m.forma, riesgo: m.riesgo, semilla: m.semilla >>> 0 };
 }
 
 function mensajeReto(m) {
@@ -118,6 +120,8 @@ function saldar(gane, yo, el) {
 function pelearReto(yo, el, semilla) {
   irA(null); pintarReto();
   redDice('Conectados. Pueden retarse otra vez.');
+  usarPoder(yo.poder);
+  for (const x of [yo, el]) x.criatura = { ...x.criatura, poder: x.poder };
   const lugar = host ? 0 : 1, par = host ? [yo, el] : [el, yo];
   const real = Juego.todas.find(e => e.id === yo.criatura.id);
   if (!real) return;

@@ -1,6 +1,7 @@
 // Monedas, tienda de accesorios y el minijuego «Lluvia de comida»
 const ARTICULOS = [['gorra', 'Gorra', 15], ['mono', 'Moño', 15], ['fiesta', 'Fiesta', 25], ['lentes', 'Lentes', 30], ['bufanda', 'Bufanda', 40],
-  ['corona', 'Corona', 80, 8], ['chistera', 'Chistera', 80, 12]]; // [id, nombre, precio, cromos necesarios]
+  ['corona', 'Corona', 80, 8], ['chistera', 'Chistera', 80, 12],
+  ['flor', 'Flor', 20], ['parche', 'Parche', 30], ['audifonos', 'Audífonos', 35], ['charro', 'Charro', 45], ['vikingo', 'Vikingo', 55, 10], ['halo', 'Aureola', 100, 15]]; // [id, nombre, precio, cromos necesarios]
 const CLAVE_TIENDA = 'mono-tienda';
 let bolsa = { monedas: 0, comprados: [] };
 try { bolsa = { ...bolsa, ...JSON.parse(localStorage.getItem(CLAVE_TIENDA)) }; } catch {}
@@ -26,7 +27,7 @@ function pintarTienda() {
     };
     rejilla.append(b);
   }
-  $('tienda').replaceChildren(saldo, rejilla);
+  $('tienda').replaceChildren(saldo, rejilla, ...extrasTienda());
 }
 $('vertienda').onclick = () => {
   $('cria').hidden = $('album').hidden = true;
@@ -110,6 +111,7 @@ function restaurar(x) {
   if (b && Number.isInteger(b.monedas) && b.monedas >= 0 && Array.isArray(b.comprados)) {
     bolsa.monedas = b.monedas;
     bolsa.comprados = [...new Set([...bolsa.comprados, ...b.comprados.filter(id => ARTICULOS.some(a => a[0] === id))])];
+    restaurarExtras(b);
     guardarBolsa();
   }
   for (const [k, d] of Object.entries(x.album || {})) {

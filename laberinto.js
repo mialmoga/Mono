@@ -24,7 +24,7 @@ function abrirLaberinto(L, corredores, fin) {
   const meta = new THREE.Group(); poner(meta, new THREE.OctahedronGeometry(0.3), '#ffd93d', 0, 0, 0); escena.add(meta);
   const [mx, mz] = lugar(L, L.meta); meta.position.set(mx, 0.45, mz);
   const todos = corredores.map((r, i) => {
-    const m = Criaturas.crear(r.e.semilla, r.e.tipo, r.e.genes); vestir(m, r.e); m.grupo.scale.multiplyScalar(0.62); escena.add(m.grupo);
+    const m = Criaturas.crear(r.e.semilla, r.e.tipo, r.e.genes); vestir(m, r.e); m.grupo.scale.multiplyScalar(0.62); escena.add(m.grupo); marcarPoder(m.grupo, r.e.poder);
     return { ...r, m, huellas: -1, nombre: m.nombre };
   });
   laber = { L, muros, meta, corredores: todos, marcas: [], t0: t + 1, fin, listo: false };
@@ -91,7 +91,7 @@ function carreraLab(criaturas, semilla, alFinal) {
   const L = Cerebro.crear(9, semilla);
   const corridas = criaturas.map((e, i) => {
     const cerebro = e.lab || Cerebro.nuevo(), r = Cerebro.correr(L, cerebro.w, (semilla + i * 991) >>> 0, 600, Cerebro.firmeza(cerebro));
-    return { ...r, e, prisa: 1 + (e.velocidad || 5) * 0.004 };
+    return { ...r, e, prisa: (1 + (e.velocidad || 5) * 0.004) * (e.poder === 'turbo' ? 1.3 : 1) };
   });
   const [a, b] = corridas, tiempo = r => r.llego ? r.pasos / r.prisa : 1e6 + L.dist[r.ruta[r.ruta.length - 1]];
   const ganador = tiempo(a) === tiempo(b) ? semilla % 2 : tiempo(a) < tiempo(b) ? 0 : 1;
@@ -124,7 +124,7 @@ $('labcarrera').onclick = () => {
     rival.lab = c;
   }
   if (!s.muerta) Juego.cansar(6);
-  carreraLab([s, rival], crypto.getRandomValues(new Uint32Array(1))[0], g => {
+  carreraLab([{ ...s, poder: usarPoder($('plab').value) }, rival], crypto.getRandomValues(new Uint32Array(1))[0], g => {
     if (g !== 0) return '';
     const n = rival.salvaje ? 5 : 0; if (n) { bolsa.monedas += n; guardarBolsa(); }
     return n ? `+${n} monedas` : '';

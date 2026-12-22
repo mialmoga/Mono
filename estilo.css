@@ -113,3 +113,8 @@ body:has(#mando:not([hidden])) #salida button{font-size:6px;padding:4px}
 .enlab #salida button{font-size:6px;padding:4px}
 #mentenota{margin:4px;text-align:center}
 #lcd #jugadas.rejilla button.otra{grid-column:1/-1;height:auto;font-size:8px;justify-self:center}
+#lcd[data-fondo=playa] #pantalla{background:radial-gradient(circle at 80% 22%,#fff3a8 0 14px,#0000 15px),linear-gradient(#8fd6ff 0 50%,#2f9fd8 50% 64%,#f6e3ac 64%)}
+#lcd[data-fondo=bosque] #pantalla{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 70' shape-rendering='crispEdges'%3E%3Cpath fill='%232f6b45' d='M20 4 32 26H26L36 46H29L40 66H0L11 46H4L14 26H8Z'/%3E%3C/svg%3E") 0 52%/44px 77px repeat-x,linear-gradient(#cdefd2,#8fc58c 60%,#467a45)}
+#lcd[data-fondo=nieve] #pantalla{background:radial-gradient(circle,#fff 0 2.5px,#0000 3px) 0 0/43px 51px,linear-gradient(#8fb4e8,#dbe9fb 60%,#fff)}
+#lcd[data-fondo=cuarto] #pantalla{background:linear-gradient(#0000 62%,#8a5a3b 62% 64%,#b98252 64%),repeating-linear-gradient(90deg,#f6d6c4 0 22px,#efc3b2 22px 44px)}
+#lcd[data-fondo=espacio] #pantalla{background:radial-gradient(circle at 20% 24%,#ff9a6b 0 16px,#0000 17px),radial-gradient(circle,#fff 0 1.5px,#0000 2px) 0 0/37px 45px,linear-gradient(#0d0a24,#2c2159)}

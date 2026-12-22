@@ -206,6 +206,17 @@ const Criaturas = (() => {
     }
     if (id === 'corona') { cil(0.3 * k, 0.14, '#ffcc22', top + 0.04); for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; cono(0.09, 0.22, '#ffcc22', Math.sin(a) * 0.23 * k, top + 0.2, Math.cos(a) * 0.23 * k); } bola(0.06, '#e0457b', 0, top + 0.05, 0.31 * k); }
     if (id === 'chistera') { cil(0.46 * k, 0.06, '#2a1b3e', top); cil(0.29 * k, 0.48 * k, '#2a1b3e', top + 0.26 * k); cil(0.3 * k, 0.1, '#e0457b', top + 0.09); }
+    if (id === 'flor') { const x = -f.W * 0.45, z = f.D * 0.4; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; bola(0.1, '#ff8ad1', x + Math.cos(a) * 0.13, top + Math.sin(a) * 0.13, z); } bola(0.08, '#ffe03d', x, top, z + 0.07); }
+    if (id === 'charro') { cil(0.78 * k, 0.06, '#8a5a2b', top); cil(0.74 * k, 0.03, '#ffcc22', top + 0.05); cono(0.33 * k, 0.55 * k, '#8a5a2b', 0, top + 0.28 * k, 0); cil(0.3 * k, 0.07, '#ffcc22', top + 0.1); }
+    if (id === 'audifonos') { const y = f.cy + f.H * 0.35; for (const s of [-1, 1]) { bola(0, '#2a1b3e', s * (f.W + 0.05), y, 0, [0.13, 0.23, 0.2]); bola(0, '#3df0c0', s * (f.W + 0.15), y, 0, [0.05, 0.12, 0.1]); }
+      part(g, new THREE.TorusGeometry(1, 0.07, 6, 16, Math.PI), toon('#2a1b3e'), { p: [0, y, 0], s: [f.W + 0.05, top + 0.1 - y, 1], o: 0 }); }
+    if (id === 'vikingo') { bola(0, '#9a97ad', 0, top - 0.04, 0, [0.48 * k, 0.3 * k, 0.48 * k]); cil(0.49 * k, 0.09, '#8a5a2b', top - 0.05); for (const s of [-1, 1]) cono(0.12 * k, 0.46 * k, '#f7f3e3', s * 0.55 * k, top + 0.18 * k, 0, -s * 0.75); }
+    if (id === 'halo') part(g, new THREE.TorusGeometry(0.36 * k, 0.055, 6, 18), toon('#ffe14d'), { p: [0, top + 0.34, 0], r: [Math.PI / 2.25, 0, 0], o: 0 });
+    if (id === 'parche' && ojos.length) {
+      const o = ojos[0], r = o.userData.r, y = o.position.y + (testa ? testa.position.y : 0);
+      part(g, G.sph, NE, { p: [o.position.x, y, o.position.z + r * 0.6], s: [r * 1.35, r * 1.35, r * 0.6], o: 0 });
+      part(g, G.box, NE, { p: [o.position.x, y + r * 1.3, o.position.z + r * 0.3], s: [r * 4, 0.05, 0.05], r: [0, 0, -0.35], o: 0 });
+    }
     if (id === 'lentes') {
       const par = ojos.slice(0, 2).map(o => ({ userData: o.userData, position: o.position.clone().setY(o.position.y + (testa ? testa.position.y : 0)) }));
       for (const o of par) { const r = o.userData.r; part(g, new THREE.TorusGeometry(r * 1.15, 0.035, 5, 14), NE, { p: [o.position.x, o.position.y, o.position.z + r * 0.75], o: 0 }); }

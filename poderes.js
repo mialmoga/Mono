@@ -1,0 +1,72 @@
+// Power-ups de un solo uso y fondos para la casa
+const PODERES = [['escudo', 'Escudo', 15, 'Recibe menos daño', 'pelea'], ['fuerza', 'Fuerza', 20, 'Pega más fuerte', 'pelea'],
+  ['corazon', 'Corazón', 15, 'Más vida', 'pelea'], ['turbo', 'Turbo', 15, 'Corre más en el laberinto', 'lab']]; // [id, nombre, precio, efecto, dónde]
+const FONDOS = [['pradera', 'Pradera', 0, '#aec582'], ['playa', 'Playa', 30, '#f1d999'], ['bosque', 'Bosque', 30, '#5f9a55'],
+  ['nieve', 'Nieve', 40, '#f2f7ff'], ['cuarto', 'Cuarto', 40, '#c98d5a'], ['espacio', 'Espacio', 60, '#8f8aa8']];
+const nombrePoder = id => PODERES.find(p => p[0] === id)?.[1];
+const tengo = id => bolsa.poderes?.[id] || 0;
+function usarPoder(id) {
+  if (!id || !tengo(id)) return '';
+  bolsa.poderes[id]--; guardarBolsa();
+  return id;
+}
+function llenarPoderes() {
+  for (const sel of document.querySelectorAll('select.poder')) {
+    const antes = sel.value;
+    const donde = sel.dataset.para === 'red' ? { arcade: 'pelea', auto: 'pelea', laberinto: 'lab' }[$('forma').value] : sel.dataset.para;
+    const l = PODERES.filter(p => p[4] === donde && tengo(p[0]));
+    sel.replaceChildren(new Option('Sin power-up', ''), ...l.map(p => new Option(`${p[1]} (${tengo(p[0])})`, p[0])));
+    if (l.some(p => p[0] === antes)) sel.value = antes;
+    sel.hidden = !l.length;
+  }
+}
+for (const id of ['arcade', 'laberinto', 'otrotel']) $(id).addEventListener('click', llenarPoderes);
+$('forma').addEventListener('change', llenarPoderes);
+
+// Seña visible de que alguien trae power-up
+function marcarPoder(grupo, poder) {
+  if (!poder) return;
+  const color = { escudo: '#7ad1ff', fuerza: '#ff5a2b', corazon: '#ff6f9f', turbo: '#ffe14d' }[poder];
+  const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1.05, 1), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.28, wireframe: poder !== 'escudo', depthWrite: false }));
+  m.position.y = 0.85; grupo.add(m);
+}
+
+function ponerFondo() {
+  const f = FONDOS.find(x => x[0] === bolsa.fondo) || FONDOS[0];
+  $('lcd').dataset.fondo = f[0]; suelo.material.color.set(f[3]);
+}
+// Lo que la tienda ofrece además de accesorios
+function extrasTienda() {
+  const titulo = texto => Object.assign(document.createElement('p'), { textContent: texto });
+  const rejilla = () => Object.assign(document.createElement('div'), { className: 'cromos' });
+  const articulo = (nombre, detalle, puesto, alTocar) => {
+    const b = document.createElement('button'); b.className = 'articulo'; b.setAttribute('aria-pressed', puesto);
+    b.append(Object.assign(document.createElement('span'), { textContent: nombre }), Object.assign(document.createElement('small'), { textContent: detalle }));
+    b.onclick = () => { alTocar(); pintarTienda(); lcd(); };
+    return b;
+  };
+  const cobrar = precio => {
+    if (bolsa.monedas < precio) { decir(`Te faltan ${precio - bolsa.monedas} monedas.`); sonar('no'); return false; }
+    bolsa.monedas -= precio; sonar('nace'); return true;
+  };
+  const poderes = rejilla(), fondos = rejilla();
+  for (const [id, nombre, precio, efecto] of PODERES) poderes.append(articulo(`${nombre} x${tengo(id)}`, `${efecto}. $${precio}`, false, () => {
+    if (!cobrar(precio)) return;
+    bolsa.poderes = { ...bolsa.poderes, [id]: Math.min(99, tengo(id) + 1) }; guardarBolsa(); decir(`Compraste ${nombre}. Elígelo antes de pelear.`);
+  }));
+  for (const [id, nombre, precio] of FONDOS) {
+    const mio = !precio || bolsa.fondos?.includes(id), puesto = (bolsa.fondo || 'pradera') === id;
+    fondos.append(articulo(nombre, puesto ? 'Puesto' : mio ? 'Poner' : `$${precio}`, puesto, () => {
+      if (!mio) { if (!cobrar(precio)) return; bolsa.fondos = [...(bolsa.fondos || []), id]; }
+      bolsa.fondo = id; guardarBolsa(); ponerFondo();
+    }));
+  }
+  return [titulo('Power-ups (un solo uso)'), poderes, titulo('Fondos'), fondos];
+}
+function restaurarExtras(b) {
+  for (const [id] of PODERES) if (Number.isInteger(b.poderes?.[id]) && b.poderes[id] > 0) bolsa.poderes = { ...bolsa.poderes, [id]: Math.min(99, Math.max(tengo(id), b.poderes[id])) };
+  bolsa.fondos = FONDOS.map(f => f[0]).filter(id => bolsa.fondos?.includes(id) || Array.isArray(b.fondos) && b.fondos.includes(id));
+  if (FONDOS.some(f => f[0] === b.fondo)) bolsa.fondo = b.fondo;
+  ponerFondo();
+}
+ponerFondo();

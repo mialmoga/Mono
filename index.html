@@ -24,11 +24,11 @@
     </div>
     <div id="panel" hidden>
       <section data-tab="cuidar"><h1 id="nombre"></h1><div id="barras"></div><div id="stats"></div><p id="rumbo"></p><p id="salud"></p><p id="familia"></p></section>
-      <section data-tab="jugar"><div class="fila"><button id="explorar">Explorar</button><button id="laberinto">Laberinto</button><button id="mentebtn">Mente</button></div><div id="mentesel" hidden><div class="fila"><select id="mentejuego" aria-label="Juego a entrenar"><option value="gato">Gato</option><option value="ppt">Piedra, papel o tijera</option></select></div><p id="mentenota"></p><div class="fila"><button id="mentecontigo">Jugar conmigo</button><button id="mentesola">Practicar solo</button></div><div class="fila"><select id="menterival" aria-label="Rival de duelo"></select><button id="menteduelo">Duelo</button></div></div><div id="labsel" hidden><p id="labnota"></p><div class="fila"><button id="labpractica">Practicar</button></div><div class="fila"><select id="labrival" aria-label="Rival de carrera"></select><button id="labcarrera">Carrera</button></div></div><div class="fila"><button id="lluviaya">Lluvia de comida</button><button id="abrirjuegos">Entre dos</button></div><div id="jugar" hidden>
+      <section data-tab="jugar"><div class="fila"><button id="explorar">Explorar</button><button id="laberinto">Laberinto</button><button id="mentebtn">Mente</button></div><div id="mentesel" hidden><div class="fila"><select id="mentejuego" aria-label="Juego a entrenar"><option value="gato">Gato</option><option value="ppt">Piedra, papel o tijera</option></select></div><p id="mentenota"></p><div class="fila"><button id="mentecontigo">Jugar conmigo</button><button id="mentesola">Practicar solo</button></div><div class="fila"><select id="menterival" aria-label="Rival de duelo"></select><button id="menteduelo">Duelo</button></div></div><div id="labsel" hidden><p id="labnota"></p><div class="fila"><button id="labpractica">Practicar</button></div><div class="fila"><select id="plab" class="poder" data-para="lab" aria-label="Power-up" hidden></select></div><div class="fila"><select id="labrival" aria-label="Rival de carrera"></select><button id="labcarrera">Carrera</button></div></div><div class="fila"><button id="lluviaya">Lluvia de comida</button><button id="abrirjuegos">Entre dos</button></div><div id="jugar" hidden>
   <div class="fila"><select id="cualjuego" aria-label="Juego"></select></div>
   <div class="fila"><select id="p0" aria-label="Primera criatura"></select><select id="p1" aria-label="Segunda criatura"></select></div>
   <div class="fila"><button id="empezar">Jugar</button></div>
-</div></section><section data-tab="pelear"><div class="fila"><button id="arcade">Pelea arcade</button><button id="pelear">Automática</button></div><div id="arcadesel" hidden><div class="fila"><select id="a0" aria-label="Tu peleador"></select><select id="a1" aria-label="Rival"></select></div><div class="fila"><button id="aya">¡Round 1!</button></div></div><div id="retar" hidden>
+</div></section><section data-tab="pelear"><div class="fila"><button id="arcade">Pelea arcade</button><button id="pelear">Automática</button></div><div id="arcadesel" hidden><div class="fila"><select id="a0" aria-label="Tu peleador"></select><select id="a1" aria-label="Rival"></select></div><div class="fila"><select id="parcade" class="poder" data-para="pelea" aria-label="Power-up" hidden></select></div><div class="fila"><button id="aya">¡Round 1!</button></div></div><div id="retar" hidden>
   <div class="fila"><select id="l0" aria-label="Primera criatura"></select><select id="e0" aria-label="Estrategia de la primera"></select></div>
   <div class="fila"><select id="l1" aria-label="Segunda criatura"></select><select id="e1" aria-label="Estrategia de la segunda"></select></div>
   <div class="fila"><button id="iniciar">¡A pelear!</button></div>
@@ -40,6 +40,7 @@
   <div id="duelo" hidden><div class="fila"><select id="mia" aria-label="Tu criatura"></select><select id="miest" aria-label="Tu estrategia"></select></div>
     <div class="fila"><button id="listo" hidden>¡Listo para pelear!</button></div>
     <div class="fila"><select id="forma" aria-label="Tipo de pelea"><option value="arcade">Arcade en vivo</option><option value="auto">Automática</option><option value="laberinto">Laberinto</option><option value="gato">Gato listo</option><option value="ppt">Piedra papel tijera</option></select><select id="riesgo" aria-label="Qué se juega"><option value="nada">Amistoso</option><option value="apuesta">Apuesta</option><option value="muerte">A muerte</option></select></div>
+    <div class="fila"><select id="pred" class="poder" data-para="red" aria-label="Power-up" hidden></select></div>
     <div class="fila"><select id="puesta" aria-label="Tu apuesta" hidden></select><button id="retarred">Retar</button><button id="aceptarreto" hidden>Aceptar reto</button><button id="norreto" hidden>No</button></div>
     <div class="fila"><select id="juegored" aria-label="Juego"></select><button id="invitar">Invitar a jugar</button><button id="aceptar" hidden>Aceptar</button></div>
     <div class="fila"><button id="criarred">Criar juntos</button><button id="criarok" hidden>Aceptar cría</button></div></div>
@@ -350,6 +351,7 @@ function arrancar(datos, quienes, estrategias, semilla) {
   const modelos = quienes.map((e, i) => {
     const m = Criaturas.crear(e.semilla, e.tipo, e.genes); vestir(m, e); escena.add(m.grupo);
     m.grupo.scale.setScalar(0.8); m.grupo.rotation.y = i ? -1 : 1;
+    marcarPoder(m.grupo, datos[i].poder);
     return m;
   });
   pelea = { quienes, res, modelos, t0: t, visto: -1, fin: false };
@@ -520,7 +522,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 <script src="juegos-ui.js"></script>
 <script src="efectos.js"></script><script src="menu.js"></script>
 <script src="crianza.js"></script>
-<script src="premios.js"></script>
+<script src="premios.js"></script><script src="poderes.js"></script>
 <script src="vida.js"></script>
 <script src="anima.js"></script>
 <script src="caja.js"></script>

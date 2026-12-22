@@ -14,7 +14,8 @@ const Peleas = (() => {
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
-  const vidaDe = e => e.muerta ? 60 : e.edad >= 480 ? 65 + 5 * (e.rango || 0) : e.edad >= 144 ? 70 : e.edad >= 72 ? 60 : 50;
+  const vidaDe = e => Math.round(vidaBase(e) * (e.poder === 'corazon' ? 1.3 : 1));
+  const vidaBase = e => e.muerta ? 60 : e.edad >= 480 ? 65 + 5 * (e.rango || 0) : e.edad >= 144 ? 70 : e.edad >= 72 ? 60 : 50;
   const forma = e => e.muerta ? 0.9 : 0.7 + 0.3 * (e.n.comida + e.n.energia + e.n.animo + e.n.limpieza) / 400;
 
   function simular(luchadores, estrategias, semilla) {
@@ -32,7 +33,8 @@ const Peleas = (() => {
         if (e === 'arriesgar' && suerte >= 0.75) tipo = 'critico';
         dano = Math.max(1, Math.round((7 + yo.fuerza * 0.25) * variacion * forma(yo) * (tipo === 'critico' ? 2.2 : 1)
           * ESTRATEGIAS[e].ritmo * ESTRATEGIAS[estrategias[1 - q]].ritmo
-          * (ESTRATEGIAS[e].vence === estrategias[1 - q] ? 1.08 : 1) * 30 / (30 + otro.defensa * 0.5)));
+          * (ESTRATEGIAS[e].vence === estrategias[1 - q] ? 1.08 : 1) * (yo.poder === 'fuerza' ? 1.35 : 1) * (otro.poder === 'escudo' ? 0.65 : 1)
+          * 30 / (30 + otro.defensa * 0.5)));
         vida[1 - q] = Math.max(0, vida[1 - q] - dano);
       }
       turnos.push({ quien: q, tipo, dano, vida: [...vida] });

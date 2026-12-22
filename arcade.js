@@ -9,7 +9,9 @@ const salvaje = () => { const semilla = crypto.getRandomValues(new Uint32Array(1
 
 function peleador(e, lado) {
   const m = Criaturas.crear(e.semilla, e.tipo, e.genes); vestir(m, e); m.grupo.scale.multiplyScalar(0.62); escena.add(m.grupo);
-  return { e, m, x: lado ? 1.2 : -1.2, y: 0, vy: 0, vida: 100, poder: 0, acto: null, t: 0, libre: 0, aturdido: 0, cubre: false, escala: m.grupo.scale.x };
+  marcarPoder(m.grupo, e.poder);
+  const max = e.poder === 'corazon' ? 130 : 100;
+  return { e, m, max, x: lado ? 1.2 : -1.2, y: 0, vy: 0, vida: max, poder: 0, acto: null, t: 0, libre: 0, aturdido: 0, cubre: false, escala: m.grupo.scale.x };
 }
 // En red: el que creó la sala simula la pelea; el otro solo manda sus controles y la dibuja
 const FX = { letrero, destello, explotar, nota, son: k => SONIDOS[k]() };
@@ -46,6 +48,7 @@ function dano(de, a, base, empuje) {
   const L = lucha, f = L.p[de], o = L.p[a];
   let d = base * (1 + (f.e.fuerza || 5) * 0.025) * 30 / (30 + (o.e.defensa || 5) * 0.5);
   if (o.cubre) d *= 0.2;
+  d *= (f.e.poder === 'fuerza' ? 1.35 : 1) * (o.e.poder === 'escudo' ? 0.65 : 1);
   d = Math.max(1, Math.round(d)); o.vida = Math.max(0, o.vida - d);
   f.poder = Math.min(100, f.poder + d * 2.2); o.poder = Math.min(100, o.poder + d * 1.6);
   const lado = Math.sign(o.x - f.x) || 1;
@@ -171,12 +174,12 @@ function marcador() {
   const L = lucha, yo = L.p[L.yo];
   $('info').textContent = `${Math.ceil(Math.max(0, L.queda))} s · Especial ${Math.floor(yo.poder)}%`;
   document.querySelector('[data-g=especial]').classList.toggle('lista', yo.poder >= 100);
-  [...$('vidas').children].forEach((x, i) => x.lastChild.style.setProperty('--v', Math.ceil(L.p[i].vida / 10) * 10 + '%'));
+  [...$('vidas').children].forEach((x, i) => x.lastChild.style.setProperty('--v', Math.ceil(L.p[i].vida / L.p[i].max * 10) * 10 + '%'));
 }
 
 function terminarLucha(forzado) {
   const L = lucha, [a, b] = L.p;
-  L.fin = forzado ?? (a.vida >= b.vida ? 0 : 1);
+  L.fin = forzado ?? (a.vida / a.max >= b.vida / b.max ? 0 : 1);
   const gane = L.fin === L.yo, real = Juego.todas.find(e => e.id === L.p[L.yo].e.id);
   let premio = '';
   if (real && !real.muerta) { real.n.energia = Math.max(0, real.n.energia - 10); if (gane) { real.victorias++; real.n.animo = Math.min(100, real.n.animo + 15); } Juego.guardar(); }
@@ -264,7 +267,7 @@ $('aya').onclick = () => {
   const mio = Juego.todas.find(e => String(e.id) === $('a0').value);
   const rival = $('a1').value === 'salvaje' ? salvaje() : [...Juego.todas, ...Juego.caja].find(e => String(e.id) === $('a1').value);
   if (!mio || !rival || mio === rival || !Juego.puedePelear(mio)) { decir('Elige dos distintos.'); return lcd(); }
-  $('arcadesel').hidden = true; empezarLucha(mio, rival);
+  $('arcadesel').hidden = true; empezarLucha({ ...mio, poder: usarPoder($('parcade').value) }, rival);
 };
 for (const x of document.querySelectorAll('nav button, #pelear, #otrotel')) x.addEventListener('click', () => $('arcadesel').hidden = true);
 
