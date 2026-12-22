@@ -147,3 +147,8 @@ body:has(#mando:not([hidden])) #salida button{font-size:6px;padding:4px}
 .fx.z{color:#fff6c4;text-shadow:1px 1px 0 #1b1f4a,-1px -1px 0 #1b1f4a}
 body:not(.peleando) #lcd[data-hora=noche]:not(.mono) #pantalla canvas{filter:drop-shadow(0 0 2px #eef4ff) drop-shadow(0 0 7px #a9c4ff)}
 body:not(.peleando) #lcd.sleeping:not(.mono) #pantalla canvas{z-index:1;filter:brightness(.85) drop-shadow(0 0 2px #fff) drop-shadow(0 0 9px #bcd4ff)}
+#cosas .titulo{margin:10px 0 4px;border-bottom:2px solid var(--tinta)}
+#cosas .articulo.falta canvas,#cosas .articulo.falta b{filter:brightness(0);opacity:.3}
+#cosas .articulo:disabled{color:var(--tinta)}
+#cosas .articulo small{font-size:6px}
+#cosas .articulo.falta canvas{background:transparent}

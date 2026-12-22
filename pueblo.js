@@ -1,5 +1,7 @@
 // El pueblito: casa con muebles, plaza con tienda y vecinos, y parque con tus otros Monos
-const MUEBLES = [['cama', 'Cama', 40], ['mesa', 'Mesa', 25], ['sillon', 'Sillón', 35], ['planta', 'Planta', 15], ['lampara', 'Lámpara', 20], ['tapete', 'Tapete', 20], ['tele', 'Tele', 60], ['librero', 'Librero', 45]];
+const MUEBLES = [['cama', 'Cama', 40], ['mesa', 'Mesa', 25], ['sillon', 'Sillón', 35], ['planta', 'Planta', 15], ['lampara', 'Lámpara', 20], ['tapete', 'Tapete', 20], ['tele', 'Tele', 60], ['librero', 'Librero', 45],
+  ['reloj', 'Reloj', 30], ['hamaca', 'Hamaca', 55], ['pecera', 'Pecera', 70], ['refri', 'Refri', 65], ['consola', 'Consola', 90], ['piano', 'Piano', 120],
+  ['calabazon', 'Calabazón', 0], ['trofeopez', 'Pez trofeo', 0], ['veladoras', 'Veladoras', 0], ['copa', 'Copa', 0]]; // precio 0: se ganan
 const VECINOS = [['pico', 'Doña Pico', 1234567, 3.2, 2.6], ['musgo', 'Don Musgo', 7654321, 9.5, 2], ['tita', 'Tita', 24681357, 1.5, -8]]; // [id, nombre, semilla, x, z]
 const COSAS = [['flor', 'la flor'], ['pelota', 'la pelota'], ['llave', 'la llave']];
 const PUERTA_CASA = [-8, -3.6], PUERTA_TIENDA = [6.5, -4.6], PARQUE = [-13, 2, -2, 11]; // parque: x1, z1, x2, z2
@@ -15,6 +17,16 @@ function mueble(id) {
   if (id === 'tapete') { poner(g, new THREE.CylinderGeometry(0.85, 0.85, 0.03, 16), '#3d7bff', 0, 0.02, 0); poner(g, new THREE.CylinderGeometry(0.55, 0.55, 0.04, 16), '#ffe03d', 0, 0.025, 0); }
   if (id === 'tele') { caja(0.95, 0.35, 0.45, '#8a5a3b', 0, 0.18, 0); caja(0.85, 0.6, 0.18, '#2a1b3e', 0, 0.67, 0); caja(0.72, 0.47, 0.02, '#7ef0e0', 0, 0.67, 0.1); }
   if (id === 'librero') { caja(1, 1.3, 0.34, '#8a5a3b', 0, 0.65, 0); for (let f = 0; f < 3; f++) for (let i = 0; i < 5; i++) caja(0.13, 0.28, 0.05, ['#e8432e', '#3d7bff', '#ffe03d', '#62bf5a', '#c08bff'][(i + f) % 5], -0.34 + i * 0.17, 0.25 + f * 0.4, 0.18); }
+  if (id === 'reloj') { caja(0.36, 1.3, 0.28, '#8a5a3b', 0, 0.65, 0); poner(g, new THREE.CylinderGeometry(0.15, 0.15, 0.04, 12), '#fff7e0', 0, 1.08, 0.16).rotation.x = Math.PI / 2; caja(0.02, 0.11, 0.02, '#241838', 0, 1.12, 0.2); caja(0.08, 0.02, 0.02, '#241838', 0.03, 1.08, 0.2); poner(g, new THREE.IcosahedronGeometry(0.08, 1), '#ffcc22', 0, 0.45, 0.17); }
+  if (id === 'hamaca') { for (const x of [-0.75, 0.75]) caja(0.1, 0.9, 0.1, '#8a5a3b', x, 0.45, 0); caja(1.1, 0.07, 0.55, '#3fd0c9', 0, 0.34, 0); for (const s of [-1, 1]) caja(0.3, 0.06, 0.45, '#ff8ab0', s * 0.62, 0.47, 0).rotation.z = s * 0.75; }
+  if (id === 'pecera') { caja(0.8, 0.4, 0.5, '#8a5a3b', 0, 0.2, 0); caja(0.72, 0.46, 0.42, '#7ad1ff', 0, 0.64, 0); caja(0.76, 0.06, 0.46, '#2a1b3e', 0, 0.9, 0); for (const [x, y, c] of [[-0.16, 0.7, '#ff8a2b'], [0.18, 0.56, '#ffd21f']]) { caja(0.14, 0.08, 0.04, c, x, y, 0.23); caja(0.06, 0.11, 0.04, c, x - 0.09, y, 0.23); } }
+  if (id === 'refri') { caja(0.7, 1.35, 0.55, '#dfe8f2', 0, 0.68, 0); caja(0.72, 0.03, 0.57, '#9a97ad', 0, 0.9, 0); for (const y of [0.7, 1.1]) caja(0.05, 0.22, 0.05, '#6a6488', 0.24, y, 0.3); caja(0.12, 0.12, 0.02, '#e8432e', -0.15, 1.15, 0.29); }
+  if (id === 'consola') { caja(0.9, 0.3, 0.45, '#44405a', 0, 0.15, 0); caja(0.5, 0.13, 0.32, '#6a5acd', -0.1, 0.37, 0); for (const x of [0.22, 0.36]) poner(g, new THREE.IcosahedronGeometry(0.06, 1), x > 0.3 ? '#3df0c0' : '#ff4d8d', x, 0.34, 0.08); caja(0.2, 0.01, 0.02, '#7ef0e0', -0.1, 0.44, 0.1); }
+  if (id === 'piano') { caja(1.2, 0.8, 0.45, '#241838', 0, 0.55, -0.1); caja(1.2, 0.1, 0.28, '#f7f3e3', 0, 0.55, 0.24); for (let i = 0; i < 7; i++) caja(0.06, 0.03, 0.17, '#1b1030', -0.45 + i * 0.15, 0.62, 0.19); for (const x of [-0.54, 0.54]) caja(0.1, 0.5, 0.2, '#241838', x, 0.25, 0.24); }
+  if (id === 'calabazon') { poner(g, new THREE.IcosahedronGeometry(0.4, 1), '#f28a1b', 0, 0.3, 0).scale.set(1.15, 0.8, 1.15); caja(0.09, 0.18, 0.09, '#3f9b45', 0, 0.66, 0); }
+  if (id === 'trofeopez') { caja(0.6, 0.55, 0.4, '#8a5a3b', 0, 0.28, 0); poner(g, new THREE.IcosahedronGeometry(0.22, 1), '#ffd21f', 0.05, 0.82, 0).scale.set(1.5, 0.85, 0.6); poner(g, new THREE.ConeGeometry(0.18, 0.25, 4), '#f2a31b', -0.36, 0.82, 0).rotation.z = -Math.PI / 2; caja(0.06, 0.2, 0.06, '#c9c6d8', 0.05, 0.62, 0); }
+  if (id === 'veladoras') { caja(0.8, 0.3, 0.4, '#7b4dff', 0, 0.15, 0); for (const [x, h] of [[-0.25, 0.22], [0, 0.34], [0.25, 0.18]]) { caja(0.1, h, 0.1, '#fff7e0', x, 0.3 + h / 2, 0); poner(g, new THREE.ConeGeometry(0.07, 0.15, 5), '#ffb000', x, 0.38 + h, 0); } }
+  if (id === 'copa') { caja(0.4, 0.45, 0.4, '#8a5a3b', 0, 0.23, 0); caja(0.1, 0.22, 0.1, '#ffcc22', 0, 0.56, 0); poner(g, new THREE.CylinderGeometry(0.28, 0.12, 0.36, 10), '#ffcc22', 0, 0.85, 0); for (const s of [-1, 1]) poner(g, new THREE.TorusGeometry(0.12, 0.03, 6, 10), '#ffcc22', s * 0.27, 0.88, 0); }
   return g;
 }
 
@@ -206,7 +218,9 @@ function pintarMuebles() {
 function abrirMuebles() {
   const rejilla = Object.assign(document.createElement('div'), { className: 'cromos' });
   for (const [id, nombre, precio] of MUEBLES) {
-    const tienes = bolsa.muebles?.[id] || 0, b = document.createElement('button'); b.className = 'articulo';
+    const tienes = bolsa.muebles?.[id] || 0;
+    if (!precio && !tienes) continue; // ese se gana, no se vende
+    const b = document.createElement('button'); b.className = 'articulo';
     b.append(Object.assign(document.createElement('span'), { textContent: nombre }), Object.assign(document.createElement('small'), { textContent: tienes ? `Poner (${tienes})` : `$${precio}` }));
     b.onclick = () => {
       if (!tienes) {

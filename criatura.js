@@ -191,7 +191,7 @@ const Criaturas = (() => {
     const top = f.cy + f.H, k = Math.max(0.75, Math.min(1.15, f.W / 0.7));
     const g = new THREE.Group(); inner.add(g);
     // gorros y lentes siguen a la cabeza
-    if (testa && id !== 'bufanda') { testa.add(g); g.position.y = -testa.position.y; }
+    if (testa && !['bufanda', 'collar', 'capa', 'alas'].includes(id)) { testa.add(g); g.position.y = -testa.position.y; }
     const cono = (r, h, c, x, y, z, rz = 0) => part(g, new THREE.ConeGeometry(r, h, 8), toon(c), { p: [x, y, z], r: [0, 0, rz], o: 0 })
       .add(new THREE.Mesh(new THREE.ConeGeometry(r + 0.03, h + 0.07, 8), borde));
     const cil = (r, h, c, y) => part(g, G.cyl, toon(c), { p: [0, y, 0], s: [r, h, r], o: 0.04 });
@@ -208,6 +208,15 @@ const Criaturas = (() => {
     if (id === 'chistera') { cil(0.46 * k, 0.06, '#2a1b3e', top); cil(0.29 * k, 0.48 * k, '#2a1b3e', top + 0.26 * k); cil(0.3 * k, 0.1, '#e0457b', top + 0.09); }
     if (id === 'santa') { cil(0.36 * k, 0.13, '#ffffff', top); cono(0.31 * k, 0.6 * k, '#e8432e', 0.08 * k, top + 0.32 * k, 0, -0.3); bola(0.1, '#ffffff', 0.19 * k, top + 0.62 * k, 0); }
     if (id === 'laurel') for (let i = 0; i < 12; i++) { const a = 0.5 + i / 11 * 5.3; bola(0, i % 2 ? '#ffd93d' : '#62bf5a', Math.sin(a) * 0.42 * k, top - 0.02 + Math.cos(a) * 0.03, Math.cos(a) * 0.42 * k, [0.1, 0.07, 0.1]); }
+    if (id === 'orejas') for (const s of [-1, 1]) { cono(0.2 * k, 0.4 * k, '#3a2c4a', s * 0.33 * k, top + 0.12 * k, 0, -s * 0.35); bola(0, '#ff9bc2', s * 0.32 * k, top + 0.09 * k, 0.14 * k, [0.07 * k, 0.12 * k, 0.04]); }
+    if (id === 'chef') { cil(0.3 * k, 0.3 * k, '#ffffff', top + 0.12 * k); for (const [x, y] of [[-0.22, 0.34], [0.22, 0.34], [0, 0.44]]) bola(0, '#ffffff', x * k, top + y * k, 0, [0.23 * k, 0.19 * k, 0.23 * k]); }
+    if (id === 'cuernos') for (const s of [-1, 1]) cono(0.12 * k, 0.34 * k, '#e8432e', s * 0.3 * k, top + 0.11 * k, 0.05, -s * 0.55);
+    if (id === 'paja') { cil(0.68 * k, 0.05, '#f0cf6a', top); cil(0.33 * k, 0.24 * k, '#f0cf6a', top + 0.13 * k); cil(0.345 * k, 0.07, '#e8432e', top + 0.07); }
+    if (id === 'pescador') { cil(0.56 * k, 0.07, '#4f8a5b', top - 0.02); cil(0.36 * k, 0.26 * k, '#5fa06c', top + 0.11 * k); bola(0.06, '#ffd93d', 0.22 * k, top + 0.14 * k, 0.3 * k); }
+    if (id === 'catrina') { cil(0.82 * k, 0.05, '#241838', top); cil(0.32 * k, 0.22 * k, '#241838', top + 0.12 * k); for (let i = 0; i < 7; i++) { const a = -1.5 + i * 0.5; bola(0.11 * k, ['#ffb000', '#ff4d8d', '#ffffff'][i % 3], Math.sin(a) * 0.46 * k, top + 0.1, Math.cos(a) * 0.46 * k); } cono(0.09, 0.55 * k, '#c08bff', 0.45 * k, top + 0.35 * k, -0.2, -0.7); }
+    if (id === 'collar') { const y = f.cy - 0.6 * f.H, a = 0.82; part(g, new THREE.TorusGeometry(1, 0.06, 6, 18), toon('#ffcc22'), { p: [0, y, 0], s: [f.W * a + 0.04, f.D * a + 0.04, 1], r: [Math.PI / 2, 0, 0], o: 0 }); bola(0.14, '#ffe14d', 0, y - 0.12, f.D * a + 0.09); bola(0.06, '#3df0c0', 0, y - 0.12, f.D * a + 0.22); }
+    if (id === 'capa') { part(g, G.box, toon('#c8283c'), { p: [0, f.cy - f.H * 0.42, -f.D * 0.95], s: [f.W * 2.35, f.H * 1.35, 0.07], r: [0.22, 0, 0], o: 0.035 }); for (const s of [-1, 1]) bola(0.11, '#ffcc22', s * f.W * 0.78, f.cy + f.H * 0.2, f.D * 0.3); }
+    if (id === 'alas') for (const s of [-1, 1]) for (const [dx, dy, l] of [[0.3, 0.28, 0.5], [0.24, -0.02, 0.38], [0.14, -0.27, 0.27]]) part(g, G.sph, toon('#f4f8ff'), { p: [s * (f.W + dx), f.cy + dy, -f.D * 0.45], s: [l, 0.14, 0.08], r: [0, 0, s * (0.5 + dy)], o: 0.035 });
     if (id === 'flor') { const x = -f.W * 0.45, z = f.D * 0.4; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; bola(0.1, '#ff8ad1', x + Math.cos(a) * 0.13, top + Math.sin(a) * 0.13, z); } bola(0.08, '#ffe03d', x, top, z + 0.07); }
     if (id === 'charro') { cil(0.78 * k, 0.06, '#8a5a2b', top); cil(0.74 * k, 0.03, '#ffcc22', top + 0.05); cono(0.33 * k, 0.55 * k, '#8a5a2b', 0, top + 0.28 * k, 0); cil(0.3 * k, 0.07, '#ffcc22', top + 0.1); }
     if (id === 'audifonos') { const y = f.cy + f.H * 0.35; for (const s of [-1, 1]) { bola(0, '#2a1b3e', s * (f.W + 0.05), y, 0, [0.13, 0.23, 0.2]); bola(0, '#3df0c0', s * (f.W + 0.15), y, 0, [0.05, 0.12, 0.1]); }

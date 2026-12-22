@@ -69,11 +69,19 @@ function restaurarExtras(b) {
   if (FONDOS.some(f => f[0] === b.fondo)) bolsa.fondo = b.fondo;
   for (const [k, v] of Object.entries(b.total || {})) if (/^[a-z]+$/.test(k) && Number.isInteger(v) && v > 0) bolsa.total = { ...bolsa.total, [k]: Math.max(v, bolsa.total?.[k] || 0) };
   if (Array.isArray(b.medallas)) bolsa.medallas = [...new Set([...(bolsa.medallas || []), ...b.medallas.filter(x => typeof x === 'string')])];
-  const ids = ['cama', 'mesa', 'sillon', 'planta', 'lampara', 'tapete', 'tele', 'librero'];
+  const ids = MUEBLES.map(m => m[0]);
   for (const id of ids) { const n = b.muebles?.[id]; if (Number.isInteger(n) && n > 0) bolsa.muebles = { ...bolsa.muebles, [id]: Math.min(14, Math.max(n, bolsa.muebles?.[id] || 0)) }; }
   if (!bolsa.casa?.length && Array.isArray(b.casa)) bolsa.casa = b.casa.filter(p => ids.includes(p?.id) && Number.isFinite(p.x) && Number.isFinite(p.z)).slice(0, 14);
   if (Number.isInteger(b.torneo)) bolsa.torneo = Math.max(bolsa.torneo || 0, Math.min(6, b.torneo));
   window.restaurarFinca?.(b);
+  if (Array.isArray(b.premios)) bolsa.premios = [...new Set([...(bolsa.premios || []), ...b.premios.filter(x => typeof x === 'string')])];
+  // contadores del día, para que importar no reinicie los límites
+  const fecha = x => typeof x === 'string' && /^\d{4}-\d\d-\d\d$/.test(x);
+  if (fecha(b.regalo) && !(bolsa.regalo >= b.regalo)) bolsa.regalo = b.regalo;
+  for (const k of ['recolecta', 'florero', 'pescas']) if (fecha(b[k]?.f) && Number.isInteger(b[k].n) && !(bolsa[k]?.f > b[k].f) && !(bolsa[k]?.f === b[k].f && bolsa[k].n >= b[k].n)) bolsa[k] = { f: b[k].f, n: b[k].n };
+  if (fecha(b.favores?.f) && Array.isArray(b.favores.l)) bolsa.favores = { f: b.favores.f, l: b.favores.l.filter(x => typeof x === 'string') };
+  if (fecha(b.dia?.f) && Array.isArray(b.dia.hechas) && typeof b.dia.prog === 'object' && b.dia.prog) bolsa.dia = { f: b.dia.f, hechas: b.dia.hechas.filter(x => typeof x === 'string'), prog: Object.fromEntries(Object.entries(b.dia.prog).filter(([, n]) => Number.isInteger(n))) };
+  window.revisarPremios?.();
   ponerFondo();
 }
 ponerFondo();

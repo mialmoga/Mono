@@ -38,7 +38,7 @@ function evento(k) {
     if (ev !== k || d.hechas.includes(ev) || d.prog[ev] < meta) continue;
     d.hechas.push(ev); bolsa.monedas += premio; brindis(`Misión cumplida +${premio}`); sonar('nace');
   }
-  revisarMedallas(); guardarBolsa(); pintarMisiones();
+  revisarMedallas(); guardarBolsa(); pintarMisiones(); window.revisarPremios?.();
   if (k === 'ganar') window.festejar?.();
 }
 function pintarMisiones() {

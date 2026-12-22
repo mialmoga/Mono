@@ -25,7 +25,7 @@ function resultadoTorneo(i, gane) {
   if (!gane) return 'Entrena y vuelve a intentarlo.';
   if (i < vencidos()) { bolsa.monedas += 10; guardarBolsa(); return '+10 monedas'; } // revancha
   const premio = RIVALES[i][6];
-  bolsa.torneo = i + 1; bolsa.monedas += premio; guardarBolsa(); window.evento?.('torneo');
+  bolsa.torneo = i + 1; bolsa.monedas += premio; guardarBolsa(); window.evento?.('torneo'); window.revisarPremios?.();
   const zona = Object.keys(ZONAS).find(z => ZONAS[z] === bolsa.torneo);
   if (bolsa.torneo === RIVALES.length) {
     if (!bolsa.comprados.includes('laurel')) { bolsa.comprados.push('laurel'); guardarBolsa(); }

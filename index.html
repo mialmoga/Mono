@@ -49,7 +49,7 @@
     <textarea id="mio" readonly placeholder="Tu código"></textarea><textarea id="suyo" placeholder="Código del otro"></textarea>
     <button id="usar">Usar código pegado</button></details>
   <div class="fila"><button id="cortar">Cerrar conexión</button></div>
-</div><section data-tab="guarderia"><div class="fila" id="guarderia"></div><div class="fila"><button id="otro" aria-pressed="false">Nuevo huevo</button><button id="liberar" aria-pressed="false">Liberar</button></div><div class="fila"><button id="criar">Criar</button><button id="veralbum">Álbum</button><button id="vertienda">Tienda</button></div><div class="fila"><button id="encajar">A la Caja</button><button id="vercaja">Caja</button></div><div id="caja" hidden></div><div id="tienda" hidden></div><div id="cria" hidden>
+</div><section data-tab="guarderia"><div class="fila" id="guarderia"></div><div class="fila"><button id="otro" aria-pressed="false">Nuevo huevo</button><button id="liberar" aria-pressed="false">Liberar</button></div><div class="fila"><button id="criar">Criar</button><button id="veralbum">Álbum</button><button id="vertienda">Tienda</button></div><div class="fila"><button id="vercosas">Mis cosas</button></div><div id="cosas" hidden></div><div class="fila"><button id="encajar">A la Caja</button><button id="vercaja">Caja</button></div><div id="caja" hidden></div><div id="tienda" hidden></div><div id="cria" hidden>
   <div class="fila"><select id="c0" aria-label="Primer padre"></select><select id="c1" aria-label="Segundo padre"></select></div>
   <div class="fila"><button id="criarya">¡Criar!</button></div></div><div id="album" hidden></div><div class="fila"><button id="exportar">Exportar</button><button id="importar">Importar</button></div><input id="archivo" type="file" accept=".json,application/json" hidden><div class="fila" id="cuales" hidden>
   <button id="una">Este Mono</button><button id="todas">Guardería</button><button id="respaldo">Respaldo completo</button>
@@ -240,9 +240,9 @@ caja.onclick = () => {
   const s = Juego.s;
   if (ocupado()) return;
   if (s.nacida) {
-    if (s.muerta) { sonar('mimo'); return; }
+    if (s.muerta) { sonar('mimo'); window.evento?.('mimo'); return; }
     if (s.durmiendo) { emitir('z', 0.4, 2); return; }
-    accion = { id: 'mimo', t0: t }; sonar('mimo'); corazones(); return;
+    accion = { id: 'mimo', t0: t }; sonar('mimo'); corazones(); window.evento?.('mimo'); return;
   }
   sonar('mimo'); corazones(1);
   if (++toques >= 3) { s.nacida = true; s.visto = Date.now(); toques = 0; armar(); Juego.guardar(); sonar('nace'); corazones(5); window.evento?.('huevo'); }
@@ -531,5 +531,5 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 <script src="anima.js"></script>
 <script src="caja.js"></script>
 <script src="arcade.js"></script><script src="duelo.js"></script><script src="laberinto.js"></script><script src="mente-ui.js"></script>
-<script src="mapa.js"></script><script src="misiones.js"></script><script src="navidad.js"></script><script src="comidas.js"></script><script src="pueblo.js"></script><script src="torneo.js"></script><script src="huerto.js"></script>
+<script src="mapa.js"></script><script src="misiones.js"></script><script src="navidad.js"></script><script src="comidas.js"></script><script src="pueblo.js"></script><script src="torneo.js"></script><script src="huerto.js"></script><script src="inventario.js"></script>
 <script src="carcasa.js"></script></body></html>
