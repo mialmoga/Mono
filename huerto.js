@@ -51,10 +51,10 @@ function armarFinca(g, muros) {
 function flor(g, x, y, z) { for (const [dx, dz] of [[0, 0], [0.13, 0.05], [-0.12, 0.06]]) poner(g, new THREE.IcosahedronGeometry(0.09, 0), '#ffb000', x + dx, y, z + dz); }
 
 function prepararFinca(P) {
-  for (const e of [...Juego.todas, ...Juego.caja]) if (e.muerta) recordar(e);
+  if (!P.visita) for (const e of [...Juego.todas, ...Juego.caja]) if (e.muerta) recordar(e);
   P.pesca = null;
   P.matas = PARCELAS.map(([x, z]) => { const o = new THREE.Group(); o.position.set(x, 0.05, z); P.g.add(o); return { o, clave: '' }; });
-  P.tumbas = (bolsa.panteon || []).slice(-12).map((d, i) => {
+  P.tumbas = (P.visita?.panteon || bolsa.panteon || []).slice(-12).map((d, i) => {
     const [x, z] = PUESTOS_TUMBA[i], o = new THREE.Group(); o.position.set(x, 0, z); P.g.add(o);
     poner(o, new THREE.BoxGeometry(0.5, 0.5, 0.16), '#c9c6d8', 0, 0.25, 0); poner(o, new THREE.CylinderGeometry(0.25, 0.25, 0.16, 10), '#c9c6d8', 0, 0.5, 0).rotation.x = Math.PI / 2;
     if (d.flor === hoy() || diaDeMuertos()) flor(o, 0, 0.09, 0.3);
@@ -182,7 +182,7 @@ function cercaFinca(P, a) {
   return null;
 }
 function cuadroFinca(P, anda) {
-  P.matas.forEach((m, i) => { const p = parcela(i), clave = p ? p.c + etapaMata(p) : ''; if (clave !== m.clave) { m.clave = clave; pintarMata(m.o, p); } m.o.rotation.y = etapaMata(p) === 'lista' ? Math.sin(t * 2 + i) * 0.15 : 0; });
+  P.matas.forEach((m, i) => { const p = P.visita ? P.visita.huerto[i] : parcela(i), clave = p ? p.c + etapaMata(p) : ''; if (clave !== m.clave) { m.clave = clave; pintarMata(m.o, p); } m.o.rotation.y = etapaMata(p) === 'lista' ? Math.sin(t * 2 + i) * 0.15 : 0; });
   for (const w of P.tumbas) if (w.alma) { w.alma.grupo.position.y = 0.9 + Math.sin(t * 2 + w.x) * 0.15; w.alma.grupo.rotation.y = Math.sin(t + w.z) * 0.6; }
   const q = P.pesca; if (!q) return;
   if (anda) return recogerCana();

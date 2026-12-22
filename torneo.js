@@ -5,7 +5,7 @@ const RIVALES = [ // [nombre, disciplina, semilla, nivel, práctica, fuerza, pre
 const DISCIPLINA = { arcade: 'pelea arcade', laberinto: 'carrera de laberinto', gato: 'gato' };
 const ZONAS = { bosque: 2, playa: 4 }; // victorias que pide cada una
 const vencidos = () => bolsa.torneo || 0;
-const abierta_zona = z => vencidos() >= ZONAS[z];
+const abierta_zona = z => window.visitaDatos ? window.visitaDatos.zonas.includes(z) : vencidos() >= ZONAS[z]; // de visita manda el pueblo del otro
 
 const mentes = new Map();
 function retador(i) {

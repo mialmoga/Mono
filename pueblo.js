@@ -103,7 +103,8 @@ function empezarPueblo() {
   const no = !s.nacida ? 'Primero tiene que nacer.' : !s.muerta && s.durmiendo ? 'Shh, está durmiendo.' : null;
   if (no) { decir(no); sonar('no'); return lcd(); }
   irA(null); cerrar(); accion = null;
-  const P = { ...hacerPueblo(), interior: hacerInterior(), dentro: false, x: -8, z: -2.6, antes: performance.now(), cerca: null, aviso: 'Usa la palanca.', hasta: t + 3, puestos: new THREE.Group(), vecinos: [], monos: [], marcas: [] };
+  const V = window.visitaDatos || null;
+  const P = { ...hacerPueblo(), interior: hacerInterior(), dentro: false, x: -8, z: -2.6, antes: performance.now(), cerca: null, aviso: 'Usa la palanca.', hasta: t + 3, puestos: new THREE.Group(), vecinos: [], monos: [], marcas: [], visita: V };
   P.interior.visible = false; P.interior.add(P.puestos);
   escena.add(P.g, P.interior);
   P.m = andante();
@@ -112,13 +113,13 @@ function empezarPueblo() {
     const marca = poner(P.g, new THREE.OctahedronGeometry(0.18), '#ffe03d', x, 1.9, z);
     P.vecinos.push({ id, nombre, m, x, z, marca });
   }
-  for (const e of Juego.todas.filter(e => e !== s && e.nacida && !e.muerta)) {
+  for (const e of V ? V.monos : Juego.todas.filter(e => e !== s && e.nacida && !e.muerta)) {
     const m = habitante(e), x = PARQUE[0] + 1 + Math.random() * (PARQUE[2] - PARQUE[0] - 2), z = PARQUE[1] + 1 + Math.random() * (PARQUE[3] - PARQUE[1] - 2);
     m.grupo.position.set(x, 0, z); P.g.add(m.grupo);
     P.monos.push({ e, m, x, z, mx: x, mz: z, con: null, fin: 0, tipo: '', libre: 0 });
   }
   P.salvajes = []; P.objetos = [];
-  for (const zona of ['bosque', 'playa']) if (abierta_zona(zona)) poblar(P, zona);
+  for (const zona of ['bosque', 'playa']) if (!V && abierta_zona(zona)) poblar(P, zona);
   P.cosa = poner(P.g, new THREE.OctahedronGeometry(0.28), '#ff5d8f', 0, 0.4, 0);
   prepararFinca(P);
   pueblo = P; pintarMuebles(); mostrarPueblo(true);
@@ -132,7 +133,7 @@ function mostrarPueblo(si) {
 }
 function salirPueblo() {
   const P = pueblo;
-  cerrarMenu();
+  cerrarMenu(); window.alSalirPueblo?.();
   for (const o of [P.g, P.interior, P.m.grupo]) soltar(o);
   mostrarPueblo(false); pueblo = null; limpiarEfectos(); cambiar();
 }
@@ -213,7 +214,7 @@ function abrirTienda() {
 }
 function pintarMuebles() {
   pueblo.puestos.clear();
-  for (const p of bolsa.casa || []) { const m = mueble(p.id); m.position.set(p.x, 0, p.z); pueblo.puestos.add(m); }
+  for (const p of pueblo.visita?.casa || bolsa.casa || []) { const m = mueble(p.id); m.position.set(p.x, 0, p.z); pueblo.puestos.add(m); }
 }
 function abrirMuebles() {
   const rejilla = Object.assign(document.createElement('div'), { className: 'cromos' });
@@ -304,6 +305,11 @@ function retarEnParque(h) {
 // --- Qué hay cerca y los botones ---
 function opcionesCerca() {
   const P = pueblo, a = (x, z, r) => Math.hypot(P.x - x, P.z - z) < r;
+  if (P.visita) { // de visita se mira, no se toca
+    if (P.dentro) return { texto: 'Su casa', l: a(0, 3.2, 0.9) ? [['Salir de casa', () => entrarCasa(false)]] : [] };
+    if (a(...PUERTA_CASA, 1)) return { texto: 'Su casa', l: [['Entrar', () => entrarCasa(true)]] };
+    return { texto: 'El pueblo de tu amigo', l: [] };
+  }
   if (P.dentro) {
     const i = (bolsa.casa || []).findIndex(p => a(p.x, p.z, 0.8));
     const l = [];
@@ -337,7 +343,8 @@ function entrarCasa(si) {
   const P = pueblo;
   if (P.pesca) recogerCana();
   P.dentro = si; P.g.visible = !si; P.interior.visible = si;
-  [P.x, P.z] = si ? [0, 2.2] : [PUERTA_CASA[0], PUERTA_CASA[1] + 0.9];
+  const lado = P.visita ? 0.7 : 0; // la visita entra a un ladito, para no encimarse
+  [P.x, P.z] = si ? [lado, 2.2] : [PUERTA_CASA[0] + lado, PUERTA_CASA[1] + 0.9];
   $('lcd').classList.toggle('adentro', si);
   limpiarEfectos(); sonar('mimo');
 }
@@ -361,29 +368,30 @@ function cuadroPueblo() {
   g.position.set(P.x, vuela + (anda ? Math.abs(Math.sin(t * 12)) * 0.16 : Math.sin(t * 2.5) * 0.02), P.z);
   P.m.patas?.forEach(f => f.o.position.y = f.y + (anda ? Math.max(0, Math.sin(t * 12 + (f.ph > 0 ? 0 : Math.PI))) * 0.13 : 0));
 
-  const f = bolsa.favor?.f === hoy() ? bolsa.favor : null;
+  const f = !P.visita && bolsa.favor?.f === hoy() ? bolsa.favor : null;
   P.cosa.visible = !!f && f.tipo === 'buscar' && !f.tiene;
   if (P.cosa.visible) {
     P.cosa.position.set(f.x, 0.45 + Math.sin(t * 4) * 0.12, f.z); P.cosa.rotation.y = t * 2;
     if (!P.dentro && Math.hypot(P.x - f.x, P.z - f.z) < 0.7) { f.tiene = true; guardarBolsa(); sonar('nace'); contar_aviso(`¡Hallaste ${COSAS[f.cosa][1]}! Llévasela.`); }
   }
   for (const v of P.vecinos) {
-    v.marca.visible = f ? v.id === (f.tipo === 'llevar' ? f.a : f.de) : !hechosHoy().includes(v.id);
+    v.marca.visible = P.visita ? false : f ? v.id === (f.tipo === 'llevar' ? f.a : f.de) : !hechosHoy().includes(v.id);
     v.marca.rotation.y = t * 3; v.marca.position.y = 1.9 + Math.sin(t * 3) * 0.1;
     v.m.grupo.position.y = Math.abs(Math.sin(t * 2 + v.x)) * 0.05;
     v.m.grupo.rotation.y = Math.hypot(P.x - v.x, P.z - v.z) < 3 ? Math.atan2(P.x - v.x, P.z - v.z) : Math.sin(t * 0.5 + v.x) * 0.5;
   }
   pasearMonos(dt);
-  if (!P.dentro) recoger();
+  if (!P.dentro && !P.visita) recoger();
   cuadroFinca(P, anda);
   for (const w of P.salvajes) { w.m.grupo.position.y = (w.datos.muerta ? 0.35 : 0) + Math.abs(Math.sin(t * 3 + w.x)) * 0.12; w.m.grupo.rotation.y = Math.hypot(P.x - w.x, P.z - w.z) < 4 ? Math.atan2(P.x - w.x, P.z - w.z) : Math.sin(t * 0.6 + w.z); }
   if (P.dentro) { camara.position.set(P.x * 0.3, 7, 8.2); camara.lookAt(P.x * 0.3, 0, 0); }
   else { camara.position.set(P.x, 5.2, P.z + 6.2); camara.lookAt(P.x, 0.5, P.z - 0.4); }
   moverChispas(dt);
 
-  const cerca = opcionesCerca();
+  let cerca = opcionesCerca();
+  if (!cerca.l.length) cerca = window.amigoCerca?.(P) || cerca;
   [$('pa'), $('pb')].forEach((b, i) => { const o = cerca.l[i]; b.hidden = !o || !menu.hidden; if (o) { if (b.textContent !== o[0]) b.textContent = o[0]; b.accion = o[1]; } });
-  $('pm').hidden = !P.dentro || !menu.hidden;
+  $('pm').hidden = !P.dentro || !!P.visita || !menu.hidden;
   $('info').textContent = t < P.hasta ? P.aviso : cerca.texto;
 }
 

@@ -26,7 +26,7 @@ async function armarFoto() {
   g.fillStyle = 'rgba(42,53,25,.14)'; for (let y = 270; y < 1030; y += 8) g.fillRect(160, y, 760, 2);
   if (s.nacida) {
     g.fillStyle = 'rgba(42,53,25,.85)'; g.fillRect(160, 920, 760, 110);
-    texto(nombreDe(s), 968, 36, '#d4e3b0');
+    texto(window.nombreAmigo?.() ? `${nombreDe(s)} y ${window.nombreAmigo()}` : nombreDe(s), 968, 36, '#d4e3b0');
     texto(s.muerta ? 'fantasma' : `${Juego.fase(s)}, ${(s.edad / 24).toFixed(1)} días`, 1012, 22, '#d4e3b0');
   }
   // botones

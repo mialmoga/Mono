@@ -217,3 +217,8 @@ body:not(.peleando) #lcd.sleeping:not(.mono) #pantalla canvas{z-index:1;filter:b
 #lcd #mesa .naipe button.elegido{background:#ffd93d;color:var(--tinta)}
 #mesa .naipe.tapada{justify-content:center;background:repeating-linear-gradient(45deg,#7b4dff 0 8px,#5a35c4 8px 16px)}
 #mesa .naipe.tapada b{font-size:28px;color:#fff}
+/* invitación a pasear */
+#lcd #pasear{position:absolute;inset:auto 6px 6px;z-index:9;background:var(--lcd);border:2px solid var(--tinta);padding:6px;text-align:center}
+#lcd #pasear[hidden]{display:none}
+#pasear p{margin:2px 0 6px}
+#pasear button{margin:0 3px}
