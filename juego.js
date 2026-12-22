@@ -187,6 +187,8 @@ const Juego = (() => {
     (e.genes === undefined || ['c1', 'c2', 'c3'].every(k => /^#[0-9a-f]{6}$/i.test(e.genes?.[k]))) &&
     (e.acc === undefined || e.acc === null || typeof e.acc === 'string') &&
     ['popos', 'popT', 'malT', 'dulces'].every(k => e[k] === undefined || num(e[k])) && (e.perso === undefined || PERSOS.includes(e.perso)) &&
+    (e.vencidos === undefined || Array.isArray(e.vencidos) && e.vencidos.length <= 60 && e.vencidos.every(num)) &&
+    (e.honor === undefined || typeof e.honor === 'object' && e.honor && Object.values(e.honor).every(x => typeof x === 'string')) &&
     (e.almas === undefined || Array.isArray(e.almas) && e.almas.length <= 5 && e.almas.every(k => /^#[0-9a-f]{6}$/i.test(k))) &&
     (e.lab === undefined || num(e.lab?.n) && Array.isArray(e.lab.w) && e.lab.w.length === 8 && e.lab.w.every(x => Number.isFinite(x) && Math.abs(x) <= 6)) &&
     (e.gato === undefined || num(e.gato?.n) && Array.isArray(e.gato.w) && e.gato.w.length === 7 && e.gato.w.every(x => Number.isFinite(x) && Math.abs(x) <= 6)) &&

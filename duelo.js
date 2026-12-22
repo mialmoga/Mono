@@ -5,6 +5,23 @@ const nombrePuesta = p => !p ? '' : p[0] === 'm' ? `$${p.slice(1)}` : ARTICULOS.
 const puestaValida = p => ['m10', 'm25', 'm50'].includes(p) || ARTICULOS.some(a => 'a:' + a[0] === p);
 const puedoPoner = p => p[0] === 'm' ? bolsa.monedas >= +p.slice(1) : bolsa.comprados.includes(p.slice(2));
 
+// --- Ligas: lo que se juega «a muerte» depende de la edad ---
+const EDAD_VETERANO = 240; // horas: 10 días
+const veterano = e => e.edad >= EDAD_VETERANO;
+const poderTotal = e => Juego.STATS.reduce((a, k) => a + (e[k] || 0), 0);
+// Por qué estos dos no pueden jugarse algo en serio (null si sí pueden)
+function sinDuelo(mio, suyo) {
+  if (mio.id === suyo.id) return 'Es el mismo Mono.';
+  if (mio.muerta || suyo.muerta) return 'Un fantasma no puede pelear a muerte.';
+  if (mio.modo !== suyo.modo) return `Solo ${mio.modo === 'eterno' ? 'eterno con eterno' : 'sobreviviente con sobreviviente'}. Elige otro Mono o rechaza.`;
+  if (veterano(mio) !== veterano(suyo)) return veterano(suyo) ? 'Ese reto es de Veteranos (10 días o más).' : 'Ese reto es de Novatos (menos de 10 días).';
+  const a = poderTotal(mio), b = poderTotal(suyo);
+  if (Math.abs(a - b) > 8 && Math.max(a, b) > Math.min(a, b) * 1.3) return 'Sus fuerzas son muy disparejas. Solo amistoso o apuesta.';
+  if (!veterano(mio) && (mio.vencidos?.includes(suyo.id) || suyo.vencidos?.includes(mio.id))) return 'Entre ustedes ya hubo un duelo a muerte. Solo amistoso o apuesta.';
+  if (veterano(mio) && (mio.honor?.[suyo.id] === hoy() || suyo.honor?.[mio.id] === hoy())) return 'Ya tuvieron su duelo de honor hoy. Mañana otra vez.';
+  return null;
+}
+
 function llenarPuestas() {
   const antes = $('puesta').value;
   $('puesta').replaceChildren(...['m10', 'm25', 'm50', ...bolsa.comprados.map(id => 'a:' + id)].filter(puedoPoner).map(p => new Option(nombrePuesta(p), p)));
@@ -40,7 +57,8 @@ function misDatos(riesgo) {
 function confirmado(boton, riesgo) {
   if (riesgo === 'nada' || seguro === boton.id) { seguro = ''; return true; }
   seguro = boton.id; boton.textContent = '¿Seguro?'; sonar('no');
-  redDice(riesgo === 'muerte' ? 'A muerte: si pierdes, tu Mono queda como fantasma para siempre. Toca otra vez.' : `Si pierdes, se va tu ${nombrePuesta($('puesta').value)}. Toca otra vez.`);
+  const mono = Juego.todas.find(x => String(x.id) === $('mia').value);
+  redDice(riesgo === 'muerte' ? `${mono && veterano(mono) ? 'Duelo de honor: si pierdes, cedes 2 de fuerza y 2 de defensa.' : 'A muerte: si pierdes, tu Mono queda como fantasma para siempre.'} Respalda tu Mono antes (Guardería, Exportar). Toca otra vez.` : `Si pierdes, se va tu ${nombrePuesta($('puesta').value)}. Toca otra vez.`);
   return false;
 }
 
@@ -53,7 +71,10 @@ $('retarred').onclick = () => {
 $('aceptarreto').onclick = () => {
   if (!suReto || ocupado()) return;
   const mio = misDatos(suReto.riesgo);
-  if (!mio || !confirmado($('aceptarreto'), suReto.riesgo)) return;
+  if (!mio) return;
+  const impide = suReto.riesgo === 'muerte' && sinDuelo(mio.criatura, suReto.criatura);
+  if (impide) { sonar('no'); return redDice(impide); }
+  if (!confirmado($('aceptarreto'), suReto.riesgo)) return;
   miReto = { ...mio, forma: suReto.forma, riesgo: suReto.riesgo, semilla: crypto.getRandomValues(new Uint32Array(1))[0] };
   Red.enviar({ t: 'acepto', ...miReto }); $('aceptarreto').textContent = 'Aceptar reto'; redDice('Aceptado. Empezando…');
 };
@@ -74,13 +95,13 @@ function mensajeReto(m) {
   if (m.t === 'reto') {
     if (ocupado() || window.hayMesa?.()) return Red.enviar({ t: 'noreto' });
     suReto = el; miReto = null; irA('pelear'); $('red').hidden = false; llenar(); pintarReto();
-    const que = el.riesgo === 'muerte' ? 'A MUERTE' : el.riesgo === 'apuesta' ? `por ${nombrePuesta(el.puesta)}` : 'amistoso';
+    const que = el.riesgo === 'muerte' ? `${veterano(el.criatura) ? 'DE HONOR, Veteranos' : 'A MUERTE, Novatos'}, solo ${el.criatura.modo === 'eterno' ? 'eternos' : 'sobrevivientes'}` : el.riesgo === 'apuesta' ? `por ${nombrePuesta(el.puesta)}` : 'amistoso';
     redDice(`${nombreDe(el.criatura)} te reta (${{ arcade: 'arcade', auto: 'automática', laberinto: 'laberinto', gato: 'gato', ppt: 'piedra, papel o tijera' }[el.forma]}, ${que}). Elige tu Mono.`);
     sonar('nace');
   } else if (miReto && el.riesgo === miReto.riesgo && el.forma === miReto.forma) { // 'acepto'
     const yo = miReto; miReto = null;
     const real = Juego.todas.find(e => e.id === yo.criatura.id);
-    if (ocupado() || !real || !Juego.puedePelear(real) || yo.puesta && !puedoPoner(yo.puesta)) return Red.enviar({ t: 'noreto' });
+    if (ocupado() || !real || !Juego.puedePelear(real) || yo.puesta && !puedoPoner(yo.puesta) || yo.riesgo === 'muerte' && sinDuelo(yo.criatura, el.criatura)) return Red.enviar({ t: 'noreto' });
     Red.enviar({ t: 'va' }); pelearReto(yo, el, el.semilla);
   }
 }
@@ -104,11 +125,19 @@ function saldar(gane, yo, el) {
     guardarBolsa(); texto = gane ? `Te llevas ${nombrePuesta(p)}.` : `Perdiste ${nombrePuesta(p)}.`;
   }
   if (yo.riesgo === 'muerte' && real) {
-    if (gane) {
-      for (const k of Juego.STATS) real[k] = Math.min(99, real[k] + Math.ceil(el.criatura[k] / 4));
-      const color = Criaturas.genesDe(el.criatura.semilla, el.criatura.tipo, el.criatura.genes).c1;
+    const suyo = el.criatura;
+    if (veterano(yo.criatura)) { // duelo de honor: se cede poder, nadie muere
+      const perdedor = gane ? suyo : real;
+      const cede = ['fuerza', 'defensa'].map(k => [k, Math.min(2, Math.max(0, perdedor[k] - 1))]);
+      for (const [k, n] of cede) real[k] = gane ? Math.min(99, real[k] + n) : real[k] - n;
+      real.honor = { ...real.honor, [suyo.id]: hoy() };
+      texto = `${gane ? 'Ganas' : 'Cedes'} ${cede[0][1]} de fuerza y ${cede[1][1]} de defensa.`;
+    } else if (gane) {
+      for (const k of Juego.STATS) real[k] = Math.min(99, real[k] + Math.ceil(suyo[k] / 4));
+      const color = Criaturas.genesDe(suyo.semilla, suyo.tipo, suyo.genes).c1;
       real.almas = [...(real.almas || []), color].slice(-5);
-      texto = `Absorbe el alma de ${nombreDe(el.criatura)}.`;
+      real.vencidos = [...(real.vencidos || []), suyo.id].slice(-60); // a ese ya no se le puede volver a ganar el alma
+      texto = `Absorbe el alma de ${nombreDe(suyo)}.`;
     } else {
       Object.assign(real, { muerta: true, durmiendo: false, enfermo: false, popos: 0 });
       texto = 'Tu Mono ahora es un fantasma.';
