@@ -10,8 +10,8 @@ const salvaje = () => { const semilla = crypto.getRandomValues(new Uint32Array(1
 function peleador(e, lado) {
   const m = Criaturas.crear(e.semilla, e.tipo, e.genes); vestir(m, e); m.grupo.scale.multiplyScalar(0.62); escena.add(m.grupo);
   marcarPoder(m.grupo, e.poder);
-  const max = e.poder === 'corazon' ? 130 : 100;
-  return { e, m, max, x: lado ? 1.2 : -1.2, y: 0, vy: 0, vida: max, poder: 0, el: Magia.elemento(e), acto: null, t: 0, libre: 0, aturdido: 0, cubre: false, escala: m.grupo.scale.x };
+  const volador = esVolador(e), max = Math.round((e.poder === 'corazon' ? 130 : 100) * (volador ? 0.9 : 1)); // volar cuesta un poco de aguante
+  return { e, m, volador, max, x: lado ? 1.2 : -1.2, y: 0, vy: 0, vida: max, poder: 0, el: Magia.elemento(e), acto: null, t: 0, libre: 0, aturdido: 0, cubre: false, escala: m.grupo.scale.x };
 }
 // En red: el que creó la sala simula la pelea; el otro solo manda sus controles y la dibuja
 const FX = { letrero, destello, explotar, nota, son: k => SONIDOS[k](),
@@ -64,15 +64,27 @@ function proyectil(i, color, x, y, vx, vy, base) {
   o.position.set(x, y, 0.2); escena.add(o); lucha.tiros.push({ o, de: i, vx, vy, base, color });
 }
 
+// Los voladores tienen un segundo salto en el aire y, con la palanca arriba, planean
+function saltar(f, mando, fuerza) {
+  const arriba = mando.y < -0.5, nuevo = arriba && !f.arriba;
+  if (arriba && f.y === 0) { f.vy = fuerza; f.doble = false; ver('nota', 300, 600, 0.1); }
+  else if (nuevo && f.volador && !f.doble) { f.vy = fuerza * 0.9; f.doble = true; ver('nota', 500, 900, 0.1); ver('explotar', f.x, f.y + 0.3, 0.3, ['#ffffff'], 6, 1.2); }
+}
+function caer(f, mando, dt) {
+  f.arriba = mando.y < -0.5;
+  f.vy -= 15 * dt; if (f.volador && f.arriba && f.vy < -1.3) f.vy = -1.3;
+  f.y = Math.max(0, f.y + f.vy * dt); if (f.y === 0) f.vy = 0;
+}
+
 function paso(i, mando, dt) {
   const L = lucha, f = L.p[i], o = L.p[1 - i], lado = Math.sign(o.x - f.x) || 1;
   f.libre -= dt; f.aturdido -= dt;
   f.cubre = mando.y > 0.5 && !f.acto && f.aturdido <= 0 && f.y === 0;
   if (!f.acto && f.aturdido <= 0 && !f.cubre) {
     f.x += mando.x * (1.7 + (f.e.velocidad || 5) * 0.03) * dt;
-    if (mando.y < -0.5 && f.y === 0) { f.vy = 5.2; ver('nota', 300, 600, 0.1); }
+    saltar(f, mando, 5.2);
   }
-  f.vy -= 15 * dt; f.y = Math.max(0, f.y + f.vy * dt); if (f.y === 0) f.vy = 0;
+  caer(f, mando, dt);
   if (!f.acto) return;
   f.t += dt;
   const dist = Math.abs(o.x - f.x), golpe = GOLPES[f.acto];
@@ -129,8 +141,12 @@ function pintarPeleador(f, i) {
   f.m.brazos.forEach(b => b.g.rotation.z = b.base + (f.acto === 'golpe' ? b.ph * k * 2 : f.cubre ? b.ph * 1.3 : 0));
   f.m.patas?.forEach(p => { p.o.position.z = p.z + (f.acto === 'patada' && p.ph > 0 ? k * 0.7 : 0); p.o.position.y = p.y + (f.acto === 'patada' && p.ph > 0 ? k * 0.35 : 0); });
   f.m.ojos.forEach(o => o.scale.y = f.vida <= 0 ? 0.1 : f.aturdido > 0 ? 0.25 : 1);
+  aletear(f);
 }
 
+function aletear(f) {
+  if (f.volador && f.vida > 0) { if (!f.acto && !f.cubre) f.m.grupo.position.y += 0.1 + Math.sin(t * 5 + f.x) * 0.05; f.m.alas.forEach(x => x.g.rotation.y = x.sx * (0.5 + Math.sin(t * (f.y ? 28 : 14)) * 0.65)); }
+}
 function cuadroLucha() {
   if (lucha.jefe) return Jefe.cuadro();
   const L = lucha, ahora = performance.now(), dt = Math.min(0.05, (ahora - L.antes) / 1000); L.antes = ahora;

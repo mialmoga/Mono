@@ -1,4 +1,6 @@
 // Crianza y álbum de descubrimientos
+// las alas que brotaron también se heredan
+const genesDePadre = e => ({ ...Criaturas.genesDe(e.semilla, e.tipo, e.genes), ...(e.brote && { alas: 'small' }) });
 const FORMAS = { peludo: 'Animalito', gota: 'Gotita', dino: 'Dragoncito', blob: 'Blob', tall: 'Alto', wide: 'Ancho', pear: 'Pera', gem: 'Gema', cube: 'Cubo' };
 const RAROS = { dorado: 'Dorado', sombra: 'Sombra', brillante: 'Brillante' };
 const CLAVE_ALBUM = 'mono-album';
@@ -22,7 +24,7 @@ function descubrir() {
 const retratos = new Map();
 function retrato(d) {
   const lienzo = document.createElement('canvas'); lienzo.width = lienzo.height = 80;
-  const clave = JSON.stringify([d.semilla, d.tipo, d.genes, d.forma, d.edad, d.acc, d.muerta, d.rango]);
+  const clave = JSON.stringify([d.semilla, d.tipo, d.genes, d.forma, d.edad, d.acc, d.muerta, d.rango, d.brote]);
   if (retratos.has(clave)) { lienzo.getContext('2d').drawImage(retratos.get(clave), 0, 0); return lienzo; }
   const m = Criaturas.crear(d.semilla, d.tipo, d.genes), otra = new THREE.Scene();
   vestir(m, { ...d, edad: d.edad ?? 200 });
@@ -71,7 +73,7 @@ $('criarya').onclick = () => {
   const [a, b] = [0, 1].map(i => Juego.todas.find(e => String(e.id) === $('c' + i).value));
   if (!a || a === b) { decir('Elige dos criaturas distintas.'); return lcd(); }
   const semilla = crypto.getRandomValues(new Uint32Array(1))[0];
-  const genes = Criaturas.cruzar(Criaturas.genesDe(a.semilla, a.tipo, a.genes), Criaturas.genesDe(b.semilla, b.tipo, b.genes), semilla);
+  const genes = Criaturas.cruzar(genesDePadre(a), genesDePadre(b), semilla);
   if (!Juego.criar(a, b, genes, semilla, [nombreDe(a), nombreDe(b)])) { decir('Ahora no pueden criar.'); return lcd(); }
   $('cria').hidden = true; irA(null); cambiar(); sonar('nace'); corazones(6);
   decir('¡Hay un huevo nuevo! Tócalo 3 veces.'); lcd();
@@ -90,7 +92,7 @@ function candidato() {
 }
 function nacerJuntos(mio, otro, primero, semilla) {
   const par = primero ? [mio, otro] : [otro, mio];
-  const genes = Criaturas.cruzar(...par.map(e => Criaturas.genesDe(e.semilla, e.tipo, e.genes)), semilla);
+  const genes = Criaturas.cruzar(...par.map(genesDePadre), semilla);
   const real = Juego.todas.find(e => e.id === mio.id);
   // el orden de los padres es el mismo en ambos teléfonos
   if (!real || !Juego.puedeCriar(real) || Juego.todas.length >= Juego.MAX) return redDice('Tu Mono ya no puede criar.');

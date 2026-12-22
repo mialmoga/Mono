@@ -133,10 +133,22 @@ function armar() {
   }
 }
 
+// Vuelan los que nacen con alas y a los que les brotan al evolucionar (los fantasmas ya flotan)
+const conAlas = e => !!e.brote || Criaturas.genesDe(e.semilla, e.tipo, e.genes).alas !== 'none';
+const esVolador = e => !e.muerta && conAlas(e);
+
 // Aplica evolución y tamaño según la fase; devuelve la altura original
 function vestir(m, e) {
   m.etapa(Juego.fase(e));
   const tam = new THREE.Box3().setFromObject(m.grupo).getSize(new THREE.Vector3());
+  if (e.brote && !m.alas.length) m.brotar();
+  if (esVolador(e)) m.alas.forEach(x => { // alas grandes, de tres plumas
+    x.g.scale.setScalar(1.35);
+    if (x.g.children.length > 1) return;
+    for (const [px, py, giro, k] of [[0.34, -0.06, 1.65, 0.82], [0.27, -0.23, 2.05, 0.62]]) {
+      const pluma = x.g.children[0].clone(); pluma.position.set(x.sx * px, py, 0); pluma.rotation.z = -x.sx * giro; pluma.scale.multiplyScalar(k); x.g.add(pluma);
+    }
+  });
   const cuerpo = new THREE.Group(); cuerpo.add(...m.grupo.children);
   EVOLUCIONES.find(x => x.id === e.forma)?.vestir(cuerpo, { alto: tam.y, ancho: tam.x, poner: (g, col, x, y, z) => poner(cuerpo, g, col, x, y, z) });
   m.ponerAcc(e.acc);
@@ -177,7 +189,7 @@ function lcd() {
   $('stats').hidden = !s.nacida || s.muerta;
   const nombreForma = id => EVOLUCIONES.find(e => e.id === id)?.nombre;
   $('rumbo').textContent = !s.nacida || s.muerta ? '' : `Etapa: ${Juego.fase()}. ` + (s.pend ? '' : ['bebé', 'niño', 'joven'].includes(Juego.fase()) ? `Va camino a: ${nombreForma(Juego.rumbo(s))}.` : s.rango ? `Veterano ${'★'.repeat(s.rango)}` : '');
-  $('salud').textContent = s.nacida ? `Laberinto: ${s.lab ? `${maestriaDe(s.lab)}% (${s.lab.n} prácticas)` : 'sin practicar'}. Gato: ${s.gato ? Mente.maestriaGato(s.gato) + '%' : 'sin practicar'}. Piedra: ${s.ppt ? 'astucia ' + Math.round(Mente.astucia(s.ppt) * 100) + '%' : 'sin practicar'}. Modo: ${s.modo === 'sobreviviente' ? 'sobreviviente' : 'compañero eterno'}. Carácter: ${NOMBRE_PERSO[Juego.perso(s)]}. Salud: ${s.muerta ? 'fantasma' : s.enfermo ? 'enfermo' : 'bien'}.` : '';
+  $('salud').textContent = s.nacida ? `Laberinto: ${s.lab ? `${maestriaDe(s.lab)}% (${s.lab.n} prácticas)` : 'sin practicar'}. Gato: ${s.gato ? Mente.maestriaGato(s.gato) + '%' : 'sin practicar'}. Piedra: ${s.ppt ? 'astucia ' + Math.round(Mente.astucia(s.ppt) * 100) + '%' : 'sin practicar'}. Modo: ${s.modo === 'sobreviviente' ? 'sobreviviente' : 'compañero eterno'}. Carácter: ${NOMBRE_PERSO[Juego.perso(s)]}. Salud: ${s.muerta ? 'fantasma' : s.enfermo ? 'enfermo' : 'bien'}.${esVolador(s) ? ' Vuela.' : ''}` : '';
   $('familia').textContent = (s.almas?.length ? `Almas absorbidas: ${s.almas.length}. ` : '') + (s.padres ? `Generación ${s.gen}. Hijo de ${s.padres.join(' y ')}.` : '');
   $('stats').textContent = `Fuerza ${s.fuerza}  Velocidad ${s.velocidad}  Defensa ${s.defensa}  Victorias ${s.victorias}`;
   $('nombre').textContent = s.nacida ? c.nombre : 'HUEVO';
@@ -463,7 +475,7 @@ addEventListener('pagehide', Juego.guardar);
 const comidaNueva = new THREE.Group();
 { const a = poner(comidaNueva, new THREE.ConeGeometry(0.32, 0.36, 3), '#f2f2e6', 0, 0, 0); poner(a, new THREE.BoxGeometry(0.22, 0.12, 0.05), '#2e4a2a', 0, -0.1, 0.16); }
 comida.geometry = new THREE.BufferGeometry(); comida.add(comidaNueva);
-const paseo = { x: 0, meta: 0, espera: 2, giro: 0, antes: 0, z: 0 };
+const paseo = { alto: 0, x: 0, meta: 0, espera: 2, giro: 0, antes: 0, z: 0 };
 render.setAnimationLoop(ms => {
   t = ms / 1000;
   const s = Juego.s, d = accion ? t - accion.t0 : 9;
@@ -507,7 +519,11 @@ render.setAnimationLoop(ms => {
     for (const k in c.boca) c.boca[k].visible = k === boca;
     const feliz = a === 'mimo' || a === 'jugar';
     c.brazos.forEach(x => x.g.rotation.z = x.base + Math.sin(t * 2.6 + x.ph) * 0.12 + (feliz ? Math.sin(t * 12) * 0.35 : 0));
-    c.alas.forEach(x => x.g.rotation.y = x.sx * (0.5 + Math.sin(t * (feliz ? 12 : 3)) * 0.3));
+    // los voladores flotan; bajan para comer, bañarse y dormir
+    const volador = esVolador(s), aire = volador && !s.durmiendo && a !== 'comer' && a !== 'banar';
+    paseo.alto += ((aire ? 0.42 : 0) - paseo.alto) * Math.min(1, dt * 3);
+    g.position.y += paseo.alto * (1 + Math.sin(t * 3) * 0.18);
+    c.alas.forEach(x => x.g.rotation.y = x.sx * (0.5 + Math.sin(t * (aire ? 16 : feliz ? 12 : 3)) * (aire ? 0.65 : 0.3)));
     c.orejas.forEach(x => x.m.rotation.z = x.base + Math.sin(t * 3 + x.ph) * 0.06);
     c.antenas.forEach(x => x.g.rotation.z = x.base + Math.sin(t * 2.5 + x.ph) * 0.12);
     if (c.cola) c.cola.rotation.y = Math.sin(t * (feliz ? 10 : 2.2)) * 0.35;

@@ -21,7 +21,7 @@ function saludo() { if (amigo) { amigo.salta = t; const x = amigo.x ?? 0.8, z = 
 // --- Lo que le cuento al otro ---
 function contarme() {
   if (!conectados()) { enviado = ''; return; }
-  const s = Juego.s, clave = [s.id, s.semilla, s.nacida, Juego.fase(), s.forma, s.acc, s.rango, s.muerta].join();
+  const s = Juego.s, clave = [s.id, s.semilla, s.nacida, Juego.fase(), s.forma, s.acc, s.rango, s.muerta, s.brote].join();
   if (clave !== enviado) { enviado = clave; alAmigo('yo', { m: s.nacida ? JSON.parse(JSON.stringify(s)) : null }); }
   if (visita && !visita.soyVisita) { // el anfitrión mantiene al día su pueblo
     const d = JSON.stringify(datosDePaseo()); if (d !== datosEnviados) { datosEnviados = d; alAmigo('pueblo', { d: JSON.parse(d) }); }
@@ -131,8 +131,9 @@ window.cuadroAmigos = () => {
     if (!amigo.casa) { amigo.casa = modelo(0.85); escena.add(amigo.casa.grupo); }
     const g = amigo.casa.grupo, brinca = t - amigo.salta < 0.8;
     amigo.x = 0.78 + Math.sin(t * 0.6) * 0.08; amigo.z = 0;
-    g.position.set(amigo.x, (amigo.e.muerta ? 0.3 : 0) + (brinca ? Math.abs(Math.sin((t - amigo.salta) * 8)) * 0.4 : Math.abs(Math.sin(t * 2.2)) * 0.03), 0);
+    g.position.set(amigo.x, (amigo.e.muerta ? 0.3 : esVolador(amigo.e) ? 0.4 + Math.sin(t * 3) * 0.07 : 0) + (brinca ? Math.abs(Math.sin((t - amigo.salta) * 8)) * 0.4 : Math.abs(Math.sin(t * 2.2)) * 0.03), 0);
     g.rotation.y = -0.35 + Math.sin(t * 0.8) * 0.2;
+    if (esVolador(amigo.e)) amigo.casa.alas.forEach(x => x.g.rotation.y = x.sx * (0.5 + Math.sin(t * 16) * 0.65));
     c.grupo.position.x = c.grupo.position.x * 0.35 - 0.72; c.grupo.scale.multiplyScalar(Juego.s.muerta ? 1 : 0.85);
   }
   if (!visita || !P) return;
@@ -142,7 +143,8 @@ window.cuadroAmigos = () => {
     if (g.parent !== piso) { piso.add(g); amigo.x = amigo.pos.x; amigo.z = amigo.pos.z; }
     amigo.x += dx * 0.25; amigo.z += dz * 0.25;
     const brinca = t - amigo.salta < 0.8;
-    g.position.set(amigo.x, (amigo.e.muerta ? 0.3 : 0) + (brinca ? Math.abs(Math.sin((t - amigo.salta) * 8)) * 0.45 : anda ? Math.abs(Math.sin(t * 12)) * 0.16 : 0), amigo.z);
+    if (esVolador(amigo.e)) amigo.pueblo.alas.forEach(x => x.g.rotation.y = x.sx * (0.5 + Math.sin(t * 18) * 0.65));
+    g.position.set(amigo.x, (amigo.e.muerta ? 0.3 : esVolador(amigo.e) ? 0.5 : 0) + (brinca ? Math.abs(Math.sin((t - amigo.salta) * 8)) * 0.45 : anda ? Math.abs(Math.sin(t * 12)) * 0.16 : 0), amigo.z);
     g.rotation.y = amigo.pos.r;
   }
   if (t - P.salta < 0.8) P.m.grupo.position.y = Math.abs(Math.sin((t - P.salta) * 8)) * 0.45;

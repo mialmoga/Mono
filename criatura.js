@@ -299,6 +299,13 @@ const Criaturas = (() => {
     articular(inner, piezas, forma);
     for (const k in piezas.boca) piezas.boca[k].visible = k === 'smile';
     return { grupo, ...piezas, ponerAcc: id => accesorio(inner, piezas, cabeza, id), forma, semilla, tipo: tipo.nombre, tipoId: tipo.id, col, nombre: nombre[0].toUpperCase() + nombre.slice(1),
+      brotar() { // alas que salen al evolucionar
+        const piel = toon('#' + new THREE.Color(col.piel).lerp(new THREE.Color('#ffffff'), 0.35).getHexString()), f = cabeza;
+        for (const s of [-1, 1]) {
+          const g = new THREE.Group(); g.position.set(s * f.W * 1.02, f.cy + 0.18, -f.D * 0.45); inner.add(g);
+          part(g, G.cone3, piel, { p: [s * 0.3, 0.15, 0], s: [0.3, 0.65, 0.07], r: [0, 0, -s * 1.2] }); piezas.alas.push({ g, sx: s });
+        }
+      },
       etapa(fase) { piezas.nino.forEach(g => g.visible = fase !== 'bebé'); piezas.adulto.forEach(g => g.visible = !['bebé', 'niño'].includes(fase)); },
       anciano() { // cejas y bigote blancos, colores apagados
         inner.traverse(o => { const m = o.material; if (m?.isMeshToonMaterial) m.color.lerp(new THREE.Color('#b9b6c4'), 0.25); });

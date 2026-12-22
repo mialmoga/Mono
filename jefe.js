@@ -136,9 +136,9 @@
     f.cubre = vivo(f) && mando.y > 0.5 && !f.acto && f.aturdido <= 0 && f.y === 0;
     if (vivo(f) && !f.acto && f.aturdido <= 0 && !f.cubre && !f.carga) {
       f.x += mando.x * (1.8 + (f.e.velocidad || 5) * 0.03) * dt;
-      if (mando.y < -0.5 && f.y === 0) { f.vy = 5.6; ver('nota', 300, 600, 0.1); }
+      saltar(f, mando, 5.6);
     }
-    f.vy -= 15 * dt; f.y = Math.max(0, f.y + f.vy * dt); if (f.y === 0) f.vy = 0;
+    caer(f, mando, dt);
     f.x = Math.max(-1.6, Math.min(1.6, f.x));
     if (f.y < 0.25 && vivo(f) && Math.abs(f.x - B.x) < 0.85) f.x = B.x + (f.x < B.x ? -0.85 : 0.85);
     // levantar al compañero: agachado a su lado
@@ -291,6 +291,7 @@
       }
       f.m.brazos.forEach(b => b.g.rotation.z = b.base + (f.acto === 'golpe' ? b.ph * k * 2 : f.cubre || f.carga > 0 ? b.ph * 1.3 : 0));
       f.m.ojos.forEach(o => o.scale.y = !vivo(f) ? 0.1 : f.aturdido > 0 ? 0.25 : 1);
+      aletear(f);
     });
     const q = L.plan, avisando = q && q.t < 0.85;
     g.position.set(B.x, B.y, -0.25); g.rotation.set(0, Math.sin(t * 0.8) * 0.25, 0); g.scale.setScalar(B.escala);

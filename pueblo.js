@@ -372,7 +372,7 @@ function cuadroPueblo() {
   if (!menu.hidden) dx = dz = 0;
   const anda = dx || dz, g = P.m.grupo;
   if (anda) {
-    const l = Math.hypot(dx, dz), v = 3.6 * dt / l;
+    const l = Math.hypot(dx, dz), v = (esVolador(Juego.s) ? 4.6 : 3.6) * dt / l;
     const enPueblo = (x, z) => x > -14 && x < 14.2 && z > -12 && z < 11.5;
     const enZona = (x, z) => enPueblo(x, z) || abierta_zona('bosque') && (Math.abs(x + 2) < 1 && z > -13 && z <= -12 || Math.abs(x) < 14 && z <= -12.8 && z > -26.5)
       || abierta_zona('playa') && (Math.abs(z - 2) < 1 && x >= 14.2 && x < 15.2 || x >= 15.2 && x < 26.5 && Math.abs(z) < 12);
@@ -382,7 +382,9 @@ function cuadroPueblo() {
     g.rotation.y = Math.atan2(dx, dz);
   }
   const vuela = Juego.s.muerta ? 0.3 + Math.sin(t * 3) * 0.1 : 0;
-  g.position.set(P.x, vuela + (anda ? Math.abs(Math.sin(t * 12)) * 0.16 : Math.sin(t * 2.5) * 0.02), P.z);
+  const aletea = esVolador(Juego.s);
+  g.position.set(P.x, vuela + (aletea ? 0.5 + Math.sin(t * 4) * 0.08 : anda ? Math.abs(Math.sin(t * 12)) * 0.16 : Math.sin(t * 2.5) * 0.02), P.z);
+  if (aletea) P.m.alas?.forEach(x => x.g.rotation.y = x.sx * (0.5 + Math.sin(t * (anda ? 22 : 13)) * 0.65));
   P.m.patas?.forEach(f => f.o.position.y = f.y + (anda ? Math.max(0, Math.sin(t * 12 + (f.ph > 0 ? 0 : Math.PI))) * 0.13 : 0));
 
   const f = !P.visita && bolsa.favor?.f === hoy() ? bolsa.favor : null;
@@ -400,7 +402,7 @@ function cuadroPueblo() {
   pasearMonos(dt);
   if (!P.dentro && !P.visita) recoger();
   cuadroFinca(P, anda);
-  for (const w of P.salvajes) { w.m.grupo.position.y = (w.datos.muerta ? 0.35 : 0) + Math.abs(Math.sin(t * 3 + w.x)) * 0.12; w.m.grupo.rotation.y = Math.hypot(P.x - w.x, P.z - w.z) < 4 ? Math.atan2(P.x - w.x, P.z - w.z) : Math.sin(t * 0.6 + w.z); }
+  for (const w of P.salvajes) { if (esVolador(w.datos)) w.m.alas.forEach(x => x.g.rotation.y = x.sx * (0.5 + Math.sin(t * 14) * 0.65)); w.m.grupo.position.y = (w.datos.muerta ? 0.35 : esVolador(w.datos) ? 0.4 : 0) + Math.abs(Math.sin(t * 3 + w.x)) * 0.12; w.m.grupo.rotation.y = Math.hypot(P.x - w.x, P.z - w.z) < 4 ? Math.atan2(P.x - w.x, P.z - w.z) : Math.sin(t * 0.6 + w.z); }
   if (P.dentro) { camara.position.set(P.x * 0.3, 7, 8.2); camara.lookAt(P.x * 0.3, 0, 0); }
   else { camara.position.set(P.x, 5.2, P.z + 6.2); camara.lookAt(P.x, 0.5, P.z - 0.4); }
   moverChispas(dt);
