@@ -46,7 +46,9 @@
   const burbujasCasa = burbujas(casa, 9);
   let antes = 0;
   window.cuadroMarCasa = () => {
-    const s = Juego.s, aqui = !ocupado() && s.nacida && !s.muerta && esAcuatico(s), dt = Math.min(0.1, t - antes); antes = t;
+    const s = Juego.s, enCasa = !ocupado() && s.nacida && !s.muerta && esAcuatico(s), dt = Math.min(0.1, t - antes); antes = t;
+    const combate = !!(lucha?.agua || pelea?.agua), aqui = enCasa || combate; // el mismo fondo sirve de arena
+    pelea?.agua && pelea.modelos.forEach((m, i) => m.grupo.position.y += 0.2 + Math.sin(t * 2.4 + i * 2) * 0.1);
     casa.visible = aqui;
     suelo.material.color.set(aqui ? '#d9c28a' : '#aec582');
     if (!pueblo?.enMar) $('lcd').classList.toggle('bajoagua', aqui);
@@ -184,6 +186,12 @@
       o.add(new THREE.Mesh(new THREE.IcosahedronGeometry(radio, 2), new THREE.MeshBasicMaterial({ color: '#dff6ff', transparent: true, opacity: 0.28, depthWrite: false })));
       malla(o, new THREE.TorusGeometry(radio * 0.72, 0.09, 6, 20), '#d8a23a', 0, -radio * 0.68, 0).rotation.x = Math.PI / 2;
       o.position.y = alto * 0.62;
+    } else if (k === 'pecera') { // la escafandra al revés: llena de agua, para los que nadan
+      const radio = Math.max(alto * 0.44, ancho * 0.95);
+      o.add(new THREE.Mesh(new THREE.IcosahedronGeometry(radio, 2), new THREE.MeshBasicMaterial({ color: '#4fc3f7', transparent: true, opacity: 0.33, depthWrite: false })));
+      malla(o, new THREE.TorusGeometry(radio * 0.72, 0.09, 6, 20), '#c9ced9', 0, -radio * 0.68, 0).rotation.x = Math.PI / 2;
+      for (const [x, y, r] of [[-0.55, 0.45, 0.09], [-0.68, 0.18, 0.055], [0.5, 0.62, 0.065]]) malla(o, new THREE.IcosahedronGeometry(r, 1), '#ffffff', x * radio, y * radio, radio * 0.72);
+      o.position.y = alto * 0.62;
     } else {
       malla(o, new THREE.TorusGeometry(ancho * 0.45, 0.07, 6, 20), '#ff7a1f', 0, 0, ancho * 0.72).scale.y = 0.55;
       malla(o, new THREE.CylinderGeometry(0.07, 0.07, alto * 0.7, 6), '#ffd21f', ancho * 0.9, alto * 0.25, ancho * 0.3);
@@ -193,13 +201,20 @@
     g.add(o); return o;
   }
 
+  // pone, cambia o quita lo que trae en la cabeza un modelo
+  function traje(m, k) {
+    if ((m.trae || '') === k) return;
+    m.puesto?.removeFromParent(); m.puesto = ponerEquipo(m, k); m.trae = k;
+  }
+  const pecera = (m, e) => { if (esAcuatico(e)) traje(m, 'pecera'); };
+
   function entrar() {
     const P = pueblo;
     if (!P || P.enMar) return;
     P.mar ??= armarZona();
     P.enMar = true; P.dentro = false; P.g.visible = P.interior.visible = false; P.mar.g.visible = true;
     P.vuelta = [P.x, P.z]; P.x = P.visita ? 0.7 : 0; P.z = 4.6;
-    P.puesto = ponerEquipo(P.m, P.equipo);
+    traje(P.m, P.equipo || ''); // abajo se quita la pecera
     $('lcd').classList.remove('adentro'); $('lcd').classList.add('bajoagua');
     limpiarEfectos(); [700, 500, 350].forEach((f, i) => nota(f, f * 0.6, 0.12, i * 0.08, 'sine'));
   }
@@ -207,7 +222,7 @@
     const P = pueblo;
     P.enMar = false; P.mar.g.visible = false; P.g.visible = true;
     [P.x, P.z] = P.visita ? [24.3, 0.7] : P.vuelta && P.vuelta[0] > 15 ? P.vuelta : [24.3, 0];
-    P.puesto?.removeFromParent(); P.puesto = null; P.m.grupo.rotation.x = 0;
+    traje(P.m, ''); pecera(P.m, Juego.s); P.m.grupo.rotation.x = 0;
     $('lcd').classList.remove('bajoagua'); limpiarEfectos(); sonar('banar');
   }
   function bucear() {
@@ -296,5 +311,5 @@
     return [...extrasAntes(), Object.assign(document.createElement('p'), { textContent: 'Para bucear' }), rejilla];
   };
 
-  window.Mar = { bucear, entrar, salir, cerca, cuadro, equiparme, puedo, ponerEquipo, NO_SE, coleccion };
+  window.Mar = { traje, pecera, bucear, entrar, salir, cerca, cuadro, equiparme, puedo, ponerEquipo, NO_SE, coleccion };
 })();

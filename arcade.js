@@ -20,6 +20,8 @@ const ver = (n, ...a) => { FX[n](...a); lucha.ev?.push([n, ...a]); };
 function empezarLucha(mio, rival, red) {
   irA(null); cerrar(); accion = null;
   lucha = { p: [peleador(mio, 0), peleador(rival, 1)], tiros: [], red, yo: red === 'visita' ? 1 : 0, ev: red === 'host' ? [] : null, envio: 0, remoto: { x: 0, y: 0 }, queda: 60, intro: 1.4, fin: null, antes: performance.now(), piensa: 0, ia: { x: 0 }, temblor: 0 };
+  lucha.agua = lucha.p.every(f => esAcuatico(f.e)); // los dos nadan: se pelea en el fondo del mar
+  if (!lucha.agua) lucha.p.forEach(f => Mar.pecera(f.m, f.e));
   document.body.classList.add('peleando'); $('vidas').hidden = false; $('mando').hidden = false; $('btns').style.visibility = 'hidden'; $('salida').hidden = false;
   [...$('vidas').children].forEach((b, i) => { b.firstChild.textContent = lucha.p[i].m.nombre; b.lastChild.style.setProperty('--v', '100%'); });
   SONIDOS.entrada();
@@ -67,12 +69,14 @@ function proyectil(i, color, x, y, vx, vy, base) {
 // Los voladores tienen un segundo salto en el aire y, con la palanca arriba, planean
 function saltar(f, mando, fuerza) {
   const arriba = mando.y < -0.5, nuevo = arriba && !f.arriba;
+  if (lucha.agua) fuerza *= 0.75; // bajo el agua se flota
   if (arriba && f.y === 0) { f.vy = fuerza; f.doble = false; ver('nota', 300, 600, 0.1); }
   else if (nuevo && f.volador && !f.doble) { f.vy = fuerza * 0.9; f.doble = true; ver('nota', 500, 900, 0.1); ver('explotar', f.x, f.y + 0.3, 0.3, ['#ffffff'], 6, 1.2); }
 }
 function caer(f, mando, dt) {
   f.arriba = mando.y < -0.5;
-  f.vy -= 15 * dt; if (f.volador && f.arriba && f.vy < -1.3) f.vy = -1.3;
+  f.vy -= (lucha.agua ? 7 : 15) * dt; if (f.volador && f.arriba && f.vy < -1.3) f.vy = -1.3;
+  if (lucha.agua && f.vy < -2) f.vy = -2;
   f.y = Math.max(0, f.y + f.vy * dt); if (f.y === 0) f.vy = 0;
 }
 
@@ -81,7 +85,7 @@ function paso(i, mando, dt) {
   f.libre -= dt; f.aturdido -= dt;
   f.cubre = mando.y > 0.5 && !f.acto && f.aturdido <= 0 && f.y === 0;
   if (!f.acto && f.aturdido <= 0 && !f.cubre) {
-    f.x += mando.x * (1.7 + (f.e.velocidad || 5) * 0.03) * dt;
+    f.x += mando.x * (1.7 + (f.e.velocidad || 5) * 0.03) * (lucha.agua ? 1.35 : 1) * dt;
     saltar(f, mando, 5.2);
   }
   caer(f, mando, dt);
@@ -145,6 +149,7 @@ function pintarPeleador(f, i) {
 }
 
 function aletear(f) {
+  if (lucha.agua && f.vida > 0) f.m.grupo.position.y += 0.08 + Math.sin(t * 3 + f.x * 2) * 0.05;
   if (f.volador && f.vida > 0) { if (!f.acto && !f.cubre) f.m.grupo.position.y += 0.1 + Math.sin(t * 5 + f.x) * 0.05; f.m.alas.forEach(x => x.g.rotation.y = x.sx * (0.5 + Math.sin(t * (f.y ? 28 : 14)) * 0.65)); }
 }
 function cuadroLucha() {

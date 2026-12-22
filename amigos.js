@@ -135,6 +135,8 @@ window.cuadroAmigos = () => {
   if (enCasa) {
     if (!amigo.casa) { amigo.casa = modelo(0.85); escena.add(amigo.casa.grupo); }
     const g = amigo.casa.grupo, brinca = t - amigo.salta < 0.8;
+    const enAgua = esAcuatico(Juego.s); // mi casa es el mar: el que no nada trae escafandra, y al revés
+    Mar.traje(amigo.casa, esAcuatico(amigo.e) ? enAgua ? '' : 'pecera' : enAgua && !amigo.e.muerta ? 'escafandra' : '');
     amigo.x = 0.78 + Math.sin(t * 0.6) * 0.08; amigo.z = 0;
     g.position.set(amigo.x, (amigo.e.muerta ? 0.3 : esVolador(amigo.e) ? 0.4 + Math.sin(t * 3) * 0.07 : 0) + (brinca ? Math.abs(Math.sin((t - amigo.salta) * 8)) * 0.4 : Math.abs(Math.sin(t * 2.2)) * 0.03), 0);
     g.rotation.y = -0.35 + Math.sin(t * 0.8) * 0.2;
@@ -153,8 +155,7 @@ window.cuadroAmigos = () => {
     g.position.set(amigo.x, (amigo.e.muerta ? 0.3 : esVolador(amigo.e) ? 0.5 : 0) + (brinca ? Math.abs(Math.sin((t - amigo.salta) * 8)) * 0.45 : anda ? Math.abs(Math.sin(t * 12)) * 0.16 : 0), amigo.z);
     g.rotation.y = amigo.pos.r;
     if (amigo.pos.mar) g.position.y = 0.45 + Math.sin(t * 2.2 + 2) * 0.1;
-    const trae = amigo.pos.mar ? amigo.pos.equipo : '';
-    if (amigo.pueblo.trae !== trae) { amigo.pueblo.puesto?.removeFromParent(); amigo.pueblo.puesto = Mar.ponerEquipo(amigo.pueblo, trae); amigo.pueblo.trae = trae; }
+    Mar.traje(amigo.pueblo, amigo.pos.mar ? amigo.pos.equipo : esAcuatico(amigo.e) ? 'pecera' : '');
   }
   if (t - P.salta < 0.8) P.m.grupo.position.y = Math.abs(Math.sin((t - P.salta) * 8)) * 0.45;
   if (t - ultimaPos > 0.1) {

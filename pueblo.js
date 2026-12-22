@@ -117,10 +117,11 @@ $('lcd').append(menu);
 function andante() {
   const s = Juego.s, m = Criaturas.crear(s.semilla, s.tipo, s.genes); vestir(m, s); m.grupo.scale.multiplyScalar(0.72);
   if (s.muerta) m.fantasma();
+  Mar.pecera(m, s); // en tierra, con su pecera
   escena.add(m.grupo); return m;
 }
 function habitante(e) {
-  const m = Criaturas.crear(e.semilla, e.tipo, e.genes); vestir(m, e); m.grupo.scale.multiplyScalar(0.64); return m;
+  const m = Criaturas.crear(e.semilla, e.tipo, e.genes); vestir(m, e); m.grupo.scale.multiplyScalar(0.64); Mar.pecera(m, e); return m;
 }
 function empezarPueblo() {
   Juego.avanzar(); const s = Juego.s;
@@ -173,7 +174,7 @@ function poblar(P, zona) {
   for (let i = 0; i < 3; i++) {
     let datos, m;
     for (let k = 0; k < 25; k++) { datos = salvaje(); m = Criaturas.crear(datos.semilla, null); if (AFINES[zona].includes(m.forma)) break; }
-    vestir(m, datos); m.grupo.scale.multiplyScalar(0.6);
+    vestir(m, datos); m.grupo.scale.multiplyScalar(0.6); Mar.pecera(m, datos);
     if (i === 0 && zona === 'bosque' && esNoche()) { datos.muerta = true; m.fantasma(); } // de noche ronda un fantasma
     const [x, z] = puntoEn(zona); m.grupo.position.set(x, 0, z); P.g.add(m.grupo);
     P.salvajes.push({ datos, m, x, z });

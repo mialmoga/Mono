@@ -379,7 +379,8 @@ function arrancar(datos, quienes, estrategias, semilla) {
     marcarPoder(m.grupo, datos[i].poder);
     return m;
   });
-  pelea = { quienes, res, modelos, t0: t, visto: -1, fin: false };
+  pelea = { quienes, res, modelos, t0: t, visto: -1, fin: false, agua: quienes.every(esAcuatico) };
+  if (!pelea.agua) modelos.forEach((m, i) => Mar.pecera(m, quienes[i]));
   accion = null; jugando = null; $('retar').hidden = true; $('vidas').hidden = false;
   document.body.classList.add('peleando');
   [...$('vidas').children].forEach((b, i) => { b.firstChild.textContent = modelos[i].nombre; b.lastChild.style.setProperty('--v', '100%'); });

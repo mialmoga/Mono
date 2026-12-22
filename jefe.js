@@ -63,6 +63,8 @@
     const L = lucha;
     L.p = [peleador(a, 0), peleador(b, 1)];
     L.p.forEach((f, i) => Object.assign(f, { x: i ? 1.4 : -1.4, carga: 0, rev: 0, inmune: 0 }));
+    L.agua = L.p.every(f => esAcuatico(f.e));
+    if (!L.agua) L.p.forEach(f => Mar.pecera(f.m, f.e));
     const m = Criaturas.crear(semilla, null); m.grupo.scale.multiplyScalar(1.6); escena.add(m.grupo);
     m.ojos.forEach(o => { // cejas de pocos amigos
       const ceja = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 0.06), new THREE.MeshBasicMaterial({ color: '#2a1420' }));
@@ -135,7 +137,7 @@
     f.libre -= dt; f.aturdido -= dt; f.inmune -= dt;
     f.cubre = vivo(f) && mando.y > 0.5 && !f.acto && f.aturdido <= 0 && f.y === 0;
     if (vivo(f) && !f.acto && f.aturdido <= 0 && !f.cubre && !f.carga) {
-      f.x += mando.x * (1.8 + (f.e.velocidad || 5) * 0.03) * dt;
+      f.x += mando.x * (1.8 + (f.e.velocidad || 5) * 0.03) * (L.agua ? 1.35 : 1) * dt;
       saltar(f, mando, 5.6);
     }
     caer(f, mando, dt);
