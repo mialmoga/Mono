@@ -38,7 +38,9 @@
   
   
   <div id="duelo" hidden><div class="fila"><select id="mia" aria-label="Tu criatura"></select><select id="miest" aria-label="Tu estrategia"></select></div>
-    <div class="fila"><button id="listo">¡Listo para pelear!</button></div>
+    <div class="fila"><button id="listo" hidden>¡Listo para pelear!</button></div>
+    <div class="fila"><select id="forma" aria-label="Tipo de pelea"><option value="arcade">Arcade en vivo</option><option value="auto">Automática</option></select><select id="riesgo" aria-label="Qué se juega"><option value="nada">Amistoso</option><option value="apuesta">Apuesta</option><option value="muerte">A muerte</option></select></div>
+    <div class="fila"><select id="puesta" aria-label="Tu apuesta" hidden></select><button id="retarred">Retar</button><button id="aceptarreto" hidden>Aceptar reto</button><button id="norreto" hidden>No</button></div>
     <div class="fila"><select id="juegored" aria-label="Juego"></select><button id="invitar">Invitar a jugar</button><button id="aceptar" hidden>Aceptar</button></div>
     <div class="fila"><button id="criarred">Criar juntos</button><button id="criarok" hidden>Aceptar cría</button></div></div>
   <details id="texto"><summary>Sin cámara: usar texto</summary>
@@ -169,7 +171,7 @@ function lcd() {
   const nombreForma = id => EVOLUCIONES.find(e => e.id === id)?.nombre;
   $('rumbo').textContent = !s.nacida || s.muerta ? '' : `Etapa: ${Juego.fase()}. ` + (['bebé', 'niño', 'joven'].includes(Juego.fase()) ? `Va camino a: ${nombreForma(Juego.rumbo(s))}.` : s.rango ? `Veterano ${'★'.repeat(s.rango)}` : '');
   $('salud').textContent = s.nacida ? `Carácter: ${NOMBRE_PERSO[Juego.perso(s)]}. Salud: ${s.enfermo ? 'enfermo' : 'bien'}.` : '';
-  $('familia').textContent = s.padres ? `Generación ${s.gen}. Hijo de ${s.padres.join(' y ')}.` : '';
+  $('familia').textContent = (s.almas?.length ? `Almas absorbidas: ${s.almas.length}. ` : '') + (s.padres ? `Generación ${s.gen}. Hijo de ${s.padres.join(' y ')}.` : '');
   $('stats').textContent = `Fuerza ${s.fuerza}  Velocidad ${s.velocidad}  Defensa ${s.defensa}  Victorias ${s.victorias}`;
   $('nombre').textContent = s.nacida ? c.nombre : 'HUEVO';
   const tono = s.semilla % 360, raiz = document.documentElement.style;
@@ -392,18 +394,20 @@ Object.assign(Red.en, {
   abierto() {
     host = Red.rol === 'crear';
     $('sala').hidden = $('texto').hidden = $('qr').hidden = $('leer').hidden = true;
-    $('duelo').hidden = false; llenar(); redDice('Conectados. Elige criatura y estrategia.');
+    $('duelo').hidden = false; llenar(); redDice('Conectados. Elige tu Mono y reta.'); miReto = suReto = null; pintarReto();
   },
   mensaje(m) {
     if (['invita', 'acepta', 'jugada', 'salgo'].includes(m.t)) return mensajeJuego(m);
     if (m.t === 'cria' || m.t === 'criaok') return mensajeCria(m);
+    if (['reto', 'acepto', 'va', 'noreto'].includes(m.t)) return mensajeReto(m);
+    if (['in', 'atq', 'st', 'fin', 'rindo'].includes(m.t)) return mensajeLucha(m);
     if (m.t !== 'listo' || !Peleas.ESTRATEGIAS[m.estrategia] || !Number.isInteger(m.aporte)) return;
     const [criatura] = Juego.leer(JSON.stringify({ app: 'tamagotchi', v: 1, criaturas: [m.criatura] }));
     suListo = { criatura, estrategia: m.estrategia, aporte: m.aporte };
     if (!miListo) redDice('Tu rival ya está listo.');
     intentar();
   },
-  cerrado() { if (partida?.yo != null) terminar(); $('aceptar').hidden = true; redInicio('Se cerró la conexión.'); }
+  cerrado() { miReto = suReto = null; pintarReto(); cortarLucha(); if (partida?.yo != null) terminar(); $('aceptar').hidden = true; redInicio('Se cerró la conexión.'); }
 });
 function intentar() {
   if (!miListo || !suListo || pelea || partida) return;
@@ -518,6 +522,6 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 <script src="vida.js"></script>
 <script src="anima.js"></script>
 <script src="caja.js"></script>
-<script src="arcade.js"></script>
+<script src="arcade.js"></script><script src="duelo.js"></script>
 <script src="mapa.js"></script>
 <script src="carcasa.js"></script></body></html>

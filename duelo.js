@@ -1,0 +1,133 @@
+// Retos entre dos teléfonos: arcade en vivo o automática, por nada, por apuesta o a muerte.
+let miReto = null, suReto = null, seguro = '';
+
+const nombrePuesta = p => !p ? '' : p[0] === 'm' ? `$${p.slice(1)}` : ARTICULOS.find(a => a[0] === p.slice(2))[1];
+const puestaValida = p => ['m10', 'm25', 'm50'].includes(p) || ARTICULOS.some(a => 'a:' + a[0] === p);
+const puedoPoner = p => p[0] === 'm' ? bolsa.monedas >= +p.slice(1) : bolsa.comprados.includes(p.slice(2));
+
+function llenarPuestas() {
+  const antes = $('puesta').value;
+  $('puesta').replaceChildren(...['m10', 'm25', 'm50', ...bolsa.comprados.map(id => 'a:' + id)].filter(puedoPoner).map(p => new Option(nombrePuesta(p), p)));
+  if ([...$('puesta').options].some(o => o.value === antes)) $('puesta').value = antes;
+}
+function pintarReto() {
+  const riesgo = suReto ? suReto.riesgo : $('riesgo').value;
+  $('puesta').hidden = riesgo !== 'apuesta';
+  if (riesgo === 'apuesta') llenarPuestas();
+  $('retarred').hidden = !!suReto; $('forma').hidden = $('riesgo').hidden = !!suReto;
+  $('aceptarreto').hidden = $('norreto').hidden = !suReto;
+  $('retarred').textContent = 'Retar'; $('aceptarreto').textContent = 'Aceptar reto'; seguro = '';
+}
+$('riesgo').onchange = pintarReto;
+$('otrotel').addEventListener('click', pintarReto);
+
+// Lo que yo pongo: criatura y apuesta. null si no se puede
+function misDatos(riesgo) {
+  Juego.avanzar();
+  const e = Juego.todas.find(x => String(x.id) === $('mia').value);
+  if (!e || !Juego.puedePelear(e)) return void redDice('Necesitas una criatura despierta y con energía.');
+  if (riesgo === 'muerte' && e.muerta) return void redDice('Un fantasma no puede pelear a muerte.');
+  let puesta = null;
+  if (riesgo === 'apuesta') {
+    puesta = $('puesta').value;
+    if (!puesta || !puedoPoner(puesta)) return void redDice('No tienes qué apostar. Junta monedas en la lluvia.');
+  }
+  return { criatura: JSON.parse(JSON.stringify(e)), puesta, estrategia: $('miest').value };
+}
+// Si hay algo que perder, se pide tocar dos veces
+function confirmado(boton, riesgo) {
+  if (riesgo === 'nada' || seguro === boton.id) { seguro = ''; return true; }
+  seguro = boton.id; boton.textContent = '¿Seguro?'; sonar('no');
+  redDice(riesgo === 'muerte' ? 'A muerte: si pierdes, tu Mono queda como fantasma para siempre. Toca otra vez.' : `Si pierdes, se va tu ${nombrePuesta($('puesta').value)}. Toca otra vez.`);
+  return false;
+}
+
+$('retarred').onclick = () => {
+  const riesgo = $('riesgo').value, mio = misDatos(riesgo);
+  if (!mio || !confirmado($('retarred'), riesgo)) return;
+  miReto = { ...mio, forma: $('forma').value, riesgo };
+  Red.enviar({ t: 'reto', ...miReto }); $('retarred').textContent = 'Retar'; redDice('Reto enviado. Espera a tu rival…');
+};
+$('aceptarreto').onclick = () => {
+  if (!suReto || ocupado()) return;
+  const mio = misDatos(suReto.riesgo);
+  if (!mio || !confirmado($('aceptarreto'), suReto.riesgo)) return;
+  miReto = { ...mio, forma: suReto.forma, riesgo: suReto.riesgo, semilla: crypto.getRandomValues(new Uint32Array(1))[0] };
+  Red.enviar({ t: 'acepto', ...miReto }); $('aceptarreto').textContent = 'Aceptar reto'; redDice('Aceptado. Empezando…');
+};
+$('norreto').onclick = () => { suReto = null; Red.enviar({ t: 'noreto' }); pintarReto(); redDice('Reto rechazado.'); };
+
+function leerRival(m) {
+  const [criatura] = Juego.leer(JSON.stringify({ app: 'tamagotchi', v: 1, criaturas: [m.criatura] }));
+  if (!['arcade', 'auto'].includes(m.forma) || !['nada', 'apuesta', 'muerte'].includes(m.riesgo) || !Peleas.ESTRATEGIAS[m.estrategia]) return;
+  if (m.riesgo === 'apuesta' && !puestaValida(m.puesta) || m.riesgo === 'muerte' && criatura.muerta) return;
+  return { criatura, puesta: m.riesgo === 'apuesta' ? m.puesta : null, estrategia: m.estrategia, forma: m.forma, riesgo: m.riesgo, semilla: m.semilla >>> 0 };
+}
+
+function mensajeReto(m) {
+  if (m.t === 'noreto') { miReto = null; suReto = null; pintarReto(); return redDice('No se hizo el reto.'); }
+  if (m.t === 'va') { const el = suReto, yo = miReto; suReto = miReto = null; if (el && yo) pelearReto(yo, el, yo.semilla); return; }
+  const el = leerRival(m);
+  if (!el) return;
+  if (m.t === 'reto') {
+    if (ocupado()) return Red.enviar({ t: 'noreto' });
+    suReto = el; miReto = null; irA('pelear'); $('red').hidden = false; llenar(); pintarReto();
+    const que = el.riesgo === 'muerte' ? 'A MUERTE' : el.riesgo === 'apuesta' ? `por ${nombrePuesta(el.puesta)}` : 'amistoso';
+    redDice(`${nombreDe(el.criatura)} te reta (${el.forma === 'arcade' ? 'arcade' : 'automática'}, ${que}). Elige tu Mono.`);
+    sonar('nace');
+  } else if (miReto && el.riesgo === miReto.riesgo && el.forma === miReto.forma) { // 'acepto'
+    const yo = miReto; miReto = null;
+    const real = Juego.todas.find(e => e.id === yo.criatura.id);
+    if (ocupado() || !real || !Juego.puedePelear(real) || yo.puesta && !puedoPoner(yo.puesta)) return Red.enviar({ t: 'noreto' });
+    Red.enviar({ t: 'va' }); pelearReto(yo, el, el.semilla);
+  }
+}
+
+// Cobra o entrega lo apostado y devuelve el texto de lo que pasó
+function saldar(gane, yo, el) {
+  const real = Juego.todas.find(e => e.id === yo.criatura.id);
+  let texto = '';
+  if (yo.riesgo === 'apuesta') {
+    const p = gane ? el.puesta : yo.puesta;
+    if (p[0] === 'm') bolsa.monedas = Math.max(0, bolsa.monedas + (gane ? 1 : -1) * +p.slice(1));
+    else {
+      const id = p.slice(2);
+      if (!gane) {
+        bolsa.comprados = bolsa.comprados.filter(x => x !== id);
+        for (const e of [...Juego.todas, ...Juego.caja]) if (e.acc === id) e.acc = null;
+      } else if (bolsa.comprados.includes(id)) bolsa.monedas += Math.ceil(ARTICULOS.find(a => a[0] === id)[2] / 2); // repetido: en monedas
+      else bolsa.comprados.push(id);
+    }
+    guardarBolsa(); texto = gane ? `Te llevas ${nombrePuesta(p)}.` : `Perdiste ${nombrePuesta(p)}.`;
+  }
+  if (yo.riesgo === 'muerte' && real) {
+    if (gane) {
+      for (const k of Juego.STATS) real[k] = Math.min(99, real[k] + Math.ceil(el.criatura[k] / 4));
+      const color = Criaturas.genesDe(el.criatura.semilla, el.criatura.tipo, el.criatura.genes).c1;
+      real.almas = [...(real.almas || []), color].slice(-5);
+      texto = `Absorbe el alma de ${nombreDe(el.criatura)}.`;
+    } else {
+      Object.assign(real, { muerta: true, durmiendo: false, enfermo: false, popos: 0 });
+      texto = 'Tu Mono ahora es un fantasma.';
+    }
+  }
+  Juego.guardar();
+  return texto;
+}
+
+function pelearReto(yo, el, semilla) {
+  irA(null); pintarReto();
+  redDice('Conectados. Pueden retarse otra vez.');
+  const lugar = host ? 0 : 1, par = host ? [yo, el] : [el, yo];
+  const real = Juego.todas.find(e => e.id === yo.criatura.id);
+  if (!real) return;
+  if (yo.forma === 'arcade') {
+    empezarLucha(par[0].criatura, par[1].criatura, host ? 'host' : 'visita');
+    lucha.alTerminar = gane => saldar(gane, yo, el);
+    return;
+  }
+  const quienes = host ? [real, el.criatura] : [el.criatura, real];
+  const datos = JSON.parse(JSON.stringify(par.map(x => x.criatura)));
+  arrancar(datos, quienes, par.map(x => x.estrategia), semilla);
+  pelea.nota = saldar(pelea.res.ganador === lugar, yo, el);
+}
