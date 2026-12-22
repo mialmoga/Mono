@@ -1,0 +1,462 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Etapa 8: peleas animadas</title>
+<style>
+:root{--lcd:#b9c9a4;--tinta:#1f2b1d;--carcasa:#ff8fab}
+*{box-sizing:border-box}
+body{margin:0;background:var(--carcasa);color:var(--tinta);font:14px/1.35 ui-monospace,monospace;padding:10px}
+main{max-width:400px;margin:auto;background:var(--lcd);border:4px solid var(--tinta);border-radius:30px 30px 60px 60px;padding:12px 14px 22px;text-align:center}
+#pantalla{position:relative;aspect-ratio:1;border:5px solid var(--tinta);border-radius:12px;overflow:hidden}
+canvas{display:block}
+h1{font-size:18px;margin:6px 0 0}
+p{margin:2px 0 8px;min-height:2.7em}
+button{font:inherit;font-weight:700;padding:8px 10px;background:var(--tinta);color:var(--lcd);border:2px solid var(--tinta);border-radius:12px}
+button[aria-pressed=false]{background:none;color:var(--tinta)}
+.fila{display:flex;gap:6px;justify-content:center;margin:6px 0;flex-wrap:wrap}
+#acciones button{flex:1;padding:6px 0;font-size:11px}
+svg{display:block;margin:auto;width:24px;height:24px;fill:currentColor;shape-rendering:crispEdges}
+.barra{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:6px;text-align:left}
+.barra i{height:10px;background:linear-gradient(90deg,var(--tinta) var(--v),#1f2b1d22 var(--v));-webkit-mask:repeating-linear-gradient(90deg,#000 0 8%,#0000 8% 10%);mask:repeating-linear-gradient(90deg,#000 0 8%,#0000 8% 10%)}
+#guarderia button{padding:3px 8px;font-size:12px}
+#pista{position:relative;height:18px;border:3px solid var(--tinta);background:linear-gradient(90deg,#0000 35%,#1f2b1d44 35% 45%,#1f2b1d99 45% 55%,#1f2b1d44 55% 65%,#0000 65%)}
+#pista b{position:absolute;top:0;bottom:0;width:6px;margin-left:-3px;background:var(--tinta)}
+select{font:inherit;padding:6px;border:2px solid var(--tinta);border-radius:8px;background:var(--lcd);color:var(--tinta);max-width:48%}
+.peleando .fila:not(#salida),.peleando #barras,.peleando #stats,.peleando #entreno,.peleando #retar,.peleando #red{display:none!important}
+#qr,#video{width:100%;border-radius:8px;image-rendering:pixelated}
+textarea{width:100%;height:50px;font-size:11px}
+#jugadas button{margin:3px}
+#jugadas button:disabled{opacity:.7}
+#jugadas.rejilla{display:grid;grid-template-columns:repeat(3,56px);justify-content:center}
+#jugadas.rejilla button{height:56px;margin:2px;font-size:24px}
+.peleando #jugar{display:none!important}
+.dano{position:absolute;top:35%;transform:translateX(-50%);font-size:28px;font-weight:700;color:#fff;text-shadow:2px 2px 0 #2a1b2e,-2px -2px 0 #2a1b2e;animation:sube .9s ease-out forwards;pointer-events:none}
+.dano.grande{font-size:46px;color:#ffe03d}
+@keyframes sube{to{top:8%;opacity:0}}
+.destello{position:absolute;inset:0;background:#fff;opacity:.7;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.destello{display:none}}
+[hidden]{display:none!important}
+</style></head><body><main>
+<div class="fila" id="guarderia"></div>
+<div id="vidas" hidden><div class="barra"><span></span><i></i></div><div class="barra"><span></span><i></i></div></div>
+<div id="pantalla"></div>
+<h1 id="nombre"></h1><p id="info" aria-live="polite"></p>
+<div class="fila" id="modos">
+  <button data-modo="eterno">Compañero eterno</button><button data-modo="sobreviviente">Sobreviviente</button>
+</div>
+<div id="barras"></div>
+<div id="stats"></div>
+<div id="entreno" hidden>
+  <div class="fila" id="cual"></div>
+  <div id="juego" hidden><div id="pista"><b></b></div><div class="fila"><button id="ya">¡Ya!</button></div></div>
+</div>
+<div class="fila" id="acciones"></div>
+<div class="fila">
+  <button id="prueba" aria-pressed="false">Modo prueba</button>
+  <button id="otro" aria-pressed="false">Nuevo huevo</button>
+  <button id="liberar" aria-pressed="false">Liberar</button>
+</div>
+<div class="fila">
+  <button id="exportar">Exportar</button>
+  <button id="importar">Importar</button>
+  <input id="archivo" type="file" accept=".json,application/json" hidden>
+</div>
+<div class="fila"><button id="pelear">Pelear</button><button id="abrirjuegos">Juegos</button><button id="otrotel">Otro teléfono</button></div>
+<div id="jugar" hidden>
+  <div class="fila"><select id="cualjuego" aria-label="Juego"></select></div>
+  <div class="fila"><select id="p0" aria-label="Primera criatura"></select><select id="p1" aria-label="Segunda criatura"></select></div>
+  <div class="fila"><button id="empezar">Jugar</button></div>
+</div>
+<div id="partida" hidden><div id="jugadas"></div><p><button id="fin">Salir del juego</button></p></div>
+<div id="red" hidden>
+  <p id="redestado" aria-live="polite"></p>
+  <div class="fila" id="sala"><button id="crear">Crear sala</button><button id="unir">Unirme</button></div>
+  <canvas id="qr" hidden></canvas><video id="video" playsinline muted hidden></video>
+  <div class="fila"><button id="leer" hidden>Escanear respuesta</button></div>
+  <div id="duelo" hidden><div class="fila"><select id="mia" aria-label="Tu criatura"></select><select id="miest" aria-label="Tu estrategia"></select></div>
+    <div class="fila"><button id="listo">¡Listo para pelear!</button></div>
+    <div class="fila"><select id="juegored" aria-label="Juego"></select><button id="invitar">Invitar a jugar</button><button id="aceptar" hidden>Aceptar</button></div></div>
+  <details id="texto"><summary>Sin cámara: usar texto</summary>
+    <textarea id="mio" readonly placeholder="Tu código"></textarea><textarea id="suyo" placeholder="Código del otro"></textarea>
+    <button id="usar">Usar código pegado</button></details>
+  <div class="fila"><button id="cortar">Cerrar conexión</button></div>
+</div>
+<div id="retar" hidden>
+  <div class="fila"><select id="l0" aria-label="Primera criatura"></select><select id="e0" aria-label="Estrategia de la primera"></select></div>
+  <div class="fila"><select id="l1" aria-label="Segunda criatura"></select><select id="e1" aria-label="Estrategia de la segunda"></select></div>
+  <div class="fila"><button id="iniciar">¡A pelear!</button></div>
+</div>
+<div><button id="sonido"></button></div>
+<div class="fila" id="salida" hidden><button id="salir">Salir de la arena</button></div>
+<div class="fila" id="cuales" hidden>
+  <button id="una">Solo esta</button><button id="todas">Toda la guardería</button>
+</div>
+<div class="fila" id="confirma" hidden>
+  <button id="si">Sí, cargar</button><button id="no" aria-pressed="false">Cancelar</button>
+</div>
+</main>
+<script src="three.min.js"></script>
+<script src="criatura.js"></script>
+<script src="tipos.js"></script>
+<script src="evoluciones.js"></script>
+<script src="juego.js"></script>
+<script src="peleas.js"></script>
+<script src="qrcode.js"></script>
+<script src="jsQR.js"></script>
+<script src="red.js"></script>
+<script src="juegos.js"></script>
+<script>
+const $ = id => document.getElementById(id), caja = $('pantalla');
+const escena = new THREE.Scene(); escena.background = new THREE.Color();
+const camara = new THREE.PerspectiveCamera(35, 1, 0.1, 50);
+camara.position.set(0, 2.1, 6.4); camara.lookAt(0, 1, 0);
+const render = new THREE.WebGLRenderer({ antialias: true });
+render.setPixelRatio(Math.min(devicePixelRatio, 2)); caja.append(render.domElement);
+new ResizeObserver(() => render.setSize(caja.clientWidth, caja.clientWidth)).observe(caja);
+const luz = new THREE.HemisphereLight('#fff', '#8a6fa8', 0.55), sol = new THREE.DirectionalLight('#fff4d6', 0.6);
+sol.position.set(2, 4, 3); escena.add(luz, sol);
+
+function poner(padre, geo, color, x, y, z) {
+  const m = new THREE.Mesh(geo, Criaturas.toon(color)); m.position.set(x, y, z); padre.add(m); return m;
+}
+const bola = (p, r, color, x, y, z) => poner(p, new THREE.SphereGeometry(r, 16, 12), color, x, y, z);
+bola(escena, 1, '#7ed66b', 0, -1.5, -0.5).scale.set(4.5, 1.5, 3);
+bola(escena, 1, '#5fbf72', -3, -0.6, -4).scale.set(3, 2, 1);
+bola(escena, 1, '#69c97a', 3, -0.9, -4).scale.set(3, 2, 1);
+
+// Utilería de las reacciones
+const comida = bola(escena, 0.25, '#ff5d5d', 0, 0, 0), pelota = bola(escena, 0.28, '#ffcc33', 0, 0, 0);
+const burbujas = new THREE.Group(), moscas = new THREE.Group(), piedra = new THREE.Group();
+for (let i = 0; i < 12; i++) bola(burbujas, 0.07 + (i % 3) * 0.04, '#dff6ff', Math.sin(i * 2.4), i * 0.17, 0.7);
+for (let i = 0; i < 3; i++) bola(moscas, 0.05, '#33261f', 0, 0, 0);
+poner(piedra, new THREE.CylinderGeometry(0.45, 0.55, 1.1, 20), '#b8b6c8', 0, 0.55, 0);
+bola(piedra, 0.45, '#b8b6c8', 0, 1.1, 0); bola(piedra, 0.13, '#ff7aa2', 0.65, 0.15, 0.4);
+escena.add(burbujas, moscas, piedra);
+
+let c, huevo, clave = '', alto = 1, toques = 0, accion = null, aviso = '', avisoHasta = 0, t = 0;
+
+function soltar(o) { if (o) { escena.remove(o); o.traverse(m => m.geometry?.dispose()); } }
+
+// Reconstruye el modelo solo cuando cambia algo visible
+function armar() {
+  const s = Juego.s, nueva = [s.id, s.semilla, s.nacida, Juego.fase(), s.forma].join();
+  if (nueva === clave) return;
+  clave = nueva; soltar(c?.grupo); soltar(huevo); huevo = null;
+  c = Criaturas.crear(s.semilla, s.tipo); s.tipo = c.tipoId;
+  if (!s.nacida) { huevo = Criaturas.huevo(c.col); escena.add(huevo); return; }
+  alto = vestir(c, s); escena.add(c.grupo);
+}
+
+// Aplica evolución y tamaño según la fase; devuelve la altura original
+function vestir(m, e) {
+  const tam = new THREE.Box3().setFromObject(m.grupo).getSize(new THREE.Vector3());
+  const cuerpo = new THREE.Group(); cuerpo.add(...m.grupo.children);
+  EVOLUCIONES.find(x => x.id === e.forma)?.vestir(cuerpo, { alto: tam.y, ancho: tam.x, poner: (g, col, x, y, z) => poner(cuerpo, g, col, x, y, z) });
+  cuerpo.scale.multiplyScalar({ bebé: 0.65, joven: 0.85, adulto: 1 }[Juego.fase(e)]);
+  m.grupo.add(cuerpo);
+  return tam.y;
+}
+
+function decir(txt) { aviso = txt; avisoHasta = Date.now() + 2500; }
+
+const nombres = new Map();
+function nombreDe(e) {
+  const k = e.semilla + ':' + e.tipo;
+  if (!nombres.has(k)) nombres.set(k, Criaturas.crear(e.semilla, e.tipo).nombre);
+  return nombres.get(k);
+}
+let lista = '';
+function lcd() {
+  const s = Juego.s;
+  const items = Juego.todas.map(e => !e.nacida ? 'huevo' : nombreDe(e) + (e.muerta ? ' †' : Math.min(...Object.values(e.n)) < 25 ? ' !' : ''));
+  if (lista !== items + '|' + Juego.activa) {
+    lista = items + '|' + Juego.activa;
+    $('guarderia').replaceChildren(...items.map((txt, i) => {
+      const b = document.createElement('button');
+      b.textContent = txt; b.setAttribute('aria-pressed', i === Juego.activa);
+      b.onclick = () => { Juego.elegir(i); cambiar(); };
+      return b;
+    }));
+  }
+  $('stats').hidden = !s.nacida || s.muerta;
+  $('stats').textContent = `Fuerza ${s.fuerza}  Velocidad ${s.velocidad}  Defensa ${s.defensa}  Victorias ${s.victorias}`;
+  $('nombre').textContent = s.nacida ? c.nombre : 'huevo';
+  const forma = EVOLUCIONES.find(e => e.id === s.forma)?.nombre;
+  const peor = Math.min(...Object.values(s.n));
+  $('info').textContent = !s.nacida ? 'Elige su modo y toca el huevo 3 veces.'
+    : s.muerta ? `${c.nombre} vivió ${(s.edad / 24).toFixed(1)} días y entrenó ${s.entrenos} veces. Gracias por cuidarle.`
+    : Date.now() < avisoHasta ? aviso
+    : s.modo === 'sobreviviente' && s.criticoT > 0 ? `¡Peligro! Le quedan ${Math.ceil(48 - s.criticoT)} horas. Cuídale ya.`
+    : `${c.tipo} ${Juego.fase()}${forma ? ' ' + forma.toLowerCase() : ''}, ${(s.edad / 24).toFixed(1)} días. ${s.durmiendo ? 'Zzz…' : peor < 25 ? 'Te necesita.' : ''}`;
+  $('modos').hidden = s.nacida;
+  document.querySelectorAll('[data-modo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === s.modo));
+  $('barras').hidden = $('acciones').hidden = !s.nacida || s.muerta;
+  [...$('barras').children].forEach(b => b.lastChild.style.setProperty('--v', Math.ceil(s.n[b.dataset.n] / 10) * 10 + '%'));
+}
+
+for (const [n, txt] of [['comida', 'Comida'], ['energia', 'Energía'], ['animo', 'Ánimo'], ['limpieza', 'Limpieza']])
+  $('barras').insertAdjacentHTML('beforeend', `<div class="barra" data-n="${n}">${txt}<i role="img" aria-label="${txt}"></i></div>`);
+
+// Iconos de 8x8 píxeles: cada número es una fila
+for (const [id, txt, filas] of [
+  ['comer', 'Comer', [8, 16, 108, 254, 254, 254, 124, 40]],
+  ['dormir', 'Dormir', [60, 112, 224, 224, 224, 225, 126, 60]],
+  ['jugar', 'Jugar', [60, 102, 195, 255, 255, 195, 102, 60]],
+  ['banar', 'Bañar', [16, 16, 56, 124, 254, 250, 116, 56]],
+  ['entrenar', 'Entrenar', [0, 66, 231, 255, 255, 231, 66, 0]]]) {
+  const d = filas.map((f, y) => [...Array(8).keys()].filter(x => f & (128 >> x)).map(x => `M${x} ${y}h1v1h-1z`).join('')).join('');
+  const b = document.createElement('button');
+  b.innerHTML = `<svg viewBox="0 0 8 8" aria-hidden="true"><path d="${d}"/></svg>${txt}`;
+  b.onclick = () => {
+    if (id === 'entrenar') {
+      const impide = Juego.puedeEntrenar();
+      if (impide) decir(impide);
+      else { $('entreno').hidden = !$('entreno').hidden; $('juego').hidden = true; jugando = null; }
+      return lcd();
+    }
+    const no = Juego.hacer(id);
+    if (no) decir(no); else if (id !== 'dormir') accion = { id, t0: t };
+    lcd();
+  };
+  $('acciones').append(b);
+}
+
+document.querySelectorAll('[data-modo]').forEach(b => b.onclick = () => { Juego.s.modo = b.dataset.modo; lcd(); });
+caja.onclick = () => {
+  const s = Juego.s;
+  if (s.nacida) { if (!s.muerta && !s.durmiendo) accion = { id: 'mimo', t0: t }; return; }
+  if (++toques >= 3) { s.nacida = true; s.visto = Date.now(); toques = 0; armar(); Juego.guardar(); }
+  accion = { id: 'mimo', t0: t }; lcd();
+};
+let prueba = false, confirmar = 0;
+$('prueba').onclick = () => {
+  prueba = !prueba; Juego.factor = prueba ? 600 : 1;
+  $('prueba').setAttribute('aria-pressed', prueba);
+  decir(prueba ? 'Tiempo acelerado: 1 día pasa en 2 min y medio.' : 'Tiempo normal.'); lcd();
+};
+// Minijuego: detén el marcador en el centro
+let jugando = null;
+for (const stat of Juego.STATS) {
+  const b = document.createElement('button');
+  b.textContent = stat[0].toUpperCase() + stat.slice(1);
+  b.onclick = () => { jugando = { stat, t0: performance.now(), x: 0 }; $('juego').hidden = false; decir('Toca ¡Ya! cuando el marcador esté al centro.'); lcd(); };
+  $('cual').append(b);
+}
+(function mover(ms) {
+  if (jugando) {
+    const v = { fuerza: 1.1, velocidad: 1.8, defensa: 1.4 }[jugando.stat];
+    const f = (Math.max(0, ms - jugando.t0) / 1000 * v) % 2;
+    jugando.x = f < 1 ? f : 2 - f;
+    $('pista').firstChild.style.left = jugando.x * 100 + '%';
+  }
+  requestAnimationFrame(mover);
+})(0);
+$('ya').onclick = () => {
+  if (!jugando) return;
+  const error = Math.abs(jugando.x - 0.5), puntos = error < 0.05 ? 3 : error < 0.15 ? 2 : 1;
+  const impide = Juego.puedeEntrenar();
+  if (!impide) { Juego.entrenar(jugando.stat, puntos); accion = { id: 'entrenar', t0: t }; }
+  decir(impide || `${puntos === 3 ? '¡Perfecto!' : puntos === 2 ? '¡Bien!' : 'Casi.'} +${puntos} de ${jugando.stat}.`);
+  jugando = null; $('entreno').hidden = true; lcd();
+};
+
+let pendiente = null, liberarAntes = 0;
+function cerrar() { pendiente = null; jugando = null; $('confirma').hidden = $('cuales').hidden = $('entreno').hidden = true; }
+function cambiar() { cerrar(); toques = 0; accion = null; liberarAntes = 0; avisoHasta = 0; clave = ''; armar(); lcd(); }
+$('otro').onclick = () => {
+  if (Juego.nuevo()) return cambiar();
+  decir(`La guardería está llena (${Juego.MAX}).`); lcd();
+};
+$('liberar').onclick = () => {
+  if (Date.now() - liberarAntes > 3000) { liberarAntes = Date.now(); decir('Se irá para siempre. Toca Liberar otra vez.'); return lcd(); }
+  Juego.liberar(); cambiar();
+};
+function descargar(todas) {
+  Juego.avanzar(); Juego.guardar();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([Juego.exportar(todas)], { type: 'application/json' }));
+  const quien = todas ? 'guarderia' : Juego.s.nacida ? c.nombre : 'huevo';
+  a.download = `tama-${quien}-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  cerrar(); decir('Archivo enviado a Descargas.'); lcd();
+}
+$('exportar').onclick = () => { $('cuales').hidden = !$('cuales').hidden; };
+$('una').onclick = () => descargar(false);
+$('todas').onclick = () => descargar(true);
+function aplicar() {
+  const fuera = Juego.importar(pendiente);
+  cambiar(); decir(fuera ? `No cupieron ${fuera}. Libera espacio e importa de nuevo.` : 'Cargado en la guardería.'); lcd();
+}
+$('importar').onclick = () => $('archivo').click();
+$('archivo').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  cerrar();
+  try { pendiente = Juego.leer(await f.text()); }
+  catch { decir('Ese archivo no es un respaldo válido.'); return lcd(); }
+  const n = Juego.repetidas(pendiente);
+  if (!n) return aplicar();
+  $('confirma').hidden = false; decir(`Se reemplazarán ${n} que ya tienes. ¿Cargar?`); avisoHasta = Date.now() + 8000; lcd();
+};
+$('si').onclick = () => pendiente && aplicar();
+$('no').onclick = () => { cerrar(); decir('No se cambió nada.'); lcd(); };
+
+let pelea = null, partida = null;
+for (const i of [0, 1]) for (const [k, v] of Object.entries(Peleas.ESTRATEGIAS)) $('e' + i).add(new Option(v.nombre, k));
+$('pelear').onclick = () => {
+  if (!$('retar').hidden) { $('retar').hidden = true; return; }
+  Juego.avanzar(); cerrar();
+  const listas = Juego.todas.filter(Juego.puedePelear);
+  if (listas.length < 2) { decir('Necesitas 2 criaturas despiertas y con energía.'); return lcd(); }
+  for (const i of [0, 1]) {
+    $('l' + i).replaceChildren(...listas.map(e => new Option(nombreDe(e), e.id)));
+    $('l' + i).selectedIndex = i;
+  }
+  $('retar').hidden = false;
+};
+$('iniciar').onclick = () => {
+  const quienes = [0, 1].map(i => Juego.todas.find(e => String(e.id) === $('l' + i).value));
+  if (quienes[0] === quienes[1]) { decir('Elige dos criaturas distintas.'); return lcd(); }
+  if (!quienes.every(e => e && Juego.puedePelear(e))) { decir('Una de las dos ya no puede pelear.'); return lcd(); }
+  arrancar(quienes, quienes, [$('e0').value, $('e1').value], crypto.getRandomValues(new Uint32Array(1))[0]);
+};
+// datos: lo que se simula. quienes: los objetos que reciben el resultado
+function arrancar(datos, quienes, estrategias, semilla) {
+  const res = Peleas.simular(datos, estrategias, semilla);
+  const modelos = quienes.map((e, i) => {
+    const m = Criaturas.crear(e.semilla, e.tipo); vestir(m, e); escena.add(m.grupo);
+    m.grupo.scale.setScalar(0.8); m.grupo.rotation.y = i ? -1 : 1;
+    return m;
+  });
+  pelea = { quienes, res, modelos, t0: t, visto: -1, fin: false };
+  accion = null; jugando = null; $('retar').hidden = true; $('vidas').hidden = false;
+  document.body.classList.add('peleando');
+  [...$('vidas').children].forEach((b, i) => { b.firstChild.textContent = modelos[i].nombre; b.lastChild.style.setProperty('--v', '100%'); });
+  $('nombre').textContent = '¡Pelea!'; $('info').textContent = `${modelos[0].nombre} contra ${modelos[1].nombre}`;
+}
+$('salir').onclick = () => {
+  pelea.modelos.forEach(m => soltar(m.grupo)); pelea = null; limpiarEfectos();
+  document.body.classList.remove('peleando'); $('vidas').hidden = $('salida').hidden = true;
+  cambiar(); intentar();
+};
+
+// --- Dos teléfonos ---
+let miListo = null, suListo = null, host = false;
+for (const [k, v] of Object.entries(Peleas.ESTRATEGIAS)) $('miest').add(new Option(v.nombre, k));
+const redDice = txt => $('redestado').textContent = txt;
+function redInicio(txt) {
+  miListo = suListo = null; redDice(txt);
+  $('sala').hidden = $('texto').hidden = false;
+  $('qr').hidden = $('leer').hidden = $('duelo').hidden = true;
+  $('mio').value = $('suyo').value = '';
+}
+function llenar() {
+  const antes = $('mia').value;
+  $('mia').replaceChildren(...Juego.todas.filter(Juego.puedePelear).map(e => new Option(nombreDe(e), e.id)));
+  if ([...$('mia').options].some(o => o.value === antes)) $('mia').value = antes;
+}
+Object.assign(Red.en, {
+  video: $('video'), estado: redDice,
+  qr(codigo) {
+    $('mio').value = codigo;
+    const q = qrcode(0, 'L'); q.addData(codigo); q.make();
+    const n = q.getModuleCount(), lienzo = $('qr'), g = lienzo.getContext('2d');
+    lienzo.width = lienzo.height = (n + 8) * 6;
+    g.fillStyle = '#fff'; g.fillRect(0, 0, lienzo.width, lienzo.height); g.fillStyle = '#000';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect((x + 4) * 6, (y + 4) * 6, 6, 6);
+    lienzo.hidden = false;
+    $('leer').hidden = Red.rol !== 'crear';
+    if (Red.rol === 'crear') redDice('1. El otro escanea este QR. 2. Toca «Escanear respuesta».');
+  },
+  abierto() {
+    host = Red.rol === 'crear';
+    $('sala').hidden = $('texto').hidden = $('qr').hidden = $('leer').hidden = true;
+    $('duelo').hidden = false; llenar(); redDice('Conectados. Elige criatura y estrategia.');
+  },
+  mensaje(m) {
+    if (['invita', 'acepta', 'jugada', 'salgo'].includes(m.t)) return mensajeJuego(m);
+    if (m.t !== 'listo' || !Peleas.ESTRATEGIAS[m.estrategia] || !Number.isInteger(m.aporte)) return;
+    const [criatura] = Juego.leer(JSON.stringify({ app: 'tamagotchi', v: 1, criaturas: [m.criatura] }));
+    suListo = { criatura, estrategia: m.estrategia, aporte: m.aporte };
+    if (!miListo) redDice('Tu rival ya está listo.');
+    intentar();
+  },
+  cerrado() { if (partida?.yo != null) terminar(); $('aceptar').hidden = true; redInicio('Se cerró la conexión.'); }
+});
+function intentar() {
+  if (!miListo || !suListo || pelea || partida) return;
+  const yo = miListo, el = suListo; miListo = suListo = null;
+  const real = Juego.todas.find(e => e.id === yo.criatura.id) || yo.criatura;
+  const par = host ? [yo, el] : [el, yo];
+  cerrar(); $('retar').hidden = true;
+  redDice('Conectados. Elige y toca ¡Listo! para la revancha.');
+  arrancar(par.map(x => x.criatura), host ? [real, el.criatura] : [el.criatura, real],
+    par.map(x => x.estrategia), (par[0].aporte ^ par[1].aporte) >>> 0);
+}
+$('otrotel').onclick = () => {
+  $('red').hidden = !$('red').hidden; $('retar').hidden = true;
+  if ($('red').hidden) return;
+  if ($('duelo').hidden) redInicio('En un teléfono «Crear sala» y en el otro «Unirme».');
+  else llenar();
+};
+$('crear').onclick = () => { $('sala').hidden = true; Red.crear(); };
+$('unir').onclick = () => { $('sala').hidden = true; Red.unirse(); };
+$('leer').onclick = () => { $('qr').hidden = true; Red.escanear(); };
+$('usar').onclick = () => Red.recibir($('suyo').value);
+$('cortar').onclick = () => { Red.cortar(); redInicio(''); $('red').hidden = true; };
+$('listo').onclick = () => {
+  Juego.avanzar();
+  const e = Juego.todas.find(x => String(x.id) === $('mia').value);
+  if (!e || !Juego.puedePelear(e)) { llenar(); return redDice('Necesitas una criatura despierta y con energía.'); }
+  miListo = { t: 'listo', criatura: JSON.parse(JSON.stringify(e)), estrategia: $('miest').value,
+    aporte: crypto.getRandomValues(new Uint32Array(1))[0] };
+  Red.enviar(miListo); redDice('Esperando a tu rival…'); intentar();
+};
+
+Juego.cargar(); Juego.avanzar(); armar(); lcd();
+setInterval(() => { Juego.avanzar(); if (!pelea && !partida) { armar(); lcd(); } }, 500);
+setInterval(Juego.guardar, 5000);
+document.addEventListener('visibilitychange', () => { Juego.avanzar(); Juego.guardar(); });
+addEventListener('pagehide', Juego.guardar);
+
+const dia = new THREE.Color('#8fd8ff'), noche = new THREE.Color('#1d2154');
+render.setAnimationLoop(ms => {
+  t = ms / 1000;
+  const s = Juego.s, d = accion ? t - accion.t0 : 9;
+  if (d > 2) accion = null;
+  const a = accion?.id;
+  escena.background.copy(s.durmiendo ? noche : dia);
+  luz.intensity = s.durmiendo ? 0.3 : 0.55; sol.intensity = s.durmiendo ? 0.15 : 0.6;
+  comida.visible = a === 'comer'; pelota.visible = a === 'jugar'; burbujas.visible = a === 'banar';
+  piedra.visible = s.muerta;
+  moscas.visible = s.nacida && !s.muerta && s.n.limpieza < 30;
+  moscas.children.forEach((m, i) => m.position.set(Math.sin(t * 3 + i * 2), alto * 0.8 + Math.sin(t * 5 + i) * 0.2, Math.cos(t * 3 + i * 2)));
+  if (huevo) huevo.rotation.z = d < 0.6 ? Math.sin(d * 30) * 0.2 : 0;
+  if (s.nacida) {
+    const g = c.grupo;
+    g.visible = !s.muerta;
+    const salta = a === 'mimo' && d < 0.6 || a === 'entrenar' || a === 'jugar';
+    g.position.y = salta ? Math.abs(Math.sin(d * 6)) * 0.45 : 0;
+    g.position.x = a === 'jugar' ? Math.sin(d * 3) * 0.5 : 0;
+    g.rotation.y = a === 'entrenar' ? d * Math.PI * 2 : s.durmiendo ? 0 : Math.sin(t * 0.7) * 0.4;
+    g.rotation.z = !s.durmiendo && s.n.animo < 30 ? 0.15 : 0;
+    g.rotation.x = a === 'comer' ? Math.abs(Math.sin(d * 9)) * 0.15 : 0;
+    const resp = Math.sin(t * (s.durmiendo ? 1.2 : 2.5)) * 0.03;
+    g.scale.set(1 - resp / 2, 1 + resp, 1 - resp / 2);
+    c.ojos.forEach(o => o.scale.y = s.durmiendo || t % 3.4 < 0.13 ? 0.1 : 1);
+    comida.position.set(0, 0.45, 1.5); comida.scale.setScalar(Math.max(0.05, 1 - d / 2));
+    pelota.position.set(Math.sin(d * 3 + 0.9) * 1.3, 0.3 + Math.abs(Math.sin(d * 7)) * 0.8, 0.9);
+    burbujas.position.y = d * 0.5;
+  }
+  if (pelea || partida) {
+    escena.background.copy(dia); luz.intensity = 0.55; sol.intensity = 0.6;
+    comida.visible = pelota.visible = burbujas.visible = moscas.visible = piedra.visible = false;
+    if (c) c.grupo.visible = false;
+    if (huevo) huevo.visible = false;
+    if (pelea) cuadroPelea(); else cuadroPartida();
+  } else if (huevo) huevo.visible = true;
+  render.render(escena, camara);
+});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+<script src="juegos-ui.js"></script>
+<script src="efectos.js"></script></body></html>
