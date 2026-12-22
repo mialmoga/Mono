@@ -122,16 +122,48 @@ const Criaturas = (() => {
     return { inner, piezas, col: { piel: '#' + mM.color.clone().convertLinearToSRGB().getHexString() } };
   }
 
+  // Formas clásicas (las de tipos.js) con el acabado low-poly toon
+  const bolaG = new THREE.SphereGeometry(1, 12, 9);
+  function clasica(tipo, al, uno, col) {
+    const inner = new THREE.Group(), ojos = [];
+    tipo.armar({
+      al, uno, col,
+      bola: (c, p, s, contorno = true) => part(inner, bolaG, toon(c), { p, s, o: contorno ? 0.04 : 0 }),
+      cono: (c, p, radio, alto, r) => part(inner, new THREE.ConeGeometry(radio, alto, 8), toon(c), { p, r, o: 0 })
+        .add(new THREE.Mesh(new THREE.ConeGeometry(radio + 0.035, alto + 0.08, 8), borde)),
+      ojos(y, z, sep, t) {
+        for (const x of [-1, 1]) {
+          const g = new THREE.Group(); g.position.set(x * sep, y, z); inner.add(g);
+          part(g, bolaG, BL, { s: [t, t * 1.2, t * 0.6], o: 0.025 });
+          part(g, bolaG, NE, { p: [0, 0, t * 0.52], s: [t * 0.6, t * 0.75, t * 0.3], o: 0 });
+          part(g, bolaG, BL, { p: [t * 0.22, t * 0.3, t * 0.83], s: [t * 0.18, t * 0.18, t * 0.1], o: 0 });
+          ojos.push(g);
+        }
+      }
+    });
+    return { inner, piezas: { ojos, brazos: [], orejas: [], alas: [], antenas: [], cola: null, boca: {}, nino: [], adulto: [] } };
+  }
+
+  // La semilla decide la familia de formas, así se ve igual en cualquier teléfono
+  const esClasica = semilla => azar(semilla ^ 0x51ED270B)() < 0.5;
+
   function crear(semilla, tipoId) {
-    // Misma secuencia de azar que antes: así cada criatura conserva su nombre y familia
+    // Misma secuencia de azar que en fase 9: cada criatura conserva nombre, familia y colores
     const r = azar(semilla), al = (a, b) => a + r() * (b - a), uno = l => l[Math.floor(r() * l.length)];
     const sorteo = uno(tipos), tipo = tipos.find(x => x.id === tipoId) || sorteo, h = r();
-    uno([0.1, 0.5, 0.85]);
-    tipo.armar({ al, uno, col: {}, bola() {}, cono() {}, ojos() {} });
+    const color = (dh, s, l) => '#' + new THREE.Color().setHSL((h + dh) % 1, s, l, THREE.SRGBColorSpace).getHexString();
+    const colClasico = { piel: color(0, 0.7, 0.66), panza: color(0.06, 0.8, 0.86), acento: color(uno([0.1, 0.5, 0.85]), 0.75, 0.57) };
+
+    let hecho;
+    if (esClasica(semilla)) hecho = { ...clasica(tipo, al, uno, colClasico), col: colClasico };
+    else {
+      tipo.armar({ al, uno, col: {}, bola() {}, cono() {}, ojos() {} });
+      hecho = cuerpo(semilla);
+    }
     const silaba = () => uno(['mo', 'pi', 'ku', 'za', 'lu', 'ne', 'bo', 'ti', 'ra', 'chi']);
     const nombre = silaba() + silaba() + (r() < 0.3 ? silaba() : '');
 
-    const { inner, piezas, col } = cuerpo(semilla);
+    const { inner, piezas, col } = hecho;
     // Normaliza tamaño para que todas quepan en pantalla y en la arena
     inner.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(inner);
