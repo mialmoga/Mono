@@ -14,8 +14,8 @@ const Peleas = (() => {
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
-  const vidaDe = e => e.edad >= 72 ? 70 : e.edad >= 24 ? 60 : 50;
-  const forma = e => 0.7 + 0.3 * (e.n.comida + e.n.energia + e.n.animo + e.n.limpieza) / 400;
+  const vidaDe = e => e.muerta ? 60 : e.edad >= 480 ? 65 + 5 * (e.rango || 0) : e.edad >= 144 ? 70 : e.edad >= 72 ? 60 : 50;
+  const forma = e => e.muerta ? 0.9 : 0.7 + 0.3 * (e.n.comida + e.n.energia + e.n.animo + e.n.limpieza) / 400;
 
   function simular(luchadores, estrategias, semilla) {
     const r = azar(semilla), max = luchadores.map(vidaDe), vida = [...max], turnos = [];

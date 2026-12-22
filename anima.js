@@ -23,13 +23,13 @@ const DE_CARACTER = { dormilon: ['bostezo', 'bostezo', 'sentarse', 'estirarse', 
 const FORMANTE = { a: [850, 1], e: [620, 1.08], i: [420, 1.2], o: [560, 0.9], u: [380, 0.82] };
 function timbre(s, m) {
   const n = (s.semilla >>> 3) % 100 / 100, fase = Juego.fase(s);
-  return { tono: (210 + n * 260) * (fase === 'bebé' ? 1.6 : fase === 'joven' ? 1.2 : 1) * (['wide', 'cube', 'dino'].includes(m.forma) ? 0.75 : 1),
+  return { tono: (210 + n * 260) * ({ bebé: 1.6, niño: 1.35, joven: 1.15, viejo: 0.75, fantasma: 0.6 }[fase] || 1) * (['wide', 'cube', 'dino'].includes(m.forma) ? 0.75 : 1),
     onda: ['square', 'sawtooth', 'triangle'][s.semilla % 3], paso: { dormilon: 0.12, tranquilo: 0.1, jugueton: 0.065, tragon: 0.08 }[Juego.perso(s)] };
 }
 let hablando = 0, globo = null;
 function decirVoz(frase, conGlobo = true) {
   const s = Juego.s;
-  if (!c || !s.nacida || s.muerta || pelea || partida || lluvia) return;
+  if (!c || !s.nacida || pelea || partida || lluvia) return;
   const v = timbre(s, c), letras = [...frase.toLowerCase().normalize('NFD').replace(/[^a-z ]/g, '')].slice(0, 28);
   let cuando = 0, vocal = 'a';
   if (!mudo && audio) for (const l of letras) {
@@ -54,6 +54,8 @@ function decirVoz(frase, conGlobo = true) {
 const elegir = l => l[Math.floor(Math.random() * l.length)];
 function frase(motivo) {
   const s = Juego.s;
+  if (s.muerta) return elegir(['buuu…', 'uuuh…', 'sigo aquí…', 'a pelear…']);
+  if (Juego.fase(s) === 'viejo' && motivo === 'feliz') return elegir(['en mis tiempos…', 'ay, mi espalda', 'ven, te cuento']);
   if (Juego.fase(s) === 'bebé') return elegir(['gugu!', 'aba ba', 'mmm!', 'bu bu', 'ta ta!']);
   const F = {
     mimo: ['jiji!', 'otra vez!', 'ay, cosquillas!', 'te quiero', 'holaaa', 'que rico'], comer: ['ñam ñam', 'que rico!', 'más más', 'mmm!'],
@@ -125,7 +127,8 @@ function cuadroAnima() {
 // Tocarlo dispara una reacción distinta cada vez
 caja.addEventListener('click', () => {
   const s = Juego.s;
-  if (pelea || partida || lluvia || !s.nacida || s.muerta || s.durmiendo || !c) return;
+  if (pelea || partida || lluvia || !s.nacida || s.durmiendo || !c) return;
+  if (s.muerta) return decirVoz(frase('mimo'));
   if (s.enfermo) return decirVoz(frase('malo'));
   hacerGesto(elegir(['cosquillas', 'sorpresa', 'saludar', 'maroma', 'trompo', 'bailar'])); accion = null;
   decirVoz(frase('mimo'));

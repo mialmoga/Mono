@@ -258,7 +258,29 @@ const Criaturas = (() => {
     articular(inner, piezas, forma);
     for (const k in piezas.boca) piezas.boca[k].visible = k === 'smile';
     return { grupo, ...piezas, ponerAcc: id => accesorio(inner, piezas, cabeza, id), forma, semilla, tipo: tipo.nombre, tipoId: tipo.id, col, nombre: nombre[0].toUpperCase() + nombre.slice(1),
-      etapa(fase) { piezas.nino.forEach(g => g.visible = fase !== 'bebé'); piezas.adulto.forEach(g => g.visible = fase === 'adulto'); } };
+      etapa(fase) { piezas.nino.forEach(g => g.visible = fase !== 'bebé'); piezas.adulto.forEach(g => g.visible = !['bebé', 'niño'].includes(fase)); },
+      anciano() { // cejas y bigote blancos, colores apagados
+        inner.traverse(o => { const m = o.material; if (m?.isMeshToonMaterial) m.color.lerp(new THREE.Color('#b9b6c4'), 0.25); });
+        const canas = new THREE.Group(), testa = piezas.testa; (testa || inner).add(canas); if (testa) canas.position.y = -testa.position.y;
+        const base = testa ? testa.position.y : 0, blanco = toon('#f4f2ff');
+        for (const o of piezas.ojos.slice(0, 2)) {
+          const r = o.userData.r, x = o.position.x, lado = Math.sign(x) || 1;
+          part(canas, G.box, blanco, { p: [x, o.position.y + base + r * 1.3, o.position.z + r * 0.7], s: [r * 1.8, 0.07, 0.08], r: [0, 0, -lado * 0.25], o: 0.025 });
+        }
+        const boca = cabeza.cy - 0.22 * cabeza.H;
+        for (const s of [-1, 1]) part(canas, G.cone5, blanco, { p: [s * 0.14, boca, cabeza.D * 0.98 + 0.06], s: [0.08, 0.3, 0.06], r: [0, 0, s * 2], o: 0.025 });
+      },
+      fantasma() { // translúcido, azulado y con colita
+        inner.traverse(o => {
+          if (!o.material) return;
+          if (o.material === borde) return void (o.visible = false);
+          const m = o.material = o.material.clone();
+          if (m.gradientMap) { m.gradientMap = tonos; m.color.lerp(new THREE.Color('#cfe4ff'), 0.7); }
+          m.transparent = true; m.opacity = m.gradientMap ? 0.6 : 0.85;
+        });
+        const cola = toon('#cfe4ff'); cola.transparent = true; cola.opacity = 0.5;
+        part(inner, G.cone5, cola, { p: [0, 0.05, 0], s: [0.42, 0.55, 0.35], r: [Math.PI, 0, 0], o: 0 });
+      } };
   }
 
   function genesDe(semilla, tipoId, genes) {

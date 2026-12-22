@@ -52,7 +52,7 @@ function bocado(tipo) {
 }
 function empezarLluvia() {
   Juego.avanzar(); const s = Juego.s;
-  const no = !s.nacida || s.muerta ? 'Necesitas una criatura nacida.' : s.enfermo ? 'Se siente mal. Cúralo primero.' : s.durmiendo ? 'Shh, está durmiendo.' : s.n.energia < 8 ? 'Está muy cansado para jugar.' : null;
+  const no = !s.nacida || s.muerta ? 'Necesitas una criatura viva.' : s.enfermo ? 'Se siente mal. Cúralo primero.' : s.durmiendo ? 'Shh, está durmiendo.' : s.n.energia < 8 ? 'Está muy cansado para jugar.' : null;
   if (no) { decir(no); sonar('no'); return lcd(); }
   irA(null); cerrar(); accion = null;
   const m = Criaturas.crear(s.semilla, s.tipo, s.genes); vestir(m, s); m.grupo.scale.multiplyScalar(0.75); escena.add(m.grupo);
@@ -117,4 +117,5 @@ function restaurar(x) {
     if (/^[fre]:[a-z]+$/.test(k) && !album[k] && Number.isFinite(d?.semilla) && genes) album[k] = d;
   }
   try { localStorage.setItem(CLAVE_ALBUM, JSON.stringify(album)); } catch {}
+  if (Array.isArray(x.caja) && x.caja.length) try { Juego.llenarCaja(Juego.leer(JSON.stringify({ app: 'tamagotchi', v: 1, criaturas: x.caja }))); } catch {}
 }

@@ -20,5 +20,10 @@ const EVOLUCIONES = [
       for (const [x, y] of [[-0.95, 0.5], [0.95, 0.75], [-0.8, 0.95]])
         m.poner(new THREE.OctahedronGeometry(0.1), '#fff27a', x * m.ancho * 0.6, y * m.alto, 0.2);
     } },
+  { id: 'acrobata', nombre: 'Acróbata', si: () => false,
+    vestir(g, m) {
+      m.poner(new THREE.TorusGeometry(m.ancho * 0.45, 0.06, 6, 20), '#35c4ff', 0, m.alto * 0.45, 0).rotation.x = 1.57;
+      for (const x of [-1, 1]) m.poner(new THREE.IcosahedronGeometry(0.12, 0), '#ff8a3d', x * m.ancho * 0.55, m.alto * 1.05, 0);
+    } },
   { id: 'comun', nombre: 'Común', si: () => true, vestir() {} }
 ];

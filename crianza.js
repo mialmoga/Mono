@@ -22,7 +22,7 @@ function descubrir() {
 function retrato(d) {
   const lienzo = document.createElement('canvas'); lienzo.width = lienzo.height = 80;
   const m = Criaturas.crear(d.semilla, d.tipo, d.genes), otra = new THREE.Scene();
-  vestir(m, { ...d, edad: 100 });
+  vestir(m, { ...d, edad: d.edad ?? 200 });
   const a = new THREE.AmbientLight(0xffffff, 0.38), b = new THREE.DirectionalLight(0xffffff, 0.7); b.position.set(2.5, 5, 4);
   otra.add(a, b, m.grupo);
   const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50); cam.position.set(0, 1.6, 4.8); cam.lookAt(0, 0.95, 0);

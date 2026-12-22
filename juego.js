@@ -1,7 +1,17 @@
 // Reglas: guardería, necesidades, tiempo, entrenamiento y respaldo. Sin nada de 3D.
 const Juego = (() => {
   const CLAVE = 'tama-v2', MAX = 6, STATS = ['fuerza', 'velocidad', 'defensa'];
-  const FASES = [[72, 'adulto'], [24, 'joven'], [0, 'bebé']];
+  const FASES = [[480, 'viejo'], [144, 'adulto'], [72, 'joven'], [24, 'niño'], [0, 'bebé']];
+  const MAX_CAJA = 60;
+  const etapaNueva = () => ({ ent: 0, dul: 0, jug: 0, sum: 0, t: 0 });
+  // Qué rama está ganando con la crianza de la etapa actual
+  const rumbo = e => {
+    const x = e.et || etapaNueva(), c = x.t ? x.sum / x.t : 100;
+    if (c < 35) return 'salvaje';
+    const [rama, v] = [['atleta', x.ent / 3], ['glotona', x.dul / 3], ['acrobata', x.jug / 6]].sort((a, b) => b[1] - a[1])[0];
+    return v >= 1 ? rama : c >= 70 ? 'radiante' : 'comun';
+  };
+  const contar = k => { s.et ??= etapaNueva(); s.et[k]++; };
   const tope = v => Math.max(0, Math.min(100, v));
   const azar = () => crypto.getRandomValues(new Uint32Array(1))[0];
   let g = null, s = null, factor = 1;
@@ -9,17 +19,25 @@ const Juego = (() => {
   const perso = e => e.perso || PERSOS[e.semilla % 4];
 
   const gusto = bits => 0.8 + ((s.semilla >>> bits) % 41) / 100;
-  const fase = e => FASES.find(f => (e || g.criaturas[g.activa]).edad >= f[0])[1];
+  const fase = e => { const x = e || g.criaturas[g.activa]; return x.muerta ? 'fantasma' : FASES.find(f => x.edad >= f[0])[1]; };
   const cuidado = () => s.cuidadoT ? s.cuidadoSum / s.cuidadoT : 100;
-  const completar = e => { e.id ??= e.semilla; STATS.forEach(k => e[k] ??= 5); e.victorias ??= 0; return e; };
+  const completar = e => {
+    e.id ??= e.semilla; STATS.forEach(k => e[k] ??= 5); e.victorias ??= 0;
+    if (e.etapas !== 2) { // de las 3 etapas viejas a las nuevas, sin bajar de categoría
+      if (e.edad >= 72) e.edad += 72; else if (e.edad >= 24) e.edad += 48;
+      e.etapas = 2;
+    }
+    return e;
+  };
 
-  const huevo = () => completar({ v: 1, id: azar(), semilla: azar(), tipo: null, modo: 'eterno', nacida: false,
+  const huevo = () => completar({ etapas: 2, v: 1, id: azar(), semilla: azar(), tipo: null, modo: 'eterno', nacida: false,
     edad: 0, n: { comida: 80, energia: 90, animo: 80, limpieza: 100 }, cuidadoSum: 0, cuidadoT: 0,
     entrenos: 0, sobrecomidas: 0, criticoT: 0, forma: null, muerta: false, durmiendo: false, visto: Date.now() });
 
   function paso(h) {
     const n = s.n;
     const p = perso(s), calma = p === 'tranquilo' ? 0.85 : 1;
+    const antes = fase(s);
     n.comida = tope(n.comida - 6 * gusto(0) * h * (s.durmiendo ? 0.5 : 1) * (p === 'tragon' ? 1.3 : calma));
     n.energia = tope(n.energia + (s.durmiendo ? 30 * (p === 'dormilon' ? 1.3 : 1) : -4 * gusto(8) * (p === 'dormilon' ? 1.3 : calma)) * h);
     n.animo = tope(n.animo - ((s.durmiendo ? 1 : 5) * (p === 'jugueton' ? 1.3 : calma) + (s.enfermo ? 4 : 0)) * h);
@@ -35,8 +53,13 @@ const Juego = (() => {
     s.cuidadoT += h;
     const critico = n.comida === 0 || Object.values(n).filter(v => v === 0).length >= 2;
     s.criticoT = critico ? s.criticoT + h : 0;
-    if (s.modo === 'sobreviviente' && s.criticoT >= 48) { s.muerta = true; s.durmiendo = false; }
-    if (!s.forma && s.edad >= 72) s.forma = EVOLUCIONES.find(e => e.si(s, cuidado())).id;
+    s.et ??= etapaNueva();
+    s.et.sum += (n.comida + n.energia + n.animo + n.limpieza) / 4 * h; s.et.t += h;
+    // Cada cambio de etapa (hasta adulto) lo decide la crianza de la etapa que termina
+    const ahora = fase(s);
+    if (ahora !== antes && ['niño', 'joven', 'adulto'].includes(ahora)) { s.forma = rumbo(s); (s.ramas ??= {})[ahora] = s.forma; s.et = etapaNueva(); }
+    if (s.edad >= 720) s.rango = Math.min(3, 1 + Math.floor((s.edad - 720) / 240)); // veteranos que siguen evolucionando
+    if (s.modo === 'sobreviviente' && (s.criticoT >= 48 || s.edad >= 960)) { s.muerta = true; s.durmiendo = false; s.enfermo = false; s.popos = 0; }
   }
 
   // Avanza todas las criaturas según el reloj
@@ -53,16 +76,16 @@ const Juego = (() => {
   }
 
   const acciones = {
-    comer() { if (s.n.comida > 85) s.sobrecomidas++; s.n.comida = tope(s.n.comida + (perso(s) === 'tragon' ? 30 : 25)); },
+    comer() { if (s.n.comida > 85) { s.sobrecomidas++; contar('dul'); } s.n.comida = tope(s.n.comida + (perso(s) === 'tragon' ? 30 : 25)); },
     curar() { if (!s.enfermo) return 'No está enfermo.'; s.enfermo = false; s.malT = 0; },
-    jugar() { if (s.enfermo) return 'Se siente mal. Cúralo primero.'; if (s.n.energia < 8) return 'Está muy cansado para jugar.'; s.n.animo = tope(s.n.animo + (perso(s) === 'jugueton' ? 28 : 20)); s.n.energia -= 8; },
+    jugar() { if (s.enfermo) return 'Se siente mal. Cúralo primero.'; if (s.n.energia < 8) return 'Está muy cansado para jugar.'; s.n.animo = tope(s.n.animo + (perso(s) === 'jugueton' ? 28 : 20)); s.n.energia -= 8; contar('jug'); },
     banar() { s.n.limpieza = 100; s.popos = 0; s.malT = 0; },
     dormir() { s.durmiendo = !s.durmiendo; }
   };
   const puedeEntrenar = () => s.enfermo ? 'Se siente mal. Cúralo primero.' : s.durmiendo ? 'Shh, está durmiendo.' : s.n.energia < 15 ? 'Necesita dormir antes de entrenar.' : null;
   function entrenar(stat, puntos) {
     if (puedeEntrenar()) return;
-    s.n.energia -= 15; s.n.comida = tope(s.n.comida - 8); s.entrenos++;
+    s.n.energia -= 15; s.n.comida = tope(s.n.comida - 8); s.entrenos++; contar('ent');
     s[stat] = Math.min(99, s[stat] + puntos); guardar();
   }
 
@@ -77,12 +100,30 @@ const Juego = (() => {
       }
     } catch {}
     g ??= { v: 2, activa: 0, criaturas: [huevo()] };
+    g.caja ??= []; [...g.criaturas, ...g.caja].forEach(completar);
     s = g.criaturas[g.activa];
   }
 
+  // La Caja: ahí el tiempo no pasa
+  function encajar() {
+    if (!s.nacida || g.caja.length >= MAX_CAJA) return false;
+    g.caja.push(...g.criaturas.splice(g.activa, 1));
+    if (!g.criaturas.length) g.criaturas.push(huevo());
+    elegir(0); return true;
+  }
+  function sacar(id) {
+    const i = g.caja.findIndex(e => e.id === id);
+    if (i < 0 || g.criaturas.length >= MAX) return false;
+    const [e] = g.caja.splice(i, 1); e.visto = Date.now();
+    g.criaturas.push(e); elegir(g.criaturas.length - 1); return true;
+  }
+  function llenarCaja(lista) {
+    for (const e of lista) if (g.caja.length < MAX_CAJA && ![...g.caja, ...g.criaturas].some(c => c.id === e.id)) g.caja.push(e);
+    guardar();
+  }
   function elegir(i) { g.activa = i; s = g.criaturas[i]; guardar(); }
   // Crianza: dos adultos bien cuidados, con un día de descanso entre crías
-  const puedeCriar = e => !e.enfermo && e.nacida && !e.muerta && !e.durmiendo && fase(e) === 'adulto' &&
+  const puedeCriar = e => !e.enfermo && e.nacida && !e.muerta && !e.durmiendo && ['adulto', 'viejo'].includes(fase(e)) &&
     e.edad - (e.ultimaCria ?? -99) >= 24 && Object.values(e.n).reduce((a, b) => a + b) / 4 >= 50;
   // remoto: el segundo padre vive en otro teléfono
   function criar(a, b, genes, semilla, nombres, remoto) {
@@ -118,6 +159,7 @@ const Juego = (() => {
     (e.genes === undefined || ['c1', 'c2', 'c3'].every(k => /^#[0-9a-f]{6}$/i.test(e.genes?.[k]))) &&
     (e.acc === undefined || e.acc === null || typeof e.acc === 'string') &&
     ['popos', 'popT', 'malT'].every(k => e[k] === undefined || num(e[k])) && (e.perso === undefined || PERSOS.includes(e.perso)) &&
+    (e.rango === undefined || num(e.rango) && e.rango <= 3) && (e.et === undefined || ['ent', 'dul', 'jug', 'sum', 't'].every(k => num(e.et?.[k]))) &&
     (e.padres === undefined || Array.isArray(e.padres) && e.padres.every(x => typeof x === 'string')) && (e.forma === null || EVOLUCIONES.some(x => x.id === e.forma));
 
   function leer(texto) {
@@ -137,10 +179,11 @@ const Juego = (() => {
       if (e.acc === undefined && g.criaturas[i]) e.acc = g.criaturas[i].acc; // una copia no te quita lo puesto
       e.visto = Math.min(e.visto, Date.now()); g.criaturas[i] = e; ultima = i;
     }
+    g.caja = g.caja.filter(c => !g.criaturas.some(x => x.id === c.id));
     g.activa = ultima; avanzar(); guardar(); return fuera;
   }
 
-  const puedePelear = e => !e.enfermo && e.nacida && !e.muerta && !e.durmiendo && e.n.energia >= 10;
+  const puedePelear = e => e.nacida && (e.muerta || !e.enfermo && !e.durmiendo && e.n.energia >= 10); // los fantasmas siempre pueden
   function registrarPelea(gana, pierde) {
     for (const e of [gana, pierde]) e.n.energia = tope(e.n.energia - 10);
     gana.n.animo = tope(gana.n.animo + 15); gana.victorias++; guardar();
@@ -150,8 +193,8 @@ const Juego = (() => {
   function jugaron(l) { for (const e of l) e.n.animo = tope(e.n.animo + 15); guardar(); }
 
   return {
-    perso,
-    premiar(puntos) { s.n.animo = tope(s.n.animo + Math.min(25, puntos * 2)); s.n.energia = tope(s.n.energia - 8); guardar(); },
+    perso, rumbo, encajar, sacar, llenarCaja, get caja() { return g.caja; },
+    premiar(puntos) { contar('jug'); s.n.animo = tope(s.n.animo + Math.min(25, puntos * 2)); s.n.energia = tope(s.n.energia - 8); guardar(); },
     puedeCriar, criar, jugaron, puedePelear, registrarPelea, MAX, STATS, get s() { return s; }, get todas() { return g.criaturas; }, get activa() { return g.activa; },
     set factor(f) { avanzar(); factor = f; },
     fase, avanzar, guardar, cargar, elegir, nuevo, liberar, exportar, leer, repetidas, importar, puedeEntrenar, entrenar,
