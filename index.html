@@ -170,7 +170,7 @@ function lcd() {
   $('stats').hidden = !s.nacida || s.muerta;
   const nombreForma = id => EVOLUCIONES.find(e => e.id === id)?.nombre;
   $('rumbo').textContent = !s.nacida || s.muerta ? '' : `Etapa: ${Juego.fase()}. ` + (['bebé', 'niño', 'joven'].includes(Juego.fase()) ? `Va camino a: ${nombreForma(Juego.rumbo(s))}.` : s.rango ? `Veterano ${'★'.repeat(s.rango)}` : '');
-  $('salud').textContent = s.nacida ? `Carácter: ${NOMBRE_PERSO[Juego.perso(s)]}. Salud: ${s.enfermo ? 'enfermo' : 'bien'}.` : '';
+  $('salud').textContent = s.nacida ? `Modo: ${s.modo === 'sobreviviente' ? 'sobreviviente' : 'compañero eterno'}. Carácter: ${NOMBRE_PERSO[Juego.perso(s)]}. Salud: ${s.muerta ? 'fantasma' : s.enfermo ? 'enfermo' : 'bien'}.` : '';
   $('familia').textContent = (s.almas?.length ? `Almas absorbidas: ${s.almas.length}. ` : '') + (s.padres ? `Generación ${s.gen}. Hijo de ${s.padres.join(' y ')}.` : '');
   $('stats').textContent = `Fuerza ${s.fuerza}  Velocidad ${s.velocidad}  Defensa ${s.defensa}  Victorias ${s.victorias}`;
   $('nombre').textContent = s.nacida ? c.nombre : 'HUEVO';
