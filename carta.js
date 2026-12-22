@@ -49,8 +49,9 @@
     const cam = new THREE.PerspectiveCamera(30, VENTANA.w / VENTANA.h, 0.1, 50);
     const d = Math.max(f.tam.y, f.tam.x / (VENTANA.w / VENTANA.h)) * 1.3 / (2 * Math.tan(Math.PI / 12)) + f.tam.z / 2;
     cam.position.set(f.centro.x + d * 0.22, f.centro.y + d * 0.16, f.centro.z + d * 0.96); cam.lookAt(f.centro);
-    r.setSize(VENTANA.w, VENTANA.h, false); r.render(otra, cam);
-    const c = lienzo(VENTANA.w, VENTANA.h); c.getContext('2d').drawImage(r.domElement, 0, 0); soltar(f.g);
+    r.setPixelRatio(1); r.setSize(VENTANA.w, VENTANA.h, false); r.render(otra, cam); // sin la densidad del teléfono: si no, sale solo una esquina
+    const c = lienzo(VENTANA.w, VENTANA.h); c.getContext('2d').drawImage(r.domElement, 0, 0, VENTANA.w, VENTANA.h); soltar(f.g);
+    vivo?.medir(); // el visor comparte dibujante: que recupere su tamaño
     return c;
   }
 
@@ -134,11 +135,9 @@
     x.lineWidth = 3;
     for (let r = 60; r < 800; r += 42) { x.strokeStyle = r % 84 ? 'rgba(155,120,240,0.28)' : 'rgba(90,220,230,0.22)'; x.beginPath(); x.arc(AN / 2, AL / 2, r, 0, Math.PI * 2); x.stroke(); }
     // un huevo con estrellita
-    x.fillStyle = '#fdf6e3'; x.beginPath(); x.ellipse(AN / 2, 530, 118, 150, 0, 0, Math.PI * 2); x.fill(); x.lineWidth = 8; x.strokeStyle = '#ffcf3a'; x.stroke();
-    x.fillStyle = '#ff5d8f'; x.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 26 : 60; x.lineTo(AN / 2 + Math.cos(a) * r, 540 + Math.sin(a) * r); } x.fill();
-    texto(x, 'MONO', AN / 2, 230, 92, '#ffcf3a', 560, 'center');
-    texto(x, 'COMPÁRTELA COMO', AN / 2, 846, 22, '#cfc0ff', 600, 'center');
-    texto(x, 'DOCUMENTO', AN / 2, 892, 34, '#7ef0e0', 600, 'center');
+    x.fillStyle = '#fdf6e3'; x.beginPath(); x.ellipse(AN / 2, 590, 130, 165, 0, 0, Math.PI * 2); x.fill(); x.lineWidth = 8; x.strokeStyle = '#ffcf3a'; x.stroke();
+    x.fillStyle = '#ff5d8f'; x.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 26 : 60; x.lineTo(AN / 2 + Math.cos(a) * r, 600 + Math.sin(a) * r); } x.fill();
+    texto(x, 'MONO', AN / 2, 270, 92, '#ffcf3a', 560, 'center');
     grano(x);
     return c;
   }
@@ -213,7 +212,7 @@
     tela.onpointerup = tela.onpointercancel = () => { toque = null; quieto = performance.now() + 2500; };
     const cosas = [a, b, canto];
     let w = 0, h = 0;
-    vivo = { cosas, figura: f, carta, cuadro: 0, gira: (x, y) => { giroX = x; giroY = y; vel = 0; quieto = performance.now() + 1e7; } };
+    vivo = { cosas, figura: f, carta, cuadro: 0, medir: () => { w = h = 0; }, gira: (x, y) => { giroX = x; giroY = y; vel = 0; quieto = performance.now() + 1e7; } };
     const dibujar = ahora => {
       vivo.cuadro = requestAnimationFrame(dibujar);
       const nw = tela.clientWidth, nh = tela.clientHeight;
