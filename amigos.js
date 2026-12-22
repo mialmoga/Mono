@@ -36,7 +36,7 @@ function leerDatos(d) {
   const lista = x => Array.isArray(x) ? x : [];
   return {
     zonas: lista(d?.zonas).filter(z => z in ZONAS),
-    casa: lista(d?.casa).filter(p => MUEBLES.some(m => m[0] === p?.id) && num(p.x, -5, 5) && num(p.z, -5, 5)).slice(0, 14),
+    casa: lista(d?.casa).filter(p => MUEBLES.some(m => m[0] === p?.id) && num(p.x, -5, 5) && num(p.z, -5, 5)).slice(0, 22),
     panteon: lista(d?.panteon).filter(x => Number.isFinite(x?.semilla) && Number.isFinite(x.dias) && typeof x.nombre === 'string' && (x.tipo === null || typeof x.tipo === 'string') && (x.genes === undefined || ['c1', 'c2', 'c3'].every(k => esHex(x.genes?.[k])))).slice(-12).map(x => ({ ...x, nombre: x.nombre.slice(0, 16) })),
     huerto: Array.from({ length: 6 }, (_, i) => { const p = lista(d?.huerto)[i]; return cultivo(p?.c) && Number.isFinite(p.listo) ? { c: p.c, listo: p.listo } : null; }),
     monos: lista(d?.monos).slice(0, 6).map(leerMono).filter(e => e?.nacida && !e.muerta)

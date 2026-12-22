@@ -1,6 +1,8 @@
 // El pueblito: casa con muebles, plaza con tienda y vecinos, y parque con tus otros Monos
 const MUEBLES = [['cama', 'Cama', 40], ['mesa', 'Mesa', 25], ['sillon', 'Sillón', 35], ['planta', 'Planta', 15], ['lampara', 'Lámpara', 20], ['tapete', 'Tapete', 20], ['tele', 'Tele', 60], ['librero', 'Librero', 45],
   ['reloj', 'Reloj', 30], ['hamaca', 'Hamaca', 55], ['pecera', 'Pecera', 70], ['refri', 'Refri', 65], ['consola', 'Consola', 90], ['piano', 'Piano', 120],
+  ['pelotita', 'Pelota', 10], ['cactus', 'Cactus', 15], ['globos', 'Globos', 20], ['puf', 'Puf', 25], ['cuadro', 'Cuadro', 25], ['ventilador', 'Ventilador', 30], ['peluche', 'Osito', 35],
+  ['bonsai', 'Bonsái', 40], ['guitarra', 'Guitarra', 50], ['estufa', 'Estufa', 60], ['tina', 'Tina', 75], ['telescopio', 'Telescopio', 80], ['fuente', 'Fuente', 110], ['cohete', 'Cohete', 140],
   ['calabazon', 'Calabazón', 0], ['trofeopez', 'Pez trofeo', 0], ['veladoras', 'Veladoras', 0], ['copa', 'Copa', 0]]; // precio 0: se ganan
 const VECINOS = [['pico', 'Doña Pico', 1234567, 3.2, 2.6], ['musgo', 'Don Musgo', 7654321, 9.5, 2], ['tita', 'Tita', 24681357, 1.5, -8]]; // [id, nombre, semilla, x, z]
 const COSAS = [['flor', 'la flor'], ['pelota', 'la pelota'], ['llave', 'la llave']];
@@ -27,6 +29,21 @@ function mueble(id) {
   if (id === 'trofeopez') { caja(0.6, 0.55, 0.4, '#8a5a3b', 0, 0.28, 0); poner(g, new THREE.IcosahedronGeometry(0.22, 1), '#ffd21f', 0.05, 0.82, 0).scale.set(1.5, 0.85, 0.6); poner(g, new THREE.ConeGeometry(0.18, 0.25, 4), '#f2a31b', -0.36, 0.82, 0).rotation.z = -Math.PI / 2; caja(0.06, 0.2, 0.06, '#c9c6d8', 0.05, 0.62, 0); }
   if (id === 'veladoras') { caja(0.8, 0.3, 0.4, '#7b4dff', 0, 0.15, 0); for (const [x, h] of [[-0.25, 0.22], [0, 0.34], [0.25, 0.18]]) { caja(0.1, h, 0.1, '#fff7e0', x, 0.3 + h / 2, 0); poner(g, new THREE.ConeGeometry(0.07, 0.15, 5), '#ffb000', x, 0.38 + h, 0); } }
   if (id === 'copa') { caja(0.4, 0.45, 0.4, '#8a5a3b', 0, 0.23, 0); caja(0.1, 0.22, 0.1, '#ffcc22', 0, 0.56, 0); poner(g, new THREE.CylinderGeometry(0.28, 0.12, 0.36, 10), '#ffcc22', 0, 0.85, 0); for (const s of [-1, 1]) poner(g, new THREE.TorusGeometry(0.12, 0.03, 6, 10), '#ffcc22', s * 0.27, 0.88, 0); }
+  const bola = (r, c, x, y, z) => poner(g, new THREE.IcosahedronGeometry(r, 1), c, x, y, z), cilin = (a, b, h, c, x, y, z, n = 10) => poner(g, new THREE.CylinderGeometry(a, b, h, n), c, x, y, z), pico = (r, h, c, x, y, z, n = 6) => poner(g, new THREE.ConeGeometry(r, h, n), c, x, y, z);
+  if (id === 'pelotita') { bola(0.25, '#e8432e', 0, 0.25, 0); cilin(0.253, 0.253, 0.09, '#ffffff', 0, 0.25, 0, 14); }
+  if (id === 'cactus') { cilin(0.22, 0.17, 0.25, '#c8643c', 0, 0.13, 0, 7); cilin(0.13, 0.13, 0.7, '#3f9b45', 0, 0.6, 0, 7); bola(0.13, '#3f9b45', 0, 0.95, 0); for (const [s, y] of [[-1, 0.6], [1, 0.72]]) { caja(0.2, 0.1, 0.1, '#3f9b45', s * 0.18, y, 0); caja(0.1, 0.25, 0.1, '#3f9b45', s * 0.27, y + 0.13, 0); } bola(0.06, '#ff5d8f', 0, 1.09, 0); }
+  if (id === 'globos') { caja(0.18, 0.12, 0.18, '#8a5a3b', 0, 0.06, 0); for (const [x, y, c] of [[-0.3, 1.15, '#e8432e'], [0.02, 1.42, '#3d7bff'], [0.3, 1.1, '#ffd21f']]) { bola(0.2, c, x, y, 0).scale.y = 1.2; caja(0.012, y - 0.3, 0.012, '#f7f3e3', x / 2, (y - 0.2) / 2, 0).rotation.z = -x / y; } }
+  if (id === 'puf') { bola(0.45, '#7b4dff', 0, 0.22, 0).scale.y = 0.55; bola(0.09, '#c08bff', 0, 0.47, 0).scale.y = 0.5; }
+  if (id === 'cuadro') { for (const s of [-1, 1]) caja(0.06, 1.1, 0.06, '#8a5a3b', s * 0.3, 0.55, 0).rotation.z = s * 0.14; caja(0.8, 0.62, 0.07, '#ffcc22', 0, 0.85, 0.06); caja(0.68, 0.5, 0.02, '#bfe9ff', 0, 0.85, 0.11); caja(0.68, 0.18, 0.02, '#62bf5a', 0, 0.69, 0.12); bola(0.08, '#ffd93d', 0.18, 0.98, 0.12); }
+  if (id === 'ventilador') { cilin(0.24, 0.28, 0.08, '#44405a', 0, 0.04, 0); caja(0.08, 0.8, 0.08, '#9a97ad', 0, 0.45, 0); poner(g, new THREE.TorusGeometry(0.34, 0.03, 6, 16), '#c9c6d8', 0, 1, 0.06); for (let i = 0; i < 3; i++) { const a = i * 2.09; caja(0.13, 0.27, 0.03, '#7ad1ff', Math.sin(a) * 0.15, 1 + Math.cos(a) * 0.15, 0.06).rotation.z = -a; } bola(0.08, '#44405a', 0, 1, 0.1); }
+  if (id === 'peluche') { bola(0.27, '#b98252', 0, 0.27, 0); bola(0.22, '#b98252', 0, 0.66, 0.02); for (const s of [-1, 1]) { bola(0.09, '#b98252', s * 0.17, 0.85, 0); bola(0.11, '#8a5a3b', s * 0.22, 0.1, 0.18); bola(0.1, '#8a5a3b', s * 0.27, 0.38, 0.05); bola(0.03, '#1b1030', s * 0.08, 0.7, 0.21); } bola(0.09, '#f6d6c4', 0, 0.61, 0.2); }
+  if (id === 'bonsai') { caja(0.8, 0.3, 0.4, '#8a5a3b', 0, 0.15, 0); caja(0.5, 0.14, 0.3, '#3d7bff', 0, 0.37, 0); caja(0.09, 0.34, 0.09, '#6b4a2b', 0, 0.6, 0).rotation.z = 0.25; for (const [x, y, r] of [[-0.14, 0.86, 0.22], [0.18, 0.74, 0.15], [0.02, 1.02, 0.14]]) bola(r, '#3f9b45', x, y, 0).scale.y = 0.7; }
+  if (id === 'guitarra') { caja(0.3, 0.06, 0.25, '#44405a', 0, 0.03, 0); cilin(0.27, 0.27, 0.14, '#e8a04a', 0, 0.34, 0, 12).rotation.x = Math.PI / 2; cilin(0.2, 0.2, 0.14, '#e8a04a', 0, 0.68, 0, 12).rotation.x = Math.PI / 2; bola(0.08, '#2a1b3e', 0, 0.48, 0.05); caja(0.08, 0.6, 0.06, '#6b4a2b', 0, 1.1, 0); caja(0.16, 0.18, 0.07, '#6b4a2b', 0, 1.45, 0); }
+  if (id === 'estufa') { caja(0.8, 0.7, 0.55, '#f7f3e3', 0, 0.35, 0); caja(0.8, 0.06, 0.55, '#44405a', 0, 0.73, 0); caja(0.55, 0.32, 0.02, '#2a1b3e', 0, 0.3, 0.29); for (const x of [-0.2, 0.2]) cilin(0.13, 0.13, 0.04, '#1b1030', x, 0.78, 0); cilin(0.17, 0.14, 0.2, '#e8432e', 0.2, 0.9, 0); }
+  if (id === 'tina') { caja(1.2, 0.45, 0.7, '#ffffff', 0, 0.32, 0); caja(1.06, 0.06, 0.56, '#7ad1ff', 0, 0.56, 0); for (const x of [-0.5, 0.5]) for (const z of [-0.26, 0.26]) bola(0.09, '#ffcc22', x, 0.07, z); for (const [x, z, r] of [[-0.3, 0.1, 0.12], [-0.14, -0.05, 0.15], [0.02, 0.12, 0.09]]) bola(r, '#f4f8ff', x, 0.63, z); bola(0.11, '#ffd21f', 0.3, 0.68, 0); bola(0.07, '#ffd21f', 0.36, 0.81, 0); caja(0.08, 0.03, 0.06, '#f28a1b', 0.45, 0.8, 0); }
+  if (id === 'telescopio') { for (let i = 0; i < 3; i++) { const a = i * 2.09; caja(0.05, 0.75, 0.05, '#8a5a3b', Math.sin(a) * 0.17, 0.36, Math.cos(a) * 0.17).rotation.set(-Math.cos(a) * 0.42, 0, Math.sin(a) * 0.42); } const tubo = cilin(0.14, 0.09, 0.85, '#3d7bff', 0.05, 0.92, 0); tubo.rotation.z = -0.85; cilin(0.16, 0.16, 0.08, '#ffcc22', 0.35, 1.19, 0).rotation.z = -0.85; }
+  if (id === 'fuente') { cilin(0.65, 0.7, 0.28, '#c9c6d8', 0, 0.14, 0, 14); cilin(0.55, 0.55, 0.06, '#5bb7e8', 0, 0.29, 0, 14); caja(0.16, 0.5, 0.16, '#c9c6d8', 0, 0.5, 0); cilin(0.3, 0.14, 0.12, '#c9c6d8', 0, 0.78, 0); bola(0.12, '#7ad1ff', 0, 0.98, 0); for (let i = 0; i < 5; i++) { const a = i * 1.26; bola(0.06, '#bfe9ff', Math.sin(a) * 0.34, 0.6, Math.cos(a) * 0.34); } }
+  if (id === 'cohete') { cilin(0.24, 0.28, 0.8, '#f7f3e3', 0, 0.62, 0); pico(0.24, 0.42, '#e8432e', 0, 1.23, 0, 10); bola(0.11, '#5bb7e8', 0, 0.78, 0.22); for (let i = 0; i < 3; i++) { const a = i * 2.09 + 1.05; caja(0.06, 0.34, 0.24, '#e8432e', Math.sin(a) * 0.33, 0.3, Math.cos(a) * 0.33).rotation.y = a; } pico(0.14, 0.2, '#ffb000', 0, 0.14, 0).rotation.x = Math.PI; }
   return g;
 }
 
@@ -228,7 +245,7 @@ function abrirMuebles() {
         if (bolsa.monedas < precio) { sonar('no'); cerrarMenu(); return contar_aviso(`Te faltan ${precio - bolsa.monedas} monedas.`); }
         bolsa.monedas -= precio; bolsa.muebles = { ...bolsa.muebles, [id]: 1 }; guardarBolsa(); sonar('nace'); return abrirMuebles();
       }
-      if ((bolsa.casa || []).length >= 14) { cerrarMenu(); return contar_aviso('Ya no cabe más.'); }
+      if ((bolsa.casa || []).length >= 22) { cerrarMenu(); return contar_aviso('Ya no cabe más.'); }
       const x = Math.max(-3.6, Math.min(3.6, Math.round(pueblo.x * 2) / 2)), z = Math.max(-3, Math.min(2.5, Math.round(pueblo.z * 2) / 2));
       bolsa.casa = [...(bolsa.casa || []), { id, x, z }]; bolsa.muebles[id]--; guardarBolsa(); sonar('mimo');
       cerrarMenu(); pintarMuebles(); contar_aviso(`Pusiste: ${nombre}.`);

@@ -71,7 +71,7 @@ function restaurarExtras(b) {
   if (Array.isArray(b.medallas)) bolsa.medallas = [...new Set([...(bolsa.medallas || []), ...b.medallas.filter(x => typeof x === 'string')])];
   const ids = MUEBLES.map(m => m[0]);
   for (const id of ids) { const n = b.muebles?.[id]; if (Number.isInteger(n) && n > 0) bolsa.muebles = { ...bolsa.muebles, [id]: Math.min(14, Math.max(n, bolsa.muebles?.[id] || 0)) }; }
-  if (!bolsa.casa?.length && Array.isArray(b.casa)) bolsa.casa = b.casa.filter(p => ids.includes(p?.id) && Number.isFinite(p.x) && Number.isFinite(p.z)).slice(0, 14);
+  if (!bolsa.casa?.length && Array.isArray(b.casa)) bolsa.casa = b.casa.filter(p => ids.includes(p?.id) && Number.isFinite(p.x) && Number.isFinite(p.z)).slice(0, 22);
   if (Number.isInteger(b.torneo)) bolsa.torneo = Math.max(bolsa.torneo || 0, Math.min(6, b.torneo));
   window.restaurarFinca?.(b);
   if (Array.isArray(b.premios)) bolsa.premios = [...new Set([...(bolsa.premios || []), ...b.premios.filter(x => typeof x === 'string')])];
