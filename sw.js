@@ -1,6 +1,6 @@
 // Red primero; sin internet usa la copia guardada
-const C='mono-34';
-self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(["./", "carcasa.js", "crianza.js", "fuente.woff2", "premios.js", "anima.js", "arcade.js", "duelo.js", "cerebro.js", "mente.js", "poderes.js", "misiones.js", "navidad.js", "pueblo.js", "comidas.js", "torneo.js", "huerto.js", "inventario.js", "mente-ui.js", "laberinto.js", "mapa.js", "caja.js", "vida.js", "criatura.js", "estilo.css", "efectos.js", "evoluciones.js", "icono-192.png", "icono-512.png", "index.html", "jsQR.js", "juego.js", "juegos-ui.js", "juegos.js", "manifest.webmanifest", "menu.js", "peleas.js", "qrcode.js", "red.js", "three.min.js", "tipos.js"])).then(()=>self.skipWaiting())));
+const C='mono-35';
+self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(["./", "carcasa.js", "crianza.js", "fuente.woff2", "premios.js", "anima.js", "arcade.js", "duelo.js", "cerebro.js", "mente.js", "poderes.js", "misiones.js", "navidad.js", "pueblo.js", "comidas.js", "torneo.js", "huerto.js", "inventario.js", "mesa.js", "mente-ui.js", "laberinto.js", "mapa.js", "caja.js", "vida.js", "criatura.js", "estilo.css", "efectos.js", "evoluciones.js", "icono-192.png", "icono-512.png", "index.html", "jsQR.js", "juego.js", "juegos-ui.js", "juegos.js", "manifest.webmanifest", "menu.js", "peleas.js", "qrcode.js", "red.js", "three.min.js", "tipos.js"])).then(()=>self.skipWaiting())));
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET')return;
   e.respondWith(fetch(e.request).then(r=>{if(r.ok){const k=r.clone();caches.open(C).then(c=>c.put(e.request,k))}return r})

@@ -72,7 +72,7 @@ function mensajeReto(m) {
   const el = leerRival(m);
   if (!el) return;
   if (m.t === 'reto') {
-    if (ocupado()) return Red.enviar({ t: 'noreto' });
+    if (ocupado() || window.hayMesa?.()) return Red.enviar({ t: 'noreto' });
     suReto = el; miReto = null; irA('pelear'); $('red').hidden = false; llenar(); pintarReto();
     const que = el.riesgo === 'muerte' ? 'A MUERTE' : el.riesgo === 'apuesta' ? `por ${nombrePuesta(el.puesta)}` : 'amistoso';
     redDice(`${nombreDe(el.criatura)} te reta (${{ arcade: 'arcade', auto: 'automática', laberinto: 'laberinto', gato: 'gato', ppt: 'piedra, papel o tijera' }[el.forma]}, ${que}). Elige tu Mono.`);

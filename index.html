@@ -25,7 +25,7 @@
     </div>
     <div id="panel" hidden>
       <section data-tab="cuidar"><h1 id="nombre"></h1><div id="barras"></div><div id="stats"></div><p id="rumbo"></p><p id="salud"></p><p id="familia"></p><div id="misiones"></div></section>
-      <section data-tab="jugar"><div class="fila"><button id="pueblobtn">Pueblo</button><button id="explorar">Explorar</button><button id="laberinto">Laberinto</button><button id="mentebtn">Mente</button></div><div id="mentesel" hidden><div class="fila"><select id="mentejuego" aria-label="Juego a entrenar"><option value="gato">Gato</option><option value="ppt">Piedra, papel o tijera</option></select></div><p id="mentenota"></p><div class="fila"><button id="mentecontigo">Jugar conmigo</button><button id="mentesola">Practicar solo</button></div><div class="fila"><select id="menterival" aria-label="Rival de duelo"></select><button id="menteduelo">Duelo</button></div></div><div id="labsel" hidden><p id="labnota"></p><div class="fila"><button id="labpractica">Practicar</button></div><div class="fila"><select id="plab" class="poder" data-para="lab" aria-label="Power-up" hidden></select></div><div class="fila"><select id="labrival" aria-label="Rival de carrera"></select><button id="labcarrera">Carrera</button></div></div><div class="fila"><button id="lluviaya">Lluvia de comida</button><button id="abrirjuegos">Entre dos</button></div><div id="jugar" hidden>
+      <section data-tab="jugar"><div class="fila"><button id="pueblobtn">Pueblo</button><button id="explorar">Explorar</button><button id="laberinto">Laberinto</button><button id="mentebtn">Mente</button></div><div class="fila"><button id="naval">Batalla naval</button><button id="loteria">Lotería</button></div><div id="mentesel" hidden><div class="fila"><select id="mentejuego" aria-label="Juego a entrenar"><option value="gato">Gato</option><option value="ppt">Piedra, papel o tijera</option></select></div><p id="mentenota"></p><div class="fila"><button id="mentecontigo">Jugar conmigo</button><button id="mentesola">Practicar solo</button></div><div class="fila"><select id="menterival" aria-label="Rival de duelo"></select><button id="menteduelo">Duelo</button></div></div><div id="labsel" hidden><p id="labnota"></p><div class="fila"><button id="labpractica">Practicar</button></div><div class="fila"><select id="plab" class="poder" data-para="lab" aria-label="Power-up" hidden></select></div><div class="fila"><select id="labrival" aria-label="Rival de carrera"></select><button id="labcarrera">Carrera</button></div></div><div class="fila"><button id="lluviaya">Lluvia de comida</button><button id="abrirjuegos">Entre dos</button></div><div id="jugar" hidden>
   <div class="fila"><select id="cualjuego" aria-label="Juego"></select></div>
   <div class="fila"><select id="p0" aria-label="Primera criatura"></select><select id="p1" aria-label="Segunda criatura"></select></div>
   <div class="fila"><button id="empezar">Jugar</button></div>
@@ -44,6 +44,7 @@
     <div class="fila"><select id="pred" class="poder" data-para="red" aria-label="Power-up" hidden></select></div>
     <div class="fila"><select id="puesta" aria-label="Tu apuesta" hidden></select><button id="retarred">Retar</button><button id="aceptarreto" hidden>Aceptar reto</button><button id="norreto" hidden>No</button></div>
     <div class="fila"><select id="juegored" aria-label="Juego"></select><button id="invitar">Invitar a jugar</button><button id="aceptar" hidden>Aceptar</button></div>
+    <div class="fila"><button id="navalred">Naval</button><button id="loteriared">Lotería</button></div>
     <div class="fila"><button id="criarred">Criar juntos</button><button id="criarok" hidden>Aceptar cría</button></div></div>
   <details id="texto"><summary>Sin cámara: usar texto</summary>
     <textarea id="mio" readonly placeholder="Tu código"></textarea><textarea id="suyo" placeholder="Código del otro"></textarea>
@@ -404,6 +405,7 @@ Object.assign(Red.en, {
     $('duelo').hidden = false; llenar(); redDice('Conectados. Elige tu Mono y reta.'); miReto = suReto = null; pintarReto();
   },
   mensaje(m) {
+    if (m.t === 'mesa') return window.mensajeMesa?.(m);
     if (['invita', 'acepta', 'jugada', 'salgo'].includes(m.t)) return mensajeJuego(m);
     if (m.t === 'cria' || m.t === 'criaok') return mensajeCria(m);
     if (['reto', 'acepto', 'va', 'noreto'].includes(m.t)) return mensajeReto(m);
@@ -414,7 +416,7 @@ Object.assign(Red.en, {
     if (!miListo) redDice('Tu rival ya está listo.');
     intentar();
   },
-  cerrado() { miReto = suReto = null; pintarReto(); cortarLucha(); if (partida?.yo != null) terminar(); $('aceptar').hidden = true; redInicio('Se cerró la conexión.'); }
+  cerrado() { window.mesaCerrada?.(); miReto = suReto = null; pintarReto(); cortarLucha(); if (partida?.yo != null) terminar(); $('aceptar').hidden = true; redInicio('Se cerró la conexión.'); }
 });
 function intentar() {
   if (!miListo || !suListo || pelea || partida) return;
@@ -531,5 +533,5 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 <script src="anima.js"></script>
 <script src="caja.js"></script>
 <script src="arcade.js"></script><script src="duelo.js"></script><script src="laberinto.js"></script><script src="mente-ui.js"></script>
-<script src="mapa.js"></script><script src="misiones.js"></script><script src="navidad.js"></script><script src="comidas.js"></script><script src="pueblo.js"></script><script src="torneo.js"></script><script src="huerto.js"></script><script src="inventario.js"></script>
+<script src="mapa.js"></script><script src="misiones.js"></script><script src="navidad.js"></script><script src="comidas.js"></script><script src="pueblo.js"></script><script src="torneo.js"></script><script src="huerto.js"></script><script src="inventario.js"></script><script src="mesa.js"></script>
 <script src="carcasa.js"></script></body></html>
