@@ -84,3 +84,6 @@ h1{font-size:14px;margin:6px 0 14px}
 #lcd #acciones{grid-template-columns:repeat(6,1fr)}
 #lcd[data-hora=tarde] #pantalla{background:linear-gradient(#f2b98a,#e9d9a4 55%,#d4e3b0)}
 #lcd[data-hora=noche] #pantalla{background:radial-gradient(circle at 78% 26%,#fff6c4 0 13px,#0000 14px),radial-gradient(circle,#fff 0 1.5px,#0000 2px) 0 0/67px 83px,linear-gradient(#232a5c,#4a5488 60%,#8d97b4)}
+.globo{position:absolute;left:50%;top:56px;transform:translateX(-50%);max-width:80%;width:max-content;background:#fff;color:#2a3519;border:2px solid #2a3519;border-radius:10px;padding:6px 8px;font-size:8px;pointer-events:none;z-index:2;animation:brota .15s ease-out}
+.globo::after{content:'';position:absolute;left:50%;bottom:-6px;width:8px;height:8px;margin-left:-4px;background:#fff;border-right:2px solid #2a3519;border-bottom:2px solid #2a3519;transform:rotate(45deg)}
+@keyframes brota{from{transform:translateX(-50%) scale(.3)}}

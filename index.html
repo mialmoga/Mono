@@ -483,6 +483,7 @@ render.setAnimationLoop(ms => {
     if (pelea) cuadroPelea(); else if (partida) cuadroPartida(); else cuadroLluvia();
   } else if (huevo) huevo.visible = true;
   window.cuadroVida?.();
+  window.cuadroAnima?.();
   sombra.visible = !pelea && !partida && !lluvia && !s.muerta;
   sombra.position.x = s.nacida ? c.grupo.position.x : 0; sombra.scale.set(0.8, 0.65, 1);
   render.render(escena, camara);
@@ -494,4 +495,5 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 <script src="crianza.js"></script>
 <script src="premios.js"></script>
 <script src="vida.js"></script>
+<script src="anima.js"></script>
 <script src="carcasa.js"></script></body></html>

@@ -185,10 +185,13 @@ const Criaturas = (() => {
   }
 
   // Accesorios: se acomodan según la cabeza y los ojos de cada criatura
-  function accesorio(inner, ojos, f, id) {
+  function accesorio(inner, piezas, f, id) {
+    const ojos = piezas.ojos, testa = piezas.testa;
     if (!id) return;
     const top = f.cy + f.H, k = Math.max(0.75, Math.min(1.15, f.W / 0.7));
     const g = new THREE.Group(); inner.add(g);
+    // gorros y lentes siguen a la cabeza
+    if (testa && id !== 'bufanda') { testa.add(g); g.position.y = -testa.position.y; }
     const cono = (r, h, c, x, y, z, rz = 0) => part(g, new THREE.ConeGeometry(r, h, 8), toon(c), { p: [x, y, z], r: [0, 0, rz], o: 0 })
       .add(new THREE.Mesh(new THREE.ConeGeometry(r + 0.03, h + 0.07, 8), borde));
     const cil = (r, h, c, y) => part(g, G.cyl, toon(c), { p: [0, y, 0], s: [r, h, r], o: 0.04 });
@@ -204,10 +207,26 @@ const Criaturas = (() => {
     if (id === 'corona') { cil(0.3 * k, 0.14, '#ffcc22', top + 0.04); for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; cono(0.09, 0.22, '#ffcc22', Math.sin(a) * 0.23 * k, top + 0.2, Math.cos(a) * 0.23 * k); } bola(0.06, '#e0457b', 0, top + 0.05, 0.31 * k); }
     if (id === 'chistera') { cil(0.46 * k, 0.06, '#2a1b3e', top); cil(0.29 * k, 0.48 * k, '#2a1b3e', top + 0.26 * k); cil(0.3 * k, 0.1, '#e0457b', top + 0.09); }
     if (id === 'lentes') {
-      const par = ojos.slice(0, 2);
+      const par = ojos.slice(0, 2).map(o => ({ userData: o.userData, position: o.position.clone().setY(o.position.y + (testa ? testa.position.y : 0)) }));
       for (const o of par) { const r = o.userData.r; part(g, new THREE.TorusGeometry(r * 1.15, 0.035, 5, 14), NE, { p: [o.position.x, o.position.y, o.position.z + r * 0.75], o: 0 }); }
       if (par.length === 2) { const [a, b] = par; part(g, G.box, NE, { p: [(a.position.x + b.position.x) / 2, a.position.y, a.position.z + a.userData.r * 0.75], s: [Math.max(0.05, Math.abs(b.position.x - a.position.x) - a.userData.r * 2.2), 0.04, 0.04], o: 0 }); }
     }
+  }
+
+  // Parte el modelo en piezas móviles: cabeza (si el cuerpo tiene cuello), patas y brazos
+  function articular(inner, piezas, forma) {
+    piezas.patas = inner.children.filter(o => o.position.y < 0.2 && Math.abs(o.position.x) > 0.1)
+      .map(o => ({ o, y: o.position.y, z: o.position.z, ph: Math.sign(o.position.x) }));
+    if (!piezas.brazos.length && (forma === 'peludo' || forma === 'dino'))
+      inner.children.filter(o => Math.abs(o.position.x) > 0.4 && o.position.y > 0.55 && o.position.y < 0.85 && o.position.z > 0.05)
+        .forEach(g => piezas.brazos.push({ g, base: g.rotation.z, ph: Math.sign(g.position.x) }));
+    const cuello = { peludo: 0.9, dino: 0.98, pear: 1.1 }[forma];
+    if (!cuello) return;
+    const testa = new THREE.Group(); testa.position.y = cuello;
+    const mover = (de, a) => [...de.children].filter(o => o !== testa && o.position.y > cuello).forEach(o => { o.position.y -= cuello; a.add(o); });
+    for (const [grupos, lista] of [[piezas.nino, 'nino'], [piezas.adulto, 'adulto']])
+      for (const G0 of [...grupos]) { const sub = new THREE.Group(); mover(G0, sub); testa.add(sub); piezas[lista].push(sub); }
+    mover(inner, testa); inner.add(testa); piezas.testa = testa;
   }
 
   // La semilla decide la familia de formas, así se ve igual en cualquier teléfono
@@ -230,13 +249,15 @@ const Criaturas = (() => {
     const nombre = silaba() + silaba() + (r() < 0.3 ? silaba() : '');
 
     const { inner, piezas, col, cabeza } = hecho;
+    const forma = genes?.forma || (esClasica(semilla) ? tipo.id : rasgos(semilla).shape);
     // Normaliza tamaño para que todas quepan en pantalla y en la arena
     inner.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(inner);
     inner.scale.setScalar(Math.min(1, 1.75 / bb.max.y, 0.9 / Math.max(bb.max.x, -bb.min.x)));
     const grupo = new THREE.Group(); grupo.add(inner);
+    articular(inner, piezas, forma);
     for (const k in piezas.boca) piezas.boca[k].visible = k === 'smile';
-    return { grupo, ...piezas, ponerAcc: id => accesorio(inner, piezas.ojos, cabeza, id), semilla, tipo: tipo.nombre, tipoId: tipo.id, col, nombre: nombre[0].toUpperCase() + nombre.slice(1),
+    return { grupo, ...piezas, ponerAcc: id => accesorio(inner, piezas, cabeza, id), forma, semilla, tipo: tipo.nombre, tipoId: tipo.id, col, nombre: nombre[0].toUpperCase() + nombre.slice(1),
       etapa(fase) { piezas.nino.forEach(g => g.visible = fase !== 'bebé'); piezas.adulto.forEach(g => g.visible = fase === 'adulto'); } };
   }
 
