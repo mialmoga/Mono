@@ -14,6 +14,7 @@ $('acciones').addEventListener('click', () => { if (abierta()) irA(null); }, tru
 let foco = null;
 const visibles = q => [...document.querySelectorAll(q)].filter(e => e.offsetParent && !e.disabled);
 function opciones() {
+  if ($('libreta') && !$('libreta').hidden) return visibles('#libreta button, #libreta summary');
   if ($('mesa') && !$('mesa').hidden) return visibles('#mesa button');
   if (pelea || lucha || laber) return visibles('#salir');
   if (partida) return visibles('#jugadas button, #fin');

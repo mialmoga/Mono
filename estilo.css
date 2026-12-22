@@ -179,3 +179,17 @@ body:not(.peleando) #lcd.sleeping:not(.mono) #pantalla canvas{z-index:1;filter:b
 #lcd #mesa button.grito{background:#c8283c;color:#fff;border-color:#c8283c;font-size:11px}
 #mesa>.aviso{margin:2px 40px 4px}
 #mesa .loteria+.fila{margin:4px 0 0}
+/* libretita y foto */
+#tools{flex-wrap:wrap;justify-content:center}
+#lcd #libreta{position:absolute;inset:0;z-index:10;background:var(--lcd);color:var(--tinta);overflow-y:auto;padding:6px;text-align:left;font-size:7px;line-height:1.8}
+#lcd #libreta[hidden]{display:none}
+#libreta h2{font-size:10px;margin:4px 0 8px}
+#lcd #libreta .cierra{float:right;font-size:6px;padding:3px 4px}
+#libreta summary{cursor:pointer;border:2px solid var(--tinta);padding:5px;margin:4px 0;clear:both}
+#libreta details[open] summary{background:var(--tinta);color:var(--lcd)}
+#libreta p{margin:5px 2px}
+#visor{position:fixed;inset:0;z-index:50;background:rgba(16,15,28,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+#visor[hidden]{display:none}
+#visor img{max-width:88vw;max-height:76vh;border-radius:6px}
+#visor div{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#visor button{font:inherit;font-size:10px;padding:10px;background:#2b2a44;color:#c9c8ee;border:2px solid #56549a}

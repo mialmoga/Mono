@@ -1,0 +1,25 @@
+// La libretita: cómo se juega, por temas
+const GUIA = [
+  ['Cuidarlo', ['La manzana abre la despensa. Muchas golosinas lo enferman.', 'Luna: dormir. Gota: bañar. Moño: jugar. Pesa: entrenar. Cruz: curar.', 'Toca a tu Mono para hacerle mimos.', 'Cada Mono tiene una comida favorita. ¡Adivínala!']],
+  ['Crecer', ['Huevo, bebé, niño, joven, adulto, viejo y fantasma.', 'Cómo lo cuidas y entrenas decide en qué se convierte.', 'Compañero eterno nunca muere. Sobreviviente sí, si lo descuidas.', 'Dos adultos bien cuidados pueden tener un huevo (Guardería, Criar).']],
+  ['Monedas', ['Lluvia de comida, misiones del día y medallas.', 'Favores a los vecinos del pueblo.', 'Vender lo que cosechas y pescas en la tienda.', 'Explorar encuentra huevos y criaturas.']],
+  ['El pueblo', ['Entra por Juegos, Pueblo. Muévete con la palanca.', 'Tu casa: compra muebles y ponlos donde estás parado.', 'La tienda: comprar y vender.', 'La arena: 6 rivales. Con 2 victorias se abre el bosque (norte) y con 4 la playa (este).']],
+  ['Huerto y pesca', ['El huerto está a la izquierda de tu casa: sembrar, regar y cosechar.', 'Zanahoria 1 h, jitomate 3 h, cempasúchil 4 h, fresa 6 h, calabaza 8 h.', 'Pesca en la orilla de la playa: espera quieto y jala cuando diga ¡PICA!', 'El pez luna solo sale de noche.']],
+  ['Panteón', ['Arriba a la derecha del pueblo. Ahí quedan los que se fueron.', 'Llévales cempasúchil. De noche salen a platicar.']],
+  ['Competir', ['Pelea arcade: palanca y botones.', 'Laberinto y Mente: mientras más practica, mejor compite.', 'Batalla naval y lotería están en Juegos.', 'Los power-ups se compran en la tienda.']],
+  ['Con amigos', ['En Juegos o Pelear toca Otro teléfono. Uno crea la sala y el otro se une.', 'Escaneen los QR. Deben estar en el mismo wifi o hotspot.', 'Pueden pelear, apostar, criar y jugar juntos.', 'Ojo: a muerte, quien pierde queda de fantasma.']],
+  ['Tus cosas', ['Guardería, Mis cosas: todo lo que tienes y cómo conseguir lo que falta.', 'La Caja guarda Monos sin que pase el tiempo.', 'Guardería, Exportar, Respaldo: guarda todo. Hazlo de vez en cuando.', 'Para regalar un Mono sin tus cosas, exporta solo el personaje.']]];
+const libreta = Object.assign(document.createElement('div'), { id: 'libreta', hidden: true });
+$('lcd').append(libreta);
+function abrirGuia() {
+  if (!libreta.hidden) { libreta.hidden = true; return; }
+  const cerrarG = Object.assign(document.createElement('button'), { textContent: 'Cerrar', className: 'cierra', onclick: () => libreta.hidden = true });
+  libreta.replaceChildren(cerrarG, Object.assign(document.createElement('h2'), { textContent: 'Libretita' }), ...GUIA.map(([tema, renglones]) => {
+    const d = document.createElement('details');
+    d.append(Object.assign(document.createElement('summary'), { textContent: tema }), ...renglones.map(r => Object.assign(document.createElement('p'), { textContent: r })));
+    d.ontoggle = () => { if (d.open) for (const o of libreta.querySelectorAll('details')) if (o !== d) o.open = false; };
+    return d;
+  }));
+  libreta.hidden = false; libreta.scrollTop = 0;
+}
+$('guia').onclick = abrirGuia;
