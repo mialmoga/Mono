@@ -73,3 +73,43 @@ $('criarya').onclick = () => {
 };
 document.querySelectorAll('nav button').forEach(x => x.addEventListener('click', () => { $('cria').hidden = $('album').hidden = true; }));
 descubrir(); setInterval(descubrir, 2000);
+
+// --- Criar entre dos teléfonos: cada quien se queda con un huevo gemelo ---
+let ofertaCria = null, miOferta = null;
+function candidato() {
+  Juego.avanzar();
+  const e = Juego.todas.find(x => String(x.id) === $('mia').value);
+  if (Juego.todas.length >= Juego.MAX) redDice(`Tu guardería está llena (${Juego.MAX}).`);
+  else if (!e || !Juego.puedeCriar(e)) redDice('Elige un adulto sano, cuidado y descansado.');
+  else return JSON.parse(JSON.stringify(e));
+}
+function nacerJuntos(mio, otro, primero, semilla) {
+  const par = primero ? [mio, otro] : [otro, mio];
+  const genes = Criaturas.cruzar(...par.map(e => Criaturas.genesDe(e.semilla, e.tipo, e.genes)), semilla);
+  const real = Juego.todas.find(e => e.id === mio.id);
+  // el orden de los padres es el mismo en ambos teléfonos
+  if (!real || !Juego.puedeCriar(real) || Juego.todas.length >= Juego.MAX) return redDice('Tu Mono ya no puede criar.');
+  const a = primero ? real : otro, b = primero ? otro : real;
+  const ok = primero ? Juego.criar(a, b, genes, semilla, par.map(nombreDe), true) : Juego.criar(real, otro, genes, semilla, par.map(nombreDe), true);
+  if (!ok) return redDice('No se pudo criar.');
+  if (!primero) { const h = Juego.todas[Juego.activa]; h.tipo = par[(semilla >>> 2) % 2].tipo; h.perso = semilla % 10 < 8 ? Juego.perso(par[(semilla >>> 4) % 2]) : h.perso; Juego.guardar(); }
+  $('red').hidden = true; irA(null); cambiar(); sonar('nace'); corazones(6); decir('¡Huevo nuevo de los dos! Tócalo 3 veces.'); lcd();
+}
+$('criarred').onclick = () => {
+  miOferta = candidato();
+  if (miOferta) { Red.enviar({ t: 'cria', criatura: miOferta }); redDice('Propuesta enviada…'); }
+};
+$('criarok').onclick = () => {
+  const mio = candidato();
+  if (!mio || !ofertaCria || pelea || partida) return;
+  const semilla = crypto.getRandomValues(new Uint32Array(1))[0], otro = ofertaCria;
+  ofertaCria = null; $('criarok').hidden = true;
+  Red.enviar({ t: 'criaok', criatura: mio, semilla }); nacerJuntos(mio, otro, false, semilla);
+};
+function mensajeCria(m) {
+  const [otro] = Juego.leer(JSON.stringify({ app: 'tamagotchi', v: 1, criaturas: [m.criatura] }));
+  if (m.t === 'cria') {
+    ofertaCria = otro; irA('pelear'); $('red').hidden = false; $('criarok').hidden = false;
+    redDice('Te proponen criar juntos. Elige tu Mono y acepta.');
+  } else if (miOferta && Number.isInteger(m.semilla)) { nacerJuntos(miOferta, otro, true, m.semilla >>> 0); miOferta = null; }
+}

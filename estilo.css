@@ -81,3 +81,6 @@ h1{font-size:14px;margin:6px 0 14px}
 .articulo canvas{width:100%;aspect-ratio:1;image-rendering:pixelated;background:var(--lcd)}
 #lluvia{display:flex;justify-content:flex-end;padding:0 6px}
 #lcd #lluvia button{font-size:7px;padding:5px}
+#lcd #acciones{grid-template-columns:repeat(6,1fr)}
+#lcd[data-hora=tarde] #pantalla{background:linear-gradient(#f2b98a,#e9d9a4 55%,#d4e3b0)}
+#lcd[data-hora=noche] #pantalla{background:radial-gradient(circle at 78% 26%,#fff6c4 0 13px,#0000 14px),radial-gradient(circle,#fff 0 1.5px,#0000 2px) 0 0/67px 83px,linear-gradient(#232a5c,#4a5488 60%,#8d97b4)}

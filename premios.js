@@ -52,7 +52,7 @@ function bocado(tipo) {
 }
 function empezarLluvia() {
   Juego.avanzar(); const s = Juego.s;
-  const no = !s.nacida || s.muerta ? 'Necesitas una criatura nacida.' : s.durmiendo ? 'Shh, está durmiendo.' : s.n.energia < 8 ? 'Está muy cansado para jugar.' : null;
+  const no = !s.nacida || s.muerta ? 'Necesitas una criatura nacida.' : s.enfermo ? 'Se siente mal. Cúralo primero.' : s.durmiendo ? 'Shh, está durmiendo.' : s.n.energia < 8 ? 'Está muy cansado para jugar.' : null;
   if (no) { decir(no); sonar('no'); return lcd(); }
   irA(null); cerrar(); accion = null;
   const m = Criaturas.crear(s.semilla, s.tipo, s.genes); vestir(m, s); m.grupo.scale.multiplyScalar(0.75); escena.add(m.grupo);
@@ -102,3 +102,19 @@ caja.addEventListener('pointerdown', apuntar); caja.addEventListener('pointermov
 caja.style.touchAction = 'none';
 $('lluviaya').onclick = empezarLluvia;
 $('fuera').onclick = salirLluvia;
+
+// Restaura monedas, compras y álbum de un respaldo completo
+function restaurar(x) {
+  if (!x) return;
+  const b = x.bolsa;
+  if (b && Number.isInteger(b.monedas) && b.monedas >= 0 && Array.isArray(b.comprados)) {
+    bolsa.monedas = b.monedas;
+    bolsa.comprados = [...new Set([...bolsa.comprados, ...b.comprados.filter(id => ARTICULOS.some(a => a[0] === id))])];
+    guardarBolsa();
+  }
+  for (const [k, d] of Object.entries(x.album || {})) {
+    const genes = d?.genes === undefined || ['c1', 'c2', 'c3'].every(c => /^#[0-9a-f]{6}$/i.test(d.genes?.[c]));
+    if (/^[fre]:[a-z]+$/.test(k) && !album[k] && Number.isFinite(d?.semilla) && genes) album[k] = d;
+  }
+  try { localStorage.setItem(CLAVE_ALBUM, JSON.stringify(album)); } catch {}
+}
