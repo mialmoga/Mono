@@ -42,8 +42,8 @@ function hacerPueblo() {
   poner(g, new THREE.CylinderGeometry(0.18, 0.22, 0.9, 8), '#c9c6d8', 6, 0.75, 0); poner(g, new THREE.IcosahedronGeometry(0.25, 1), '#bfe9ff', 6, 1.3, 0);
   solido(6, 0, 2.3, 2.3);
   const arbol = (x, z, k = 1) => { poner(g, new THREE.CylinderGeometry(0.14 * k, 0.18 * k, 0.6 * k, 6), '#8a5a2b', x, 0.3 * k, z); poner(g, new THREE.ConeGeometry(0.7 * k, 1.3 * k, 7), '#3f8f52', x, 1.2 * k, z); solido(x, z, 0.5 * k, 0.5 * k); };
-  [[-13, -10], [-4, -9], [-1, -6.5], [10.5, -8], [12.5, -3], [12, 6], [5, 8], [-1, 9.5], [-12.5, 3], [-10, 10], [-3, 3], [13, -10], [1, 6]].forEach(a => arbol(...a));
-  for (let i = 0; i < 40; i++) { const x = (i * 7.31) % 27 - 13.5, z = (i * 4.77) % 23 - 11.5; poner(g, new THREE.IcosahedronGeometry(0.08, 0), ['#ff8ab0', '#fff27a', '#ffffff'][i % 3], x, 0.07, z); }
+  [[-13, -10], [-4, -9], [-1, -6.5], [8, -10.5], [12.5, -3], [12, 6], [5, 8], [-1, 9.5], [-12.5, 3], [-10, 10], [-3, 3], [1, 6]].forEach(a => arbol(...a));
+  for (let i = 0; i < 40; i++) { const x = (i * 7.31) % 27 - 13.5, z = (i * 4.77) % 23 - 11.5; if (x > 9 && z < -6 || x < -10 && z > -7.2 && z < -4.4) continue; poner(g, new THREE.IcosahedronGeometry(0.08, 0), ['#ff8ab0', '#fff27a', '#ffffff'][i % 3], x, 0.07, z); }
   for (const x of [-9.5, -4.5]) caja(1.2, 0.3, 0.45, '#b98252', x, 0.25, 8.5); // bancas
   // arena
   poner(g, new THREE.CylinderGeometry(2.1, 2.2, 0.25, 14), '#c9c6d8', 9, 0.12, 8); poner(g, new THREE.CylinderGeometry(1.85, 1.85, 0.06, 14), '#e8c98a', 9, 0.27, 8);
@@ -59,6 +59,7 @@ function hacerPueblo() {
   for (let x = -14; x <= 14; x += 0.8) if (Math.abs(x + 2) > 1.2) caja(0.16, 0.6, 0.16, '#b98252', x, 0.3, -12.4);
   for (let z = -12; z <= 12; z += 0.8) if (Math.abs(z - 2) > 1.2) caja(0.16, 0.6, 0.16, '#b98252', 14.6, 0.3, z);
   for (const [nombre, x, z, w, d] of [['bosque', -2, -12.4, 2.4, 0.3], ['playa', 14.6, 2, 0.3, 2.4]]) if (!abierta_zona(nombre)) cercas[nombre] = caja(w, 0.8, d, '#e8432e', x, 0.4, z);
+  armarFinca(g, muros);
   return { g, muros, cercas };
 }
 function hacerInterior() {
@@ -107,6 +108,7 @@ function empezarPueblo() {
   P.salvajes = []; P.objetos = [];
   for (const zona of ['bosque', 'playa']) if (abierta_zona(zona)) poblar(P, zona);
   P.cosa = poner(P.g, new THREE.OctahedronGeometry(0.28), '#ff5d8f', 0, 0.4, 0);
+  prepararFinca(P);
   pueblo = P; pintarMuebles(); mostrarPueblo(true);
 }
 function mostrarPueblo(si) {
@@ -299,8 +301,10 @@ function opcionesCerca() {
     }
     return { texto: 'Tu casa', l: l.slice(0, 2) };
   }
+  const finca = cercaFinca(P, a);
+  if (finca) return finca;
   if (a(...PUERTA_CASA, 1)) return { texto: 'Tu casa', l: [['Entrar', () => entrarCasa(true)]] };
-  if (a(...PUERTA_TIENDA, 1.2)) return { texto: 'La tienda', l: [['Comprar', abrirTienda]] };
+  if (a(...PUERTA_TIENDA, 1.2)) return { texto: 'La tienda', l: [['Comprar', abrirTienda], ['Vender', abrirVenta]] };
   if (a(9, 5.6, 1.6)) return { texto: 'La arena', l: [['Torneo', abrirArena]] };
   const w = P.salvajes.find(w => a(w.x, w.z, 1.4));
   if (w) return { texto: `¡Un ${w.m.nombre} salvaje!`, l: [['Retar', () => retarSalvaje(w)]] };
@@ -317,6 +321,7 @@ function opcionesCerca() {
 }
 function entrarCasa(si) {
   const P = pueblo;
+  if (P.pesca) recogerCana();
   P.dentro = si; P.g.visible = !si; P.interior.visible = si;
   [P.x, P.z] = si ? [0, 2.2] : [PUERTA_CASA[0], PUERTA_CASA[1] + 0.9];
   $('lcd').classList.toggle('adentro', si);
@@ -356,6 +361,7 @@ function cuadroPueblo() {
   }
   pasearMonos(dt);
   if (!P.dentro) recoger();
+  cuadroFinca(P, anda);
   for (const w of P.salvajes) { w.m.grupo.position.y = (w.datos.muerta ? 0.35 : 0) + Math.abs(Math.sin(t * 3 + w.x)) * 0.12; w.m.grupo.rotation.y = Math.hypot(P.x - w.x, P.z - w.z) < 4 ? Math.atan2(P.x - w.x, P.z - w.z) : Math.sin(t * 0.6 + w.z); }
   if (P.dentro) { camara.position.set(P.x * 0.3, 7, 8.2); camara.lookAt(P.x * 0.3, 0, 0); }
   else { camara.position.set(P.x, 5.2, P.z + 6.2); camara.lookAt(P.x, 0.5, P.z - 0.4); }

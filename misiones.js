@@ -4,7 +4,8 @@ const DIARIAS = [['comer', 'Dale de comer 3 veces', 3, 8], ['banar', 'Báñalo',
   ['entrenar', 'Entrénalo 2 veces', 2, 10], ['ganar', 'Gana una competencia', 1, 15], ['favor', 'Haz un favor a un vecino', 1, 12]]; // [evento, texto, veces, monedas]
 const MEDALLAS = [['huevo', 'Primer nacimiento', 1, 20], ['comer', 'Cocinero', 50, 30], ['banar', 'Muy limpio', 20, 30], ['mimo', 'Apapachador', 200, 30],
   ['dulce', 'Goloso', 25, 20], ['explorar', 'Explorador', 15, 40], ['practicar', 'Cerebrito', 40, 50], ['ganar', 'Campeón', 10, 50], ['ganar', 'Leyenda', 50, 150],
-  ['cria', 'Criador', 3, 50], ['cromos', 'Coleccionista', 15, 60], ['favor', 'Buen vecino', 15, 60], ['torneo', 'Campeón del pueblo', 6, 100]];
+  ['cria', 'Criador', 3, 50], ['cromos', 'Coleccionista', 15, 60], ['favor', 'Buen vecino', 15, 60], ['torneo', 'Campeón del pueblo', 6, 100],
+  ['cosechar', 'Granjero', 20, 40], ['pescar', 'Pescador', 30, 40], ['flor', 'Buen recuerdo', 7, 30]];
 const hoy = () => new Date().toLocaleDateString('sv'); // AAAA-MM-DD local
 
 // Las 3 de hoy salen de la fecha: no cambian aunque cierres el juego

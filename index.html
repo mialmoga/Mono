@@ -293,7 +293,7 @@ $('liberar').onclick = () => {
     liberarAntes = Date.now(); b.textContent = '¿Seguro?'; setTimeout(() => b.textContent = 'Liberar', 3000);
     sonar('no'); decir('Se irá para siempre. Toca otra vez para liberar.'); return lcd();
   }
-  b.textContent = 'Liberar'; Juego.liberar(); cambiar();
+  b.textContent = 'Liberar'; window.recordar?.(Juego.s); Juego.liberar(); cambiar();
 };
 function descargar(tipo) {
   Juego.avanzar(); Juego.guardar();
@@ -531,5 +531,5 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 <script src="anima.js"></script>
 <script src="caja.js"></script>
 <script src="arcade.js"></script><script src="duelo.js"></script><script src="laberinto.js"></script><script src="mente-ui.js"></script>
-<script src="mapa.js"></script><script src="misiones.js"></script><script src="navidad.js"></script><script src="comidas.js"></script><script src="pueblo.js"></script><script src="torneo.js"></script>
+<script src="mapa.js"></script><script src="misiones.js"></script><script src="navidad.js"></script><script src="comidas.js"></script><script src="pueblo.js"></script><script src="torneo.js"></script><script src="huerto.js"></script>
 <script src="carcasa.js"></script></body></html>

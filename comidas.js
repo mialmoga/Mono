@@ -21,9 +21,9 @@ const despensa = Object.assign(document.createElement('div'), { id: 'comidas', h
 $('lcd').append(despensa);
 const favorita = s => COMIDAS[(s.semilla >>> 5) % COMIDAS.length][0];
 function pintarDespensa() {
-  despensa.replaceChildren(...COMIDAS.map(f => {
-    const b = document.createElement('button'); b.className = f[7] ? 'golosina' : '';
-    b.append(Object.assign(document.createElement('span'), { textContent: f[1] }), Object.assign(document.createElement('small'), { textContent: f[2] ? `$${f[2]}` : 'gratis' }));
+  despensa.replaceChildren(...[...COMIDAS, ...window.despensaExtra?.() || []].map(f => {
+    const b = document.createElement('button'); b.className = f[7] ? 'golosina' : f[8] ? 'mio' : '';
+    b.append(Object.assign(document.createElement('span'), { textContent: f[1] }), Object.assign(document.createElement('small'), { textContent: f[8] ? `x${cuantos(f[0])}` : f[2] ? `$${f[2]}` : 'gratis' }));
     b.onclick = () => servir(f);
     return b;
   }));
@@ -35,7 +35,8 @@ function servir(f) {
   const encanta = favorita(Juego.s) === id, no = Juego.alimentar(f, encanta);
   if (no) { decir(no); sonar('no'); return lcd(); }
   if (precio) { bolsa.monedas -= precio; guardarBolsa(); }
-  comidaNueva.clear(); comidaNueva.add(platillo(id));
+  if (f[8]) darCosa(id, -1);
+  comidaNueva.clear(); comidaNueva.add(window.platilloExtra?.(id) || platillo(id));
   accion = { id: 'comer', t0: t }; sonar('comer'); corazones(encanta ? 6 : 2);
   const s = Juego.s;
   if (s.enfermo && f[7]) decir('¡Demasiados dulces! Se enfermó.');
