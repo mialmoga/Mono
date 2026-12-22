@@ -72,6 +72,16 @@ const Juego = (() => {
   }
 
   function elegir(i) { g.activa = i; s = g.criaturas[i]; guardar(); }
+  // Crianza: dos adultos bien cuidados, con un día de descanso entre crías
+  const puedeCriar = e => e.nacida && !e.muerta && !e.durmiendo && fase(e) === 'adulto' &&
+    e.edad - (e.ultimaCria ?? -99) >= 24 && Object.values(e.n).reduce((a, b) => a + b) / 4 >= 50;
+  function criar(a, b, genes, semilla, nombres) {
+    if (g.criaturas.length >= MAX || a === b || !puedeCriar(a) || !puedeCriar(b)) return false;
+    const h = huevo();
+    Object.assign(h, { semilla, genes, tipo: azar() % 2 ? a.tipo : b.tipo, padres: nombres, gen: Math.max(a.gen || 1, b.gen || 1) + 1, modo: a.modo });
+    for (const p of [a, b]) p.ultimaCria = p.edad;
+    g.criaturas.push(h); elegir(g.criaturas.length - 1); return true;
+  }
   function nuevo() {
     if (g.criaturas.length >= MAX) return false;
     g.criaturas.push(huevo()); elegir(g.criaturas.length - 1); return true;
@@ -92,7 +102,9 @@ const Juego = (() => {
     STATS.every(k => e[k] === undefined || num(e[k]) && e[k] <= 99) &&
     (e.victorias === undefined || num(e.victorias)) &&
     (e.id === undefined || num(e.id)) && ['eterno', 'sobreviviente'].includes(e.modo) &&
-    (e.tipo === null || typeof e.tipo === 'string') && (e.forma === null || EVOLUCIONES.some(x => x.id === e.forma));
+    (e.tipo === null || typeof e.tipo === 'string') &&
+    (e.genes === undefined || ['c1', 'c2', 'c3'].every(k => /^#[0-9a-f]{6}$/i.test(e.genes?.[k]))) &&
+    (e.padres === undefined || Array.isArray(e.padres) && e.padres.every(x => typeof x === 'string')) && (e.forma === null || EVOLUCIONES.some(x => x.id === e.forma));
 
   function leer(texto) {
     const d = JSON.parse(texto), l = d?.criaturas;
@@ -123,7 +135,7 @@ const Juego = (() => {
   function jugaron(l) { for (const e of l) e.n.animo = tope(e.n.animo + 15); guardar(); }
 
   return {
-    jugaron, puedePelear, registrarPelea, MAX, STATS, get s() { return s; }, get todas() { return g.criaturas; }, get activa() { return g.activa; },
+    puedeCriar, criar, jugaron, puedePelear, registrarPelea, MAX, STATS, get s() { return s; }, get todas() { return g.criaturas; }, get activa() { return g.activa; },
     set factor(f) { avanzar(); factor = f; },
     fase, avanzar, guardar, cargar, elegir, nuevo, liberar, exportar, leer, repetidas, importar, puedeEntrenar, entrenar,
     hacer(a) {

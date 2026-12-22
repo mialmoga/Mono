@@ -21,7 +21,7 @@
       <nav><button data-ir="cuidar" aria-label="Estado" aria-pressed="false"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M1 0h1v1h-1zM2 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM0 1h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1z"/></svg><span>Estado</span></button><button data-ir="jugar" aria-label="Juegos" aria-pressed="false"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM0 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM5 2h1v1h-1zM7 2h1v1h-1zM0 3h1v1h-1zM7 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM5 4h1v1h-1zM7 4h1v1h-1zM0 5h1v1h-1zM7 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1z"/></svg><span>Juegos</span></button><button data-ir="pelear" aria-label="Pelear" aria-pressed="false"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M6 0h1v1h-1zM7 0h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM0 6h1v1h-1zM2 6h1v1h-1zM4 6h1v1h-1zM0 7h1v1h-1zM1 7h1v1h-1z"/></svg><span>Pelear</span></button><button data-ir="guarderia" aria-label="Guardería" aria-pressed="false"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M3 0h1v1h-1zM4 0h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1z"/></svg><span>Guardería</span></button></nav>
     </div>
     <div id="panel" hidden>
-      <section data-tab="cuidar"><h1 id="nombre"></h1><div id="barras"></div><div id="stats"></div></section>
+      <section data-tab="cuidar"><h1 id="nombre"></h1><div id="barras"></div><div id="stats"></div><p id="familia"></p></section>
       <section data-tab="jugar"><div class="fila"><button id="abrirjuegos">Juegos</button></div><div id="jugar" hidden>
   <div class="fila"><select id="cualjuego" aria-label="Juego"></select></div>
   <div class="fila"><select id="p0" aria-label="Primera criatura"></select><select id="p1" aria-label="Segunda criatura"></select></div>
@@ -42,7 +42,9 @@
     <textarea id="mio" readonly placeholder="Tu código"></textarea><textarea id="suyo" placeholder="Código del otro"></textarea>
     <button id="usar">Usar código pegado</button></details>
   <div class="fila"><button id="cortar">Cerrar conexión</button></div>
-</div><section data-tab="guarderia"><div class="fila" id="guarderia"></div><div class="fila"><button id="otro" aria-pressed="false">Nuevo huevo</button><button id="liberar" aria-pressed="false">Liberar</button></div><div class="fila"><button id="exportar">Exportar</button><button id="importar">Importar</button></div><input id="archivo" type="file" accept=".json,application/json" hidden><div class="fila" id="cuales" hidden>
+</div><section data-tab="guarderia"><div class="fila" id="guarderia"></div><div class="fila"><button id="otro" aria-pressed="false">Nuevo huevo</button><button id="liberar" aria-pressed="false">Liberar</button></div><div class="fila"><button id="criar">Criar</button><button id="veralbum">Álbum</button></div><div id="cria" hidden>
+  <div class="fila"><select id="c0" aria-label="Primer padre"></select><select id="c1" aria-label="Segundo padre"></select></div>
+  <div class="fila"><button id="criarya">¡Criar!</button></div></div><div id="album" hidden></div><div class="fila"><button id="exportar">Exportar</button><button id="importar">Importar</button></div><input id="archivo" type="file" accept=".json,application/json" hidden><div class="fila" id="cuales" hidden>
   <button id="una">Solo esta</button><button id="todas">Toda la guardería</button>
 </div><div class="fila" id="confirma" hidden>
   <button id="si">Sí, cargar</button><button id="no" aria-pressed="false">Cancelar</button>
@@ -106,7 +108,7 @@ function armar() {
   const s = Juego.s, nueva = [s.id, s.semilla, s.nacida, Juego.fase(), s.forma].join();
   if (nueva === clave) return;
   clave = nueva; soltar(c?.grupo); soltar(huevo); huevo = null;
-  c = Criaturas.crear(s.semilla, s.tipo); s.tipo = c.tipoId;
+  c = Criaturas.crear(s.semilla, s.tipo, s.genes); s.tipo = c.tipoId;
   if (!s.nacida) { huevo = Criaturas.huevo(c.col); escena.add(huevo); return; }
   alto = vestir(c, s); escena.add(c.grupo);
 }
@@ -127,7 +129,7 @@ function decir(txt) { aviso = txt; avisoHasta = Date.now() + 2500; }
 const nombres = new Map();
 function nombreDe(e) {
   const k = e.semilla + ':' + e.tipo;
-  if (!nombres.has(k)) nombres.set(k, Criaturas.crear(e.semilla, e.tipo).nombre);
+  if (!nombres.has(k)) nombres.set(k, Criaturas.crear(e.semilla, e.tipo, e.genes).nombre);
   return nombres.get(k);
 }
 let lista = '';
@@ -144,6 +146,7 @@ function lcd() {
     }));
   }
   $('stats').hidden = !s.nacida || s.muerta;
+  $('familia').textContent = s.padres ? `Generación ${s.gen}. Hijo de ${s.padres.join(' y ')}.` : '';
   $('stats').textContent = `Fuerza ${s.fuerza}  Velocidad ${s.velocidad}  Defensa ${s.defensa}  Victorias ${s.victorias}`;
   $('nombre').textContent = s.nacida ? c.nombre : 'HUEVO';
   const tono = s.semilla % 360, raiz = document.documentElement.style;
@@ -312,7 +315,7 @@ $('iniciar').onclick = () => {
 function arrancar(datos, quienes, estrategias, semilla) {
   const res = Peleas.simular(datos, estrategias, semilla);
   const modelos = quienes.map((e, i) => {
-    const m = Criaturas.crear(e.semilla, e.tipo); vestir(m, e); escena.add(m.grupo);
+    const m = Criaturas.crear(e.semilla, e.tipo, e.genes); vestir(m, e); escena.add(m.grupo);
     m.grupo.scale.setScalar(0.8); m.grupo.rotation.y = i ? -1 : 1;
     return m;
   });
@@ -473,4 +476,5 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 </script>
 <script src="juegos-ui.js"></script>
 <script src="efectos.js"></script><script src="menu.js"></script>
+<script src="crianza.js"></script>
 <script src="carcasa.js"></script></body></html>

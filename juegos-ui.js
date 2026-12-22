@@ -22,7 +22,7 @@ function empezar(idJuego, criaturas, yo) {
   const juego = JUEGOS.find(j => j.id === idJuego);
   cerrar(); $('jugar').hidden = $('retar').hidden = true; accion = null;
   const modelos = criaturas.map((e, i) => {
-    const m = Criaturas.crear(e.semilla, e.tipo); vestir(m, e); escena.add(m.grupo);
+    const m = Criaturas.crear(e.semilla, e.tipo, e.genes); vestir(m, e); escena.add(m.grupo);
     m.grupo.scale.setScalar(0.8); m.grupo.position.x = i ? 1.2 : -1.2; m.grupo.rotation.y = i ? -0.7 : 0.7;
     return m;
   });

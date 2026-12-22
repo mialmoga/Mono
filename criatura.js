@@ -48,12 +48,36 @@ const Criaturas = (() => {
     return T;
   }
 
-  function cuerpo(semilla) {
-    const T = rasgos(semilla), R = azar(semilla ^ 0x1234567), inner = new THREE.Group();
+  const aHex = (h, s, l) => '#' + new THREE.Color().setHSL(h, s, l).getHexString();
+  function genesNuevos(semilla) {
+    const T = rasgos(semilla);
+    return { forma: T.shape, c1: aHex(T.hue, T.sat, T.lig), c2: aHex(T.hue2, T.sat, T.lig - 0.06), c3: aHex(T.hue, T.sat * 0.6, Math.min(0.9, T.lig + 0.26)),
+      ojos: T.eyes, tamOjo: T.eyeSize, sepOjo: T.eyeGap, estiloOjo: T.eyeStyle, orejas: T.ears, cuernos: T.horns, cola: T.tail,
+      brazos: T.arms, pies: T.feet, antena: T.antenna, manchas: T.spots, mejillas: T.cheeks, alas: T.wings, raro: null };
+  }
+
+  // Traduce una criatura clásica a genes, para que pueda heredarlos
+  function genesClasicos(tipo, al, uno, col) {
+    let oreja = null, conos = 0;
+    tipo.armar({ al, col, bola() {}, ojos() {}, cono() { conos++; },
+      uno(l) { const v = uno(l); if (l.includes('redonda')) oreja = v; return v; } });
+    const g = { forma: tipo.id, c1: col.piel, c2: col.acento, c3: col.panza, ojos: 2, tamOjo: 1.15, sepOjo: 1, estiloOjo: 'big',
+      orejas: 'none', cuernos: 'none', cola: 'none', brazos: false, pies: false, antena: 'none', manchas: 'none', mejillas: false, alas: 'none', raro: null };
+    if (tipo.id === 'peludo') Object.assign(g, { orejas: { pico: 'cone', redonda: 'ball', larga: 'bunny' }[oreja] || 'cone', cola: 'ball', brazos: true, pies: true });
+    if (tipo.id === 'gota') Object.assign(g, conos ? { cuernos: 'one' } : { antena: 'one' });
+    if (tipo.id === 'dino') Object.assign(g, { cuernos: 'two', alas: 'small', cola: 'cone', brazos: true, pies: true });
+    return g;
+  }
+
+  function cuerpo(semilla, g) {
+    const T = { shape: g.forma, eyes: g.ojos, eyeSize: g.tamOjo, eyeGap: g.sepOjo, eyeStyle: g.estiloOjo, ears: g.orejas, horns: g.cuernos,
+      tail: g.cola, arms: g.brazos, feet: g.pies, antenna: g.antena, spots: g.manchas, cheeks: g.mejillas, wings: g.alas,
+      hue: new THREE.Color(g.c1).getHSL({}).h };
+    const R = azar(semilla ^ 0x1234567), inner = new THREE.Group();
     const piezas = { ojos: [], brazos: [], orejas: [], alas: [], antenas: [], cola: null, boca: null, nino: [], adulto: [] };
     const hsl = (h, s, l) => new THREE.Color().setHSL(h, s, l);
-    const mM = toon(hsl(T.hue, T.sat, T.lig)), mS = toon(hsl(T.hue2, T.sat, T.lig - 0.06)), mL = toon(hsl(T.hue, T.sat * 0.6, Math.min(0.9, T.lig + 0.26)));
-    let core, f;
+    const mM = toon(g.c1), mS = toon(g.c2), mL = toon(g.c3);
+    let core, f, hocico = 0;
     switch (T.shape) {
       case 'tall': core = f = { cy: 1.1, W: 0.72, H: 1.1, D: 0.7 }; part(inner, G.sph, mM, { p: [0, 1.1, 0], s: [0.72, 1.1, 0.7] }); break;
       case 'wide': core = f = { cy: 0.68, W: 1.15, H: 0.68, D: 0.9 }; part(inner, G.sph, mM, { p: [0, 0.68, 0], s: [1.15, 0.68, 0.9] }); break;
@@ -61,6 +85,15 @@ const Criaturas = (() => {
         part(inner, G.sph, mS, { p: [0, 0.62, 0], s: [0.95, 0.62, 0.85] }); part(inner, G.sph, mM, { p: [0, 1.57, 0], s: [0.7, 0.6, 0.62] }); break;
       case 'gem': core = f = { cy: 1, W: 0.85, H: 1, D: 0.85, k: 0.92 }; part(inner, G.ico, mM, { p: [0, 1, 0], s: [0.85, 1, 0.85] }); break;
       case 'cube': core = f = { cy: 0.8, W: 0.85, H: 0.8, D: 0.8, box: true }; part(inner, G.box, mM, { p: [0, 0.8, 0], s: [1.7, 1.6, 1.6] }); break;
+      case 'peludo': core = { cy: 0.55, W: 0.55, H: 0.5, D: 0.47 }; f = { cy: 1.3, W: 0.66, H: 0.56, D: 0.56 };
+        part(inner, G.sph, mM, { p: [0, 0.55, 0], s: [0.55, 0.5, 0.47] }); part(inner, G.sph, mL, { p: [0, 0.48, 0.3], s: [0.36, 0.33, 0.22], o: 0 });
+        part(inner, G.sph, mM, { p: [0, 1.3, 0], s: [0.66, 0.56, 0.56] }); part(inner, G.sph, mS, { p: [0, 1.2, 0.56], s: [0.09, 0.07, 0.07], o: 0 }); break;
+      case 'dino': core = { cy: 0.65, W: 0.55, H: 0.6, D: 0.5 }; f = { cy: 1.38, W: 0.55, H: 0.48, D: 0.5 }; hocico = 0.82;
+        part(inner, G.sph, mM, { p: [0, 0.65, 0], s: [0.55, 0.6, 0.5] }); part(inner, G.sph, mL, { p: [0, 0.57, 0.33], s: [0.37, 0.42, 0.22], o: 0 });
+        part(inner, G.sph, mM, { p: [0, 1.38, 0.05], s: [0.55, 0.48, 0.5] }); part(inner, G.sph, mM, { p: [0, 1.2, 0.48], s: [0.32, 0.22, 0.27] });
+        [-1, 1].forEach(x => part(inner, G.sph, NE, { p: [x * 0.1, 1.27, 0.74], s: S3(0.03), o: 0 })); break;
+      case 'gota': core = f = { cy: 0.8, W: 0.85, H: 0.8, D: 0.72 }; part(inner, G.sph, mM, { p: [0, 0.8, 0], s: [0.85, 0.8, 0.72] });
+        part(inner, G.sph, mL, { p: [0, 0.45, 0.47], s: [0.48, 0.32, 0.3], o: 0 }); break;
       default: core = f = { cy: 0.82, W: 0.95, H: 0.82, D: 0.85 }; part(inner, G.sph, mM, { p: [0, 0.82, 0], s: [0.95, 0.82, 0.85] });
     }
     const top = f.cy + f.H;
@@ -75,7 +108,7 @@ const Criaturas = (() => {
       part(g, G.sph, BL, { p: [er * 0.28, er * 0.34, er * 0.75], s: S3(er * 0.24), o: 0 });
       piezas.ojos.push(g);
     }
-    const my = f.cy - 0.3 * f.H, mg = new THREE.Group(); mg.position.set(0, my, zde(f, 0, my) + 0.02); inner.add(mg);
+    const my = hocico ? 1.11 : f.cy - (g.forma === 'gota' ? 0.12 : 0.3) * f.H, mg = new THREE.Group(); mg.position.set(0, my, hocico || zde(f, 0, my) + (g.forma === 'gota' ? 0.08 : 0.02)); inner.add(mg);
     piezas.boca = {
       smile: part(mg, G.tor, NE, { r: [0, 0, Math.PI], p: [0, 0.05, 0], o: 0 }), sad: part(mg, G.tor, NE, { p: [0, -0.03, 0], o: 0 }),
       open: part(mg, G.sph, NE, { s: [0.09, 0.07, 0.04], o: 0 }), flat: part(mg, G.box, NE, { s: [0.12, 0.025, 0.03], o: 0 })
@@ -119,7 +152,9 @@ const Criaturas = (() => {
       const g = new THREE.Group(); g.position.set(s * core.W * 0.8, core.cy + 0.2 * core.H, -core.D * 0.5); A.add(g);
       part(g, G.cone3, mL, { p: [s * 0.3, 0.15, 0], s: [0.3, 0.6, 0.07], r: [0, 0, -s * 1.2] }); piezas.alas.push({ g, sx: s });
     });
-    return { inner, piezas, col: { piel: '#' + mM.color.clone().convertLinearToSRGB().getHexString() } };
+    if (g.raro === 'brillante') [[-0.95, 0.5], [0.95, 1.2], [-0.7, 1.7], [0.6, 0.2]].forEach(([x, y]) =>
+      part(inner, new THREE.OctahedronGeometry(1), new THREE.MeshBasicMaterial({ color: '#fff27a' }), { p: [x, y, 0.3], s: S3(0.09), o: 0.03 }));
+    return { inner, piezas, col: { piel: g.c1 } };
   }
 
   // Formas clásicas (las de tipos.js) con el acabado low-poly toon
@@ -147,7 +182,7 @@ const Criaturas = (() => {
   // La semilla decide la familia de formas, así se ve igual en cualquier teléfono
   const esClasica = semilla => azar(semilla ^ 0x51ED270B)() < 0.5;
 
-  function crear(semilla, tipoId) {
+  function crear(semilla, tipoId, genes) {
     // Misma secuencia de azar que en fase 9: cada criatura conserva nombre, familia y colores
     const r = azar(semilla), al = (a, b) => a + r() * (b - a), uno = l => l[Math.floor(r() * l.length)];
     const sorteo = uno(tipos), tipo = tipos.find(x => x.id === tipoId) || sorteo, h = r();
@@ -155,10 +190,10 @@ const Criaturas = (() => {
     const colClasico = { piel: color(0, 0.7, 0.66), panza: color(0.06, 0.8, 0.86), acento: color(uno([0.1, 0.5, 0.85]), 0.75, 0.57) };
 
     let hecho;
-    if (esClasica(semilla)) hecho = { ...clasica(tipo, al, uno, colClasico), col: colClasico };
+    if (!genes && esClasica(semilla)) hecho = { ...clasica(tipo, al, uno, colClasico), col: colClasico };
     else {
       tipo.armar({ al, uno, col: {}, bola() {}, cono() {}, ojos() {} });
-      hecho = cuerpo(semilla);
+      hecho = cuerpo(semilla, genes || genesNuevos(semilla));
     }
     const silaba = () => uno(['mo', 'pi', 'ku', 'za', 'lu', 'ne', 'bo', 'ti', 'ra', 'chi']);
     const nombre = silaba() + silaba() + (r() < 0.3 ? silaba() : '');
@@ -174,6 +209,35 @@ const Criaturas = (() => {
       etapa(fase) { piezas.nino.forEach(g => g.visible = fase !== 'bebé'); piezas.adulto.forEach(g => g.visible = fase === 'adulto'); } };
   }
 
+  function genesDe(semilla, tipoId, genes) {
+    if (genes) return genes;
+    if (!esClasica(semilla)) return genesNuevos(semilla);
+    const r = azar(semilla), al = (a, b) => a + r() * (b - a), uno = l => l[Math.floor(r() * l.length)];
+    const sorteo = uno(tipos), tipo = tipos.find(x => x.id === tipoId) || sorteo, h = r();
+    const color = (dh, s, l) => '#' + new THREE.Color().setHSL((h + dh) % 1, s, l, THREE.SRGBColorSpace).getHexString();
+    const col = { piel: color(0, 0.7, 0.66), panza: color(0.06, 0.8, 0.86), acento: color(uno([0.1, 0.5, 0.85]), 0.75, 0.57) };
+    return genesClasicos(tipo, al, uno, col);
+  }
+
+  // Hijo: cada gen viene de un padre; a veces muta
+  function cruzar(a, b, semilla) {
+    const r = azar(semilla), uno = l => l[Math.floor(r() * l.length)], h = {};
+    for (const k of Object.keys(a)) h[k] = r() < 0.5 ? a[k] : b[k];
+    for (const k of ['c1', 'c2', 'c3']) if (r() < 0.25) h[k] = '#' + new THREE.Color(a[k]).lerp(new THREE.Color(b[k]), 0.5).getHexString();
+    if (r() < 0.2) {
+      const [k, l] = uno([['orejas', ['cone', 'ball', 'bunny', 'fin']], ['cuernos', ['one', 'two']], ['cola', ['ball', 'cone', 'curl']],
+        ['antena', ['one', 'two']], ['manchas', ['dots', 'belly']], ['alas', ['small']], ['ojos', [1, 3]]]);
+      h[k] = uno(l);
+    }
+    h.raro = null;
+    if (r() < 0.1) {
+      h.raro = uno(['dorado', 'sombra', 'brillante']);
+      if (h.raro === 'dorado') Object.assign(h, { c1: '#ffc928', c2: '#e88f12', c3: '#fff0a8' });
+      if (h.raro === 'sombra') Object.assign(h, { c1: '#5b4b86', c2: '#362b59', c3: '#b9a8e6' });
+    }
+    return h;
+  }
+
   function huevo(col) {
     const g = new THREE.Group(), r = azar(parseInt(col.piel.slice(1), 16));
     const f = { cy: 0.9, W: 0.7, H: 0.9, D: 0.7 }, base = toon(new THREE.Color().setHSL(r(), 0.55, 0.82)), mancha = toon(col.piel);
@@ -185,5 +249,5 @@ const Criaturas = (() => {
     return g;
   }
 
-  return { tipo: t => tipos.push(t), crear, huevo, toon };
+  return { tipo: t => tipos.push(t), crear, genesDe, cruzar, huevo, toon };
 })();

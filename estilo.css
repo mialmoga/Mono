@@ -71,3 +71,8 @@ h1{font-size:14px;margin:6px 0 14px}
 #lcd #panel{bottom:76px}
 #lcd:has(#panel:not([hidden])) #info{min-height:34px;display:flex;align-items:center;justify-content:center}
 #lcd:has(#panel:not([hidden])) :is(#modos,#entreno){display:none}
+.cromos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.cromos figure{margin:0;border:2px solid var(--tinta);padding:2px;font-size:7px}
+.cromos canvas,.cromos b{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated}
+.cromos b{display:flex;align-items:center;justify-content:center;font-size:22px}
+#familia{margin:8px 0}
