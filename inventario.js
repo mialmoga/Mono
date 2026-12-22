@@ -3,7 +3,8 @@
 const LOGROS = [['acc', 'paja', 'Cosecha 10 veces', () => bolsa.total?.cosechar || 0, 10], ['acc', 'pescador', 'Pesca 15 peces', () => bolsa.total?.pescar || 0, 15],
   ['acc', 'catrina', 'Deja 5 flores en el panteón', () => bolsa.total?.flor || 0, 5], ['mueble', 'calabazon', 'Cosecha 5 veces', () => bolsa.total?.cosechar || 0, 5],
   ['mueble', 'trofeopez', 'Pesca 5 peces', () => bolsa.total?.pescar || 0, 5], ['mueble', 'veladoras', 'Deja 3 flores en el panteón', () => bolsa.total?.flor || 0, 3],
-  ['mueble', 'copa', 'Gana todo el torneo', () => bolsa.torneo || 0, 6]];
+  ['mueble', 'copa', 'Gana todo el torneo', () => bolsa.torneo || 0, 6],
+  ['mueble', 'acuario', 'Junta los 8 peces del mar', () => Object.keys(bolsa.acuario || {}).length, 8]];
 const logro = (clase, id) => LOGROS.find(l => l[0] === clase && l[1] === id);
 
 // Entrega una sola vez cada premio cumplido
@@ -77,6 +78,7 @@ function pintarCosas() {
     titulo(`Accesorios ${mios} de ${ARTICULOS.length}`), rejilla(accs),
     titulo(`Muebles ${casa} de ${MUEBLES.length}`), rejilla(muebles),
     titulo('Fondos'), rejilla(fondos),
+    titulo(`Peces del mar ${Object.keys(bolsa.acuario || {}).length} de 8`), rejilla(window.Mar?.coleccion(ficha) || []),
     titulo('Poderes'), renglon(poderes),
     titulo('Cosecha y pesca'), renglon(comida || 'Vacía por ahora.'));
 }

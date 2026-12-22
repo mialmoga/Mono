@@ -3,6 +3,7 @@ const MUEBLES = [['cama', 'Cama', 40], ['mesa', 'Mesa', 25], ['sillon', 'Sillón
   ['reloj', 'Reloj', 30], ['hamaca', 'Hamaca', 55], ['pecera', 'Pecera', 70], ['refri', 'Refri', 65], ['consola', 'Consola', 90], ['piano', 'Piano', 120],
   ['pelotita', 'Pelota', 10], ['cactus', 'Cactus', 15], ['globos', 'Globos', 20], ['puf', 'Puf', 25], ['cuadro', 'Cuadro', 25], ['ventilador', 'Ventilador', 30], ['peluche', 'Osito', 35],
   ['bonsai', 'Bonsái', 40], ['guitarra', 'Guitarra', 50], ['estufa', 'Estufa', 60], ['tina', 'Tina', 75], ['telescopio', 'Telescopio', 80], ['fuente', 'Fuente', 110], ['cohete', 'Cohete', 140],
+  ['concha', 'Cama concha', 65], ['cofre', 'Cofre', 50], ['ancla', 'Ancla', 35], ['acuario', 'Gran acuario', 0],
   ['calabazon', 'Calabazón', 0], ['trofeopez', 'Pez trofeo', 0], ['veladoras', 'Veladoras', 0], ['copa', 'Copa', 0]]; // precio 0: se ganan
 const VECINOS = [['pico', 'Doña Pico', 1234567, 3.2, 2.6], ['musgo', 'Don Musgo', 7654321, 9.5, 2], ['tita', 'Tita', 24681357, 1.5, -8]]; // [id, nombre, semilla, x, z]
 const COSAS = [['flor', 'la flor'], ['pelota', 'la pelota'], ['llave', 'la llave']];
@@ -44,6 +45,13 @@ function mueble(id) {
   if (id === 'telescopio') { for (let i = 0; i < 3; i++) { const a = i * 2.09; caja(0.05, 0.75, 0.05, '#8a5a3b', Math.sin(a) * 0.17, 0.36, Math.cos(a) * 0.17).rotation.set(-Math.cos(a) * 0.42, 0, Math.sin(a) * 0.42); } const tubo = cilin(0.14, 0.09, 0.85, '#3d7bff', 0.05, 0.92, 0); tubo.rotation.z = -0.85; cilin(0.16, 0.16, 0.08, '#ffcc22', 0.35, 1.19, 0).rotation.z = -0.85; }
   if (id === 'fuente') { cilin(0.65, 0.7, 0.28, '#c9c6d8', 0, 0.14, 0, 14); cilin(0.55, 0.55, 0.06, '#5bb7e8', 0, 0.29, 0, 14); caja(0.16, 0.5, 0.16, '#c9c6d8', 0, 0.5, 0); cilin(0.3, 0.14, 0.12, '#c9c6d8', 0, 0.78, 0); bola(0.12, '#7ad1ff', 0, 0.98, 0); for (let i = 0; i < 5; i++) { const a = i * 1.26; bola(0.06, '#bfe9ff', Math.sin(a) * 0.34, 0.6, Math.cos(a) * 0.34); } }
   if (id === 'cohete') { cilin(0.24, 0.28, 0.8, '#f7f3e3', 0, 0.62, 0); pico(0.24, 0.42, '#e8432e', 0, 1.23, 0, 10); bola(0.11, '#5bb7e8', 0, 0.78, 0.22); for (let i = 0; i < 3; i++) { const a = i * 2.09 + 1.05; caja(0.06, 0.34, 0.24, '#e8432e', Math.sin(a) * 0.33, 0.3, Math.cos(a) * 0.33).rotation.y = a; } pico(0.14, 0.2, '#ffb000', 0, 0.14, 0).rotation.x = Math.PI; }
+  if (id === 'concha') { // cama de concha
+    cilin(0.68, 0.45, 0.22, '#ffb3c7', 0, 0.12, 0, 9); cilin(0.56, 0.56, 0.08, '#fff0f5', 0, 0.27, 0, 9); bola(0.17, '#ffffff', 0, 0.4, -0.3);
+    for (let i = -3; i <= 3; i++) pico(0.14, 0.75, i % 2 ? '#ff8ab0' : '#ffb3c7', Math.sin(i * 0.36) * 0.62, 0.55 - Math.abs(i) * 0.04, -0.55, 5).rotation.z = -i * 0.36;
+  }
+  if (id === 'cofre') { caja(0.85, 0.42, 0.55, '#8a5a3b', 0, 0.21, 0); cilin(0.28, 0.28, 0.85, '#a8714a', 0, 0.42, 0, 10).rotation.z = Math.PI / 2; for (const x of [-0.28, 0.28]) caja(0.08, 0.72, 0.6, '#ffcc22', x, 0.36, 0); caja(0.14, 0.16, 0.05, '#ffcc22', 0, 0.4, 0.29); }
+  if (id === 'ancla') { caja(0.6, 0.12, 0.4, '#8d93a6', 0, 0.06, 0); caja(0.12, 0.95, 0.12, '#44405a', 0, 0.6, 0); caja(0.55, 0.1, 0.1, '#44405a', 0, 0.86, 0); poner(g, new THREE.TorusGeometry(0.13, 0.045, 6, 12), '#44405a', 0, 1.2, 0); for (const s of [-1, 1]) { caja(0.42, 0.11, 0.11, '#44405a', s * 0.18, 0.24, 0).rotation.z = s * 0.55; pico(0.1, 0.22, '#44405a', s * 0.38, 0.42, 0, 4); } }
+  if (id === 'acuario') { caja(1.4, 0.35, 0.6, '#8a5a3b', 0, 0.18, 0); caja(1.3, 0.75, 0.5, '#5bc4ee', 0, 0.73, 0); caja(1.38, 0.09, 0.56, '#ffcc22', 0, 1.14, 0); for (const [x, y, c] of [[-0.35, 0.85, '#ff8a2b'], [0.1, 0.62, '#ffe03d'], [0.4, 0.92, '#c08bff']]) { bola(0.1, c, x, y, 0.27).scale.x = 1.5; pico(0.08, 0.13, c, x - 0.17, y, 0.27, 4).rotation.z = -Math.PI / 2; } for (const x of [-0.5, 0.52]) pico(0.07, 0.4, '#2f9e62', x, 0.56, 0.27, 5); }
   return g;
 }
 
@@ -336,7 +344,7 @@ function opcionesCerca() {
     if (a(0, 3.2, 0.9)) l.push(['Salir de casa', () => entrarCasa(false)]);
     if (i >= 0) {
       const id = bolsa.casa[i].id;
-      if (id === 'cama' && !Juego.s.muerta) l.push(['Dormir', () => { salirPueblo(); Juego.hacer('dormir'); lcd(); }]);
+      if ((id === 'cama' || id === 'concha') && !Juego.s.muerta) l.push(['Dormir', () => { salirPueblo(); Juego.hacer('dormir'); lcd(); }]);
       l.push([`Guardar ${nombreMueble(id)}`, () => { bolsa.casa = bolsa.casa.filter((_, k) => k !== i); bolsa.muebles = { ...bolsa.muebles, [id]: (bolsa.muebles?.[id] || 0) + 1 }; guardarBolsa(); pintarMuebles(); }]);
     }
     return { texto: 'Tu casa', l: l.slice(0, 2) };

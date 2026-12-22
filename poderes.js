@@ -74,6 +74,9 @@ function restaurarExtras(b) {
   if (!bolsa.casa?.length && Array.isArray(b.casa)) bolsa.casa = b.casa.filter(p => ids.includes(p?.id) && Number.isFinite(p.x) && Number.isFinite(p.z)).slice(0, 22);
   if (Number.isInteger(b.torneo)) bolsa.torneo = Math.max(bolsa.torneo || 0, Math.min(6, b.torneo));
   window.restaurarFinca?.(b);
+  for (const [k, max] of [['acuario', 999], ['buceo', 99]]) for (const [id, n] of Object.entries(b[k] || {})) if (/^[a-z]+$/.test(id) && Number.isInteger(n) && n > 0) bolsa[k] = { ...bolsa[k], [id]: Math.min(max, Math.max(n, bolsa[k]?.[id] || 0)) };
+  for (const k of ['perlas', 'peces', 'pulpo']) if (/^\d{4}-\d\d-\d\d$/.test(b[k]?.f) && !(bolsa[k]?.f >= b[k].f)) bolsa[k] = { ...b[k] };
+  if (/^\d{4}-\d\d-\d\d$/.test(b.cofre) && !(bolsa.cofre >= b.cofre)) bolsa.cofre = b.cofre;
   if (Array.isArray(b.premios)) bolsa.premios = [...new Set([...(bolsa.premios || []), ...b.premios.filter(x => typeof x === 'string')])];
   // contadores del día, para que importar no reinicie los límites
   const fecha = x => typeof x === 'string' && /^\d{4}-\d\d-\d\d$/.test(x);

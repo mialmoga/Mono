@@ -81,7 +81,7 @@ $('aceptarreto').onclick = () => {
 $('norreto').onclick = () => { suReto = null; Red.enviar({ t: 'noreto' }); pintarReto(); redDice('Reto rechazado.'); };
 
 function leerRival(m) {
-  const [criatura] = Juego.leer(JSON.stringify({ app: 'tamagotchi', v: 1, criaturas: [m.criatura] }));
+  const [criatura] = Juego.leer(JSON.stringify({ app: 'mono', v: 1, criaturas: [m.criatura] }));
   if (!['arcade', 'auto', 'laberinto', 'gato', 'ppt'].includes(m.forma) || !['nada', 'apuesta', 'muerte'].includes(m.riesgo) || !Peleas.ESTRATEGIAS[m.estrategia]) return;
   if (m.riesgo === 'apuesta' && !puestaValida(m.puesta) || m.riesgo === 'muerte' && criatura.muerta) return;
   return { criatura, puesta: m.riesgo === 'apuesta' ? m.puesta : null, estrategia: m.estrategia, poder: PODERES.some(p => p[0] === m.poder) ? m.poder : '', forma: m.forma, riesgo: m.riesgo, semilla: m.semilla >>> 0 };

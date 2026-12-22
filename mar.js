@@ -59,6 +59,88 @@
     subir(burbujasCasa, dt, 0, 0.4, 3.4);
   };
 
+  // --- Peces para la colección ---
+  // [id, nombre, color, peso (qué tan común), velocidad]
+  const ESPECIES = [['payaso', 'Pez payaso', '#ff7a1f', 30, 0.45], ['globo', 'Pez globo', '#ffd21f', 22, 0.3], ['cirujano', 'Cirujano', '#2f6bff', 20, 0.55], ['angel', 'Pez ángel', '#c08bff', 14, 0.5],
+    ['caballito', 'Caballito', '#ff9b5c', 10, 0.25], ['medusa', 'Medusa', '#ff8ad8', 8, 0.2], ['manta', 'Mantarraya', '#5a6a9a', 4, 0.65], ['ballena', 'Ballenita', '#5bb7e8', 2, 0.4]];
+  const especie = id => ESPECIES.find(e => e[0] === id);
+  function animalito(g, id) {
+    const c = especie(id)[2];
+    if (id === 'payaso' || id === 'cirujano') { const p = pez(g, c); for (const x of id === 'payaso' ? [-0.07, 0.08] : [-0.16]) malla(p, new THREE.BoxGeometry(0.05, 0.27, 0.2), id === 'payaso' ? '#ffffff' : '#ffd21f', x, 0, 0); return p; }
+    const p = new THREE.Group(); g.add(p);
+    const bola = (r, color, x, y, z) => malla(p, new THREE.IcosahedronGeometry(r, 1), color, x, y, z);
+    const pico = (r, h, color, x, y, z, giro = 0) => { const o = malla(p, new THREE.ConeGeometry(r, h, 5), color, x, y, z); o.rotation.z = giro; return o; };
+    const ojo = (x, y, z) => bola(0.035, '#1b1030', x, y, z);
+    if (id === 'globo') { bola(0.2, c, 0, 0, 0); for (let i = 0; i < 8; i++) pico(0.04, 0.12, '#b98252', Math.cos(i * 0.785) * 0.22, Math.sin(i * 0.785) * 0.22, 0, i * 0.785 - 1.571); ojo(0.11, 0.05, 0.17); }
+    if (id === 'angel') { bola(0.17, c, 0, 0, 0).scale.z = 0.4; pico(0.1, 0.3, c, -0.04, 0.24, 0); pico(0.1, 0.3, c, -0.04, -0.24, 0, Math.PI); pico(0.11, 0.18, '#ffe03d', -0.22, 0, 0, -1.571); ojo(0.09, 0.03, 0.08); }
+    if (id === 'caballito') { bola(0.11, c, 0, 0.2, 0); pico(0.05, 0.18, c, 0.15, 0.17, 0, -1.9); bola(0.1, c, -0.03, 0.02, 0).scale.y = 1.4; bola(0.06, c, -0.02, -0.18, 0); bola(0.045, c, 0.06, -0.24, 0); ojo(0.03, 0.23, 0.1); }
+    if (id === 'medusa') { bola(0.2, c, 0, 0.08, 0).scale.y = 0.7; for (const x of [-0.11, 0, 0.11]) malla(p, new THREE.CylinderGeometry(0.02, 0.012, 0.28, 4), c, x, -0.16, 0); ojo(-0.06, 0.07, 0.19); ojo(0.06, 0.07, 0.19); }
+    if (id === 'manta') { bola(0.26, c, 0, 0, 0).scale.set(1.2, 0.25, 0.8); for (const s of [-1, 1]) pico(0.2, 0.42, c, 0, 0, s * 0.32).rotation.x = s * 1.571; malla(p, new THREE.CylinderGeometry(0.015, 0.025, 0.45, 4), c, -0.5, 0, 0).rotation.z = 1.571; ojo(0.26, 0.07, 0.09); ojo(0.26, 0.07, -0.09); }
+    if (id === 'ballena') { bola(0.3, c, 0, 0, 0).scale.set(1.4, 0.9, 0.9); bola(0.22, '#e6f4ff', 0.06, -0.1, 0.07).scale.x = 1.4; pico(0.1, 0.25, c, -0.46, 0.08, 0, 0.9); pico(0.1, 0.22, c, -0.5, -0.05, 0, 2.2); ojo(0.25, 0.05, 0.25); pico(0.05, 0.18, '#e6fbff', 0.05, 0.36, 0, Math.PI); }
+    return p;
+  }
+  const alAzar = () => { let r = Math.random() * 110; return (ESPECIES.find(e => (r -= e[3]) <= 0) || ESPECIES[0])[0]; };
+  function nuevoPez(M, id = alAzar()) {
+    const o = animalito(M.g, id); o.scale.setScalar(1.35);
+    return { id, o, cx: Math.random() * 13 - 6.5, cz: Math.random() * 8 - 5, r: 0.8 + Math.random() * 1.4, fase: Math.random() * 7, sentido: Math.random() < 0.5 ? 1 : -1 };
+  }
+  function coleccion(ficha) {
+    return ESPECIES.map(([id, nombre]) => { const n = bolsa.acuario?.[id] || 0; return ficha(miniatura(animalito(new THREE.Group(), id)), nombre, n ? `atrapado ${n}` : 'Buceando', !n); });
+  }
+  function atrapar(k) {
+    const M = pueblo.mar, i = M.sueltos.indexOf(k);
+    if (i < 0) return;
+    M.sueltos.splice(i, 1); soltar(k.o); M.espera.push(t + 6);
+    const [id, nombre] = especie(k.id), nuevo = !bolsa.acuario?.[id], n = bolsa.peces?.f === hoy() ? bolsa.peces.n : 0;
+    const premio = nuevo ? 10 : n < 15 ? 2 : 0;
+    bolsa.acuario = { ...bolsa.acuario, [id]: (bolsa.acuario?.[id] || 0) + 1 }; bolsa.peces = { f: hoy(), n: n + 1 }; bolsa.monedas += premio;
+    const f = favorPulpo(), era = f && !f.hecho && f.tipo === 'pez' && f.pez === id && !f.tiene;
+    if (era) f.tiene = true;
+    guardarBolsa(); sonar('nace'); explotar(pueblo.x, 1, pueblo.z, ['#e6fbff', especie(id)[2]], 12, 2);
+    contar_aviso(era ? `¡${nombre}! Enséñaselo al pulpo.` : `¡Atrapaste: ${nombre}!${nuevo ? ' ¡Nuevo!' : ''}${premio ? ` +${premio}` : ''}`, 4);
+    if (nuevo) window.anotarDiario?.(Juego.s.id, `Atrapó su primer ${nombre.toLowerCase()} en el mar.`);
+    window.evento?.('pescar'); window.revisarPremios?.();
+  }
+
+  // --- Don Pulpo, el vecino de allá abajo ---
+  const PULPO = [-6, 2.5], PERDIDOS = ['mis lentes', 'mi calcetín número 8', 'mi cuchara favorita'];
+  const favorPulpo = () => bolsa.pulpo?.f === hoy() ? bolsa.pulpo : null;
+  function armarPulpo(g) {
+    const o = new THREE.Group(); o.position.set(PULPO[0], 0, PULPO[1]); g.add(o);
+    const bola = (r, c, x, y, z) => malla(o, new THREE.IcosahedronGeometry(r, 1), c, x, y, z);
+    bola(0.6, '#e0556f', 0, 1, 0).scale.y = 1.15;
+    for (const s of [-1, 1]) { bola(0.16, '#ffffff', s * 0.22, 1.02, 0.52); bola(0.08, '#1b1030', s * 0.22, 1.02, 0.66); }
+    malla(o, new THREE.CylinderGeometry(0.3, 0.3, 0.45, 12), '#2a1b3e', 0, 1.82, 0); malla(o, new THREE.CylinderGeometry(0.46, 0.46, 0.06, 12), '#2a1b3e', 0, 1.6, 0); // sombrero
+    const patas = Array.from({ length: 8 }, (_, i) => {
+      const brazo = new THREE.Group(); brazo.rotation.y = i * 0.785 + 0.39; o.add(brazo);
+      [[0.16, 0.42, 0.45], [0.13, 0.22, 0.72], [0.1, 0.13, 0.98], [0.07, 0.17, 1.18]].forEach(([r, y, z]) => malla(brazo, new THREE.IcosahedronGeometry(r, 1), '#e0556f', 0, y, z));
+      return brazo;
+    });
+    const marca = malla(o, new THREE.OctahedronGeometry(0.2), '#ffe03d', 0, 2.5, 0);
+    const cosa = new THREE.Group(); g.add(cosa);
+    malla(cosa, new THREE.TorusGeometry(0.2, 0.06, 6, 12), '#ffe03d', 0, 0, 0); malla(cosa, new THREE.IcosahedronGeometry(0.09, 0), '#ff5d8f', 0, 0.22, 0);
+    return { o, patas, marca, cosa };
+  }
+  function hablarPulpo() {
+    const f = favorPulpo(), pagar = () => {
+      f.hecho = true; bolsa.monedas += 15; guardarBolsa(); sonar('nace'); corazones(3); brindis('Don Pulpo: ¡mil gracias! +15'); window.evento?.('favor');
+    };
+    if (f?.hecho) return contar_aviso('Don Pulpo: hoy ya me ayudaste. ¡Vuelve mañana!', 4);
+    if (f?.tiene) return pagar();
+    if (f) return contar_aviso(f.tipo === 'pez' ? `Don Pulpo: ¿ya me traes un ${especie(f.pez)[1].toLowerCase()}?` : `Don Pulpo: ¿y ${PERDIDOS[f.cosa]}? ¡Sigue buscando!`, 4);
+    if (Math.random() < 0.5) {
+      bolsa.pulpo = { f: hoy(), tipo: 'buscar', cosa: Math.floor(Math.random() * 3), x: Math.random() * 14 - 5, z: Math.random() * 9 - 6.5 };
+      contar_aviso(`Don Pulpo: con ocho brazos y perdí ${PERDIDOS[bolsa.pulpo.cosa]}. ¿Me ayudas?`, 5);
+    } else {
+      const pedido = ESPECIES[Math.floor(Math.random() * 4)];
+      bolsa.pulpo = { f: hoy(), tipo: 'pez', pez: pedido[0] };
+      contar_aviso(`Don Pulpo: quiero saludar a un ${pedido[1].toLowerCase()}. ¿Me traes uno?`, 5);
+      const M = pueblo.mar;
+      if (!M.sueltos.some(k => k.id === pedido[0])) M.sueltos.push(nuevoPez(M, pedido[0]));
+    }
+    guardarBolsa(); sonar('mimo');
+  }
+
   // --- La zona de buceo del pueblo ---
   const PERLAS = 8;
   function armarZona() {
@@ -84,7 +166,10 @@
       malla(o, new THREE.IcosahedronGeometry(0.17, 1), '#fdf3ff', 0, 0, 0); malla(o, new THREE.ConeGeometry(0.28, 0.2, 7), '#ff9bd2', 0, -0.2, 0).rotation.x = Math.PI;
       return { o, x, z };
     });
-    return { g, algas, peces, perlas, tapa, burbujas: burbujas(g, 24) };
+    const M = { g, algas, peces, perlas, tapa, burbujas: burbujas(g, 24), pulpo: armarPulpo(g), sueltos: [], espera: [] };
+    const pide = favorPulpo(); // si el pulpo encargó un pez, que ande por ahí
+    M.sueltos = Array.from({ length: 5 }, (_, i) => nuevoPez(M, i === 0 && pide?.tipo === 'pez' && !pide.hecho ? pide.pez : alAzar()));
+    return M;
   }
 
   // lo que se pone encima para respirar
@@ -144,6 +229,9 @@
     const a = (x, z, r) => Math.hypot(P.x - x, P.z - z) < r;
     if (a(0, 5.5, 1.4)) return { texto: 'La luz de la superficie', l: [['Salir del mar', salir]] };
     if (a(5.5, -4.5, 1.3)) return { texto: 'Un cofre hundido', l: P.visita ? [] : [['Abrir', abrirCofre]] };
+    if (a(...PULPO, 1.6)) return { texto: 'Don Pulpo', l: P.visita ? [] : [['Hablar', hablarPulpo]] };
+    const k = !P.visita && P.mar.sueltos.find(k => a(k.o.position.x, k.o.position.z, 1.1));
+    if (k) return { texto: especie(k.id)[1], l: [['Atrapar', () => atrapar(k)]] };
     if (a(-4.5, -3.5, 2.4)) return { texto: 'Un barco hundido', l: [] };
     return { texto: P.visita ? 'El mar de tu amigo' : 'El fondo del mar', l: [] };
   }
@@ -172,6 +260,21 @@
       const n = bolsa.perlas?.f === hoy() ? bolsa.perlas.n : 0;
       k.o.visible = false; bolsa.perlas = { f: hoy(), n: n + 1 }; bolsa.monedas += 3; guardarBolsa(); sonar('nace'); contar_aviso('¡Una perla! +3 monedas');
     }
+    for (const k of M.sueltos) {
+      const v = especie(k.id)[4], a = t * v / k.r * 1.6 * k.sentido + k.fase;
+      k.o.position.set(k.cx + Math.sin(a) * k.r, 0.75 + Math.sin(t * 2 + k.fase) * 0.15, k.cz + Math.cos(a) * k.r * 0.7);
+      k.o.rotation.y = ['medusa', 'caballito', 'globo'].includes(k.id) ? Math.sin(t + k.fase) * 0.4 : Math.atan2(Math.sin(a) * 0.7 * k.sentido, Math.cos(a) * k.sentido);
+    }
+    if (M.espera.length && t > M.espera[0]) { M.espera.shift(); if (M.sueltos.length < 5) M.sueltos.push(nuevoPez(M)); }
+    const f = P.visita ? null : favorPulpo(), Q = M.pulpo;
+    Q.o.position.y = Math.abs(Math.sin(t * 1.4)) * 0.12; Q.o.rotation.y = Math.hypot(P.x - PULPO[0], P.z - PULPO[1]) < 3 ? Math.atan2(P.x - PULPO[0], P.z - PULPO[1]) : Math.sin(t * 0.4) * 0.5;
+    Q.patas.forEach((b, i) => b.position.y = Math.sin(t * 3 + i * 1.6) * 0.06);
+    Q.marca.visible = !P.visita && (!f || !f.hecho && !!f.tiene); Q.marca.rotation.y = t * 3;
+    Q.cosa.visible = !!f && f.tipo === 'buscar' && !f.tiene && !f.hecho;
+    if (Q.cosa.visible) {
+      Q.cosa.position.set(f.x, 0.5 + Math.sin(t * 4) * 0.12, f.z); Q.cosa.rotation.y = t * 2;
+      if (Math.hypot(P.x - f.x, P.z - f.z) < 0.7) { f.tiene = true; guardarBolsa(); sonar('nace'); contar_aviso(`¡Hallaste ${PERDIDOS[f.cosa].replace(/^mis? /, m => m === 'mis ' ? 'sus ' : 'su ')}! Llévaselo.`, 4); }
+    }
     camara.position.set(P.x, 4.6, P.z + 6.4); camara.lookAt(P.x, 0.8, P.z - 0.4);
   }
 
@@ -193,5 +296,5 @@
     return [...extrasAntes(), Object.assign(document.createElement('p'), { textContent: 'Para bucear' }), rejilla];
   };
 
-  window.Mar = { bucear, entrar, salir, cerca, cuadro, equiparme, puedo, ponerEquipo, NO_SE };
+  window.Mar = { bucear, entrar, salir, cerca, cuadro, equiparme, puedo, ponerEquipo, NO_SE, coleccion };
 })();

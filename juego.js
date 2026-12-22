@@ -197,7 +197,7 @@ const Juego = (() => {
   }
 
   // tipo: 'una' y 'todas' son copias sin tus cosas; 'respaldo' lleva también monedas y accesorios
-  const exportar = (tipo, extras) => JSON.stringify({ app: 'tamagotchi', v: 1, guardado: new Date().toISOString(),
+  const exportar = (tipo, extras) => JSON.stringify({ app: 'mono', v: 1, guardado: new Date().toISOString(),
     criaturas: (tipo === 'una' ? [s] : g.criaturas).map(e => tipo === 'respaldo' ? e : { ...e, acc: undefined }), extras }, null, 2);
 
   const num = v => Number.isFinite(v) && v >= 0;
@@ -225,7 +225,7 @@ const Juego = (() => {
 
   function leer(texto) {
     const d = JSON.parse(texto), l = d?.criaturas;
-    if (d?.app !== 'tamagotchi' || d.v !== 1 || !Array.isArray(l) || !l.length || !l.every(valida)) throw new Error('archivo no válido');
+    if (!['mono', 'tamagotchi'].includes(d?.app) || d.v !== 1 || !Array.isArray(l) || !l.length || !l.every(valida)) throw new Error('archivo no válido');
     return l.map(completar);
   }
   const repetidas = l => l.filter(e => g.criaturas.some(c => c.id === e.id)).length;

@@ -8,7 +8,7 @@ const conectados = () => !$('duelo').hidden;
 const alAmigo = (k, o = {}) => { try { Red.enviar({ t: 'amigo', k, ...o }); } catch {} };
 const esHex = x => /^#[0-9a-f]{6}$/i.test(x);
 const num = (x, a, b) => Number.isFinite(x) && x >= a && x <= b;
-function leerMono(x) { try { return Juego.leer(JSON.stringify({ app: 'tamagotchi', v: 1, criaturas: [x] }))[0]; } catch { return null; } }
+function leerMono(x) { try { return Juego.leer(JSON.stringify({ app: 'mono', v: 1, criaturas: [x] }))[0]; } catch { return null; } }
 function quitarModelo(m) { if (m) { m.grupo.removeFromParent(); m.grupo.traverse(o => o.geometry?.dispose()); } }
 function sinModelos() { quitarModelo(amigo?.casa); quitarModelo(amigo?.pueblo); if (amigo) amigo.casa = amigo.pueblo = null; }
 function modelo(escala) {

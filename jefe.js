@@ -27,7 +27,7 @@
     if (host) arrancar(mio, otro); else Red.enviar({ t: 'jefe', k: 'va', mono: mio });
   };
 
-  function leer(e) { try { return Juego.leer(JSON.stringify({ app: 'tamagotchi', v: 1, criaturas: [e] }))[0]; } catch { return null; } }
+  function leer(e) { try { return Juego.leer(JSON.stringify({ app: 'mono', v: 1, criaturas: [e] }))[0]; } catch { return null; } }
   window.mensajeJefe = m => {
     const no = () => Red.enviar({ t: 'jefe', k: 'no' });
     if (m.k === 'no') { miInvita = invitado = null; pintarBoton(); return redDice('No se hizo lo del jefe.'); }

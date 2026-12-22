@@ -114,7 +114,7 @@ $('criarok').onclick = () => {
   Red.enviar({ t: 'criaok', criatura: mio, semilla }); nacerJuntos(mio, otro, false, semilla);
 };
 function mensajeCria(m) {
-  const [otro] = Juego.leer(JSON.stringify({ app: 'tamagotchi', v: 1, criaturas: [m.criatura] }));
+  const [otro] = Juego.leer(JSON.stringify({ app: 'mono', v: 1, criaturas: [m.criatura] }));
   if (m.t === 'cria') {
     ofertaCria = otro; irA('pelear'); $('red').hidden = false; $('criarok').hidden = false;
     redDice('Te proponen criar juntos. Elige tu Mono y acepta.');

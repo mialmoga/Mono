@@ -126,5 +126,5 @@ function restaurar(x) {
     if (/^[fre]:[a-z]+$/.test(k) && !album[k] && Number.isFinite(d?.semilla) && genes) album[k] = d;
   }
   try { localStorage.setItem(CLAVE_ALBUM, JSON.stringify(album)); } catch {}
-  if (Array.isArray(x.caja) && x.caja.length) try { Juego.llenarCaja(Juego.leer(JSON.stringify({ app: 'tamagotchi', v: 1, criaturas: x.caja }))); } catch {}
+  if (Array.isArray(x.caja) && x.caja.length) try { Juego.llenarCaja(Juego.leer(JSON.stringify({ app: 'mono', v: 1, criaturas: x.caja }))); } catch {}
 }

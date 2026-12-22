@@ -144,7 +144,7 @@ function mensajeJuego(m) {
   if (m.t === 'jugada') { if (partida && partida.yo !== null) mover(1 - partida.yo, m.v); return; }
   const juego = JUEGOS.find(j => j.id === m.juego);
   if (!juego) return;
-  const [c] = Juego.leer(JSON.stringify({ app: 'tamagotchi', v: 1, criaturas: [m.criatura] }));
+  const [c] = Juego.leer(JSON.stringify({ app: 'mono', v: 1, criaturas: [m.criatura] }));
   if (m.t === 'invita') {
     propuesta = { juego: m.juego, c }; $('red').hidden = false; $('aceptar').hidden = false;
     redDice(`Tu rival propone ${juego.nombre}. Elige criatura y acepta.`);

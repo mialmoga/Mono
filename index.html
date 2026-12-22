@@ -434,7 +434,7 @@ Object.assign(Red.en, {
     if (['reto', 'acepto', 'va', 'noreto'].includes(m.t)) return mensajeReto(m);
     if (['in', 'atq', 'st', 'fin', 'rindo'].includes(m.t)) return mensajeLucha(m);
     if (m.t !== 'listo' || !Peleas.ESTRATEGIAS[m.estrategia] || !Number.isInteger(m.aporte)) return;
-    const [criatura] = Juego.leer(JSON.stringify({ app: 'tamagotchi', v: 1, criaturas: [m.criatura] }));
+    const [criatura] = Juego.leer(JSON.stringify({ app: 'mono', v: 1, criaturas: [m.criatura] }));
     suListo = { criatura, estrategia: m.estrategia, aporte: m.aporte };
     if (!miListo) redDice('Tu rival ya está listo.');
     intentar();
