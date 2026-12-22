@@ -87,6 +87,7 @@ function mensajeReto(m) {
 
 // Cobra o entrega lo apostado y devuelve el texto de lo que pasó
 function saldar(gane, yo, el) {
+  if (gane) window.evento?.('ganar');
   const real = Juego.todas.find(e => e.id === yo.criatura.id);
   let texto = '';
   if (yo.riesgo === 'apuesta') {

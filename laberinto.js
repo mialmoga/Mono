@@ -126,6 +126,7 @@ $('labcarrera').onclick = () => {
   if (!s.muerta) Juego.cansar(6);
   carreraLab([{ ...s, poder: usarPoder($('plab').value) }, rival], crypto.getRandomValues(new Uint32Array(1))[0], g => {
     if (g !== 0) return '';
+    if (rival.salvaje) window.evento?.('ganar');
     const n = rival.salvaje ? 5 : 0; if (n) { bolsa.monedas += n; guardarBolsa(); }
     return n ? `+${n} monedas` : '';
   });

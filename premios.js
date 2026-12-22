@@ -86,7 +86,7 @@ function cuadroLluvia() {
   $('info').textContent = `Puntos ${L.puntos} · ${Math.ceil(Math.max(0, L.queda))} s`;
   if (L.queda <= 0) {
     L.cosas.forEach(c => soltar(c.o)); L.cosas = [];
-    bolsa.monedas += L.puntos; guardarBolsa(); Juego.premiar(L.puntos); sonar('nace');
+    bolsa.monedas += L.puntos; guardarBolsa(); Juego.premiar(L.puntos); sonar('nace'); window.evento?.('lluvia');
     $('info').textContent = `¡Ganaste ${L.puntos} monedas! Tienes ${bolsa.monedas}.`;
   }
 }

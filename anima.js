@@ -14,10 +14,16 @@ const GESTOS = {
   cosquillas: [1.3, (p, k) => { p.rz += Math.sin(k * 45) * 0.16; p.sy += Math.sin(k * 38) * 0.06; p.ojos = 0.15; p.boca = 'open'; p.pasos = 1; }],
   estornudo: [1.3, (p, k) => { if (k < 0.6) { p.cabeceo = -k * 0.6; p.ojos = 0.4; p.boca = 'open'; } else { p.cabeceo = sube((k - 0.6) / 0.4) * 0.7; p.ojos = 0.1; p.sy -= sube((k - 0.6) / 0.4) * 0.18; } }],
   curioso: [2.2, (p, k) => { p.ladea = sube(k) * 0.4; p.ry += Math.sin(k * PI2) * 0.5; p.ojos = 1.25; p.cabeceo = -0.1; }],
+  rascarse: [1.8, (p, k) => { p.brazo(1, 2.3 + Math.sin(k * 60) * 0.35, k); p.ladea = -sube(k) * 0.3; p.rz += Math.sin(k * 40) * 0.03; p.ojos = 0.35; }],
+  berrinche: [2.6, (p, k) => { p.y += Math.abs(Math.sin(k * 22)) * 0.3; p.x += Math.sin(k * 14) * 0.12; p.brazo(0, 1.6 + Math.sin(k * 50) * 0.8, k); p.ojos = 0.15; p.boca = 'open'; p.pasos = 1; p.cabeceo = -0.25; }],
+  brinquitos: [1.8, (p, k) => { const b = Math.abs(Math.sin(k * Math.PI * 4)); p.y += b * 0.35; p.sy += b * 0.08 - 0.04; p.boca = 'smile'; p.brazo(0, b * 1.2, k); }],
+  hipo: [1.6, (p, k) => { const h = k % 0.33 < 0.1 ? 1 : 0; p.y += h * 0.16; p.sy += h * 0.1; p.ojos = h ? 1.4 : null; p.boca = h ? 'open' : 'flat'; }],
+  festejo: [3.2, (p, k) => { p.y += Math.abs(Math.sin(k * PI2 * 3)) * 0.55; p.ry += sube(Math.min(1, k * 2)) * Math.sin(k * 20) * 0.6; p.brazo(0, 2.1, k); p.boca = 'open'; p.ojos = 0.25; }],
+  mariposa: [4.5, (p, k) => { p.ry += Math.sin(k * PI2 * 2) * 0.7; p.ladea = Math.cos(k * PI2 * 2) * 0.2; p.cabeceo = -0.2; p.ojos = 1.25; if (k > 0.55 && k < 0.75) p.y += sube((k - 0.55) / 0.2) * 0.5; }],
   sentarse: [2.6, (p, k) => { const s = Math.min(1, sube(k) * 2); p.y -= s * 0.08; p.sy -= s * 0.14; p.sx += s * 0.08; p.patasAdelante = s; }]
 };
-const DE_CARACTER = { dormilon: ['bostezo', 'bostezo', 'sentarse', 'estirarse', 'curioso'], tragon: ['sentarse', 'curioso', 'saludar', 'estornudo', 'cosquillas'],
-  jugueton: ['maroma', 'bailar', 'trompo', 'saludar', 'sorpresa'], tranquilo: ['estirarse', 'curioso', 'sentarse', 'saludar', 'bostezo'] };
+const DE_CARACTER = { dormilon: ['bostezo', 'bostezo', 'sentarse', 'estirarse', 'curioso', 'mariposa', 'rascarse'], tragon: ['sentarse', 'curioso', 'saludar', 'estornudo', 'cosquillas', 'rascarse', 'hipo'],
+  jugueton: ['maroma', 'bailar', 'trompo', 'saludar', 'sorpresa', 'brinquitos', 'mariposa'], tranquilo: ['estirarse', 'curioso', 'sentarse', 'saludar', 'bostezo', 'mariposa', 'rascarse'] };
 
 // --- Voz ---
 const FORMANTE = { a: [850, 1], e: [620, 1.08], i: [420, 1.2], o: [560, 0.9], u: [380, 0.82] };
@@ -73,6 +79,12 @@ function motivo() {
 // --- Motor ---
 let gesto = null, proximoGesto = 4, proximaVoz = 6, antesAccion = null, mirada = null, mx = 0;
 const hacerGesto = n => gesto = { n, t0: t };
+let ultimoMimo = 0, porFestejar = false;
+const festejar = () => porFestejar = true;
+// Una mariposa que pasa de visita
+const mariposa = new THREE.Group(); mariposa.visible = false; escena.add(mariposa);
+const alitas = [-1, 1].map(x => { const a = new THREE.Group(); mariposa.add(a); poner(a, new THREE.BoxGeometry(0.2, 0.02, 0.17), '#ffb52b', x * 0.11, 0, 0); return a; });
+for (const id of ['acciones', 'pantalla']) $(id).addEventListener('click', () => ultimoMimo = t);
 function pose() {
   const p = { x: 0, y: 0, rx: 0, ry: 0, rz: 0, sx: 0, sy: 0, ladea: 0, cabeceo: 0, ojos: null, boca: null, pasos: 0, patasAdelante: 0, brazos: [0, 0] };
   p.brazo = (lado, angulo, k) => { const a = angulo * Math.min(1, sube(k) * 3); if (lado >= 0) p.brazos[1] = a; if (lado <= 0) p.brazos[0] = a; };
@@ -89,6 +101,7 @@ let xAntes = 0;
 function cuadroAnima() {
   const s = Juego.s;
   if (ocupado()) globo?.remove();
+  mariposa.visible = false;
   if (lucha || mapa) return;
   const otros = pelea ? pelea.modelos : partida ? partida.modelos : lluvia ? [lluvia.m] : null;
   if (otros) { // en peleas y juegos: respiran y mueven la cabeza
@@ -100,16 +113,25 @@ function cuadroAnima() {
   if (accion && accion !== antesAccion && ['comer', 'jugar', 'banar'].includes(accion.id)) { const id = accion.id; setTimeout(() => decirVoz(frase(id)), 700); }
   antesAccion = accion;
   if (!s.durmiendo) {
+    if (porFestejar && !accion) { porFestejar = false; hacerGesto('festejo'); decirVoz('¡ganamos!'); }
     if (!gesto && !accion && t > proximoGesto) {
       const m = motivo();
-      hacerGesto(m === 'malo' ? 'sentarse' : m === 'sueno' ? 'bostezo' : m === 'hambre' || m === 'triste' ? elegir(['enojo', 'sentarse']) : elegir(DE_CARACTER[Juego.perso(s)]));
+      const ignorado = t - ultimoMimo > 75 && s.n.animo < 55;
+      hacerGesto(m === 'malo' ? 'sentarse' : m === 'sueno' ? 'bostezo' : m === 'sucio' ? 'rascarse' : ignorado ? 'berrinche' : m === 'hambre' || m === 'triste' ? elegir(['enojo', 'sentarse']) : s.dulces > 1.5 ? 'hipo' : elegir(DE_CARACTER[Juego.perso(s)]));
+      if (gesto.n === 'berrinche') decirVoz('¡hazme caso!');
       proximoGesto = t + 4 + Math.random() * 5;
     }
     if (t > proximaVoz) { proximaVoz = t + 11 + Math.random() * 14; decirVoz(frase(motivo())); }
   } else if (t > proximaVoz) { proximaVoz = t + 9 + Math.random() * 8; decirVoz('mm nn mm', false); }
   if (gesto) {
     const [dura, hace] = GESTOS[gesto.n], k = (t - gesto.t0) / dura;
-    if (k >= 1 || s.durmiendo) gesto = null; else hace(p, k);
+    if (k >= 1 || s.durmiendo) gesto = null; else {
+      hace(p, k);
+      if (gesto.n === 'mariposa') {
+        mariposa.visible = true; mariposa.position.set(g.position.x + Math.sin(k * PI2 * 2) * 1.2, 1.8 + Math.sin(k * 25) * 0.15, 0.9 + Math.cos(k * PI2 * 2) * 0.3);
+        alitas.forEach((a, i) => a.rotation.z = (i ? 1 : -1) * Math.abs(Math.sin(t * 18)));
+      }
+    }
   }
   // sigue tu dedo con la mirada
   mx += ((mirada ?? 0) - mx) * 0.15;

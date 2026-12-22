@@ -181,6 +181,7 @@ function terminarLucha(forzado) {
   const L = lucha, [a, b] = L.p;
   L.fin = forzado ?? (a.vida / a.max >= b.vida / b.max ? 0 : 1);
   const gane = L.fin === L.yo, real = Juego.todas.find(e => e.id === L.p[L.yo].e.id);
+  if (gane && (L.red || L.p[1 - L.yo].e.salvaje)) window.evento?.('ganar');
   let premio = '';
   if (real && !real.muerta) { real.n.energia = Math.max(0, real.n.energia - 10); if (gane) { real.victorias++; real.n.animo = Math.min(100, real.n.animo + 15); } Juego.guardar(); }
   if (gane) { const n = L.p[1 - L.yo].e.salvaje ? 10 : 5; bolsa.monedas += n; guardarBolsa(); premio = ` +${n} monedas`; SONIDOS.gana(); } else SONIDOS.falla();

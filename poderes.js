@@ -67,6 +67,8 @@ function restaurarExtras(b) {
   for (const [id] of PODERES) if (Number.isInteger(b.poderes?.[id]) && b.poderes[id] > 0) bolsa.poderes = { ...bolsa.poderes, [id]: Math.min(99, Math.max(tengo(id), b.poderes[id])) };
   bolsa.fondos = FONDOS.map(f => f[0]).filter(id => bolsa.fondos?.includes(id) || Array.isArray(b.fondos) && b.fondos.includes(id));
   if (FONDOS.some(f => f[0] === b.fondo)) bolsa.fondo = b.fondo;
+  for (const [k, v] of Object.entries(b.total || {})) if (/^[a-z]+$/.test(k) && Number.isInteger(v) && v > 0) bolsa.total = { ...bolsa.total, [k]: Math.max(v, bolsa.total?.[k] || 0) };
+  if (Array.isArray(b.medallas)) bolsa.medallas = [...new Set([...(bolsa.medallas || []), ...b.medallas.filter(x => typeof x === 'string')])];
   ponerFondo();
 }
 ponerFondo();

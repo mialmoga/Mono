@@ -135,6 +135,7 @@ $('menteduelo').onclick = () => {
   const serie = Mente.simular(juego, [s, rival], crypto.getRandomValues(new Uint32Array(1))[0]);
   mostrarSerie(juego, [s, rival], serie, () => {
     if (serie.ganador !== 0 || !rival.salvaje) return '';
+    window.evento?.('ganar');
     bolsa.monedas += 5; guardarBolsa(); return '+5 monedas';
   }, true);
 };

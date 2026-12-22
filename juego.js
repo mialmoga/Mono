@@ -49,6 +49,7 @@ const Juego = (() => {
     if (s.malT >= 6) s.enfermo = true;
     if (s.durmiendo && n.energia >= 100) s.durmiendo = false;
     s.edad += h;
+    if (s.dulces) s.dulces = Math.max(0, s.dulces - h / 3); // la panza se recupera sola
     s.cuidadoSum += (n.comida + n.energia + n.animo + n.limpieza) / 4 * h;
     s.cuidadoT += h;
     const critico = n.comida === 0 || Object.values(n).filter(v => v === 0).length >= 2;
@@ -77,6 +78,12 @@ const Juego = (() => {
 
   const acciones = {
     comer() { if (s.n.comida > 85) { s.sobrecomidas++; contar('dul'); } s.n.comida = tope(s.n.comida + (perso(s) === 'tragon' ? 30 : 25)); },
+    dulce() {
+      if (s.enfermo) return 'Ya le duele la panza.';
+      s.dulces = (s.dulces || 0) + 1; contar('dul');
+      s.n.energia = tope(s.n.energia + 10); s.n.animo = tope(s.n.animo + 6); s.n.comida = tope(s.n.comida + 4);
+      if (s.dulces > 3) { s.enfermo = true; s.dulces = 0; }
+    },
     curar() { if (!s.enfermo) return 'No está enfermo.'; s.enfermo = false; s.malT = 0; },
     jugar() { if (s.enfermo) return 'Se siente mal. Cúralo primero.'; if (s.n.energia < 8) return 'Está muy cansado para jugar.'; s.n.animo = tope(s.n.animo + (perso(s) === 'jugueton' ? 28 : 20)); s.n.energia -= 8; contar('jug'); },
     banar() { s.n.limpieza = 100; s.popos = 0; s.malT = 0; },
@@ -86,7 +93,7 @@ const Juego = (() => {
   function entrenar(stat, puntos) {
     if (puedeEntrenar()) return;
     s.n.energia -= 15; s.n.comida = tope(s.n.comida - 8); s.entrenos++; contar('ent');
-    s[stat] = Math.min(99, s[stat] + puntos); guardar();
+    s[stat] = Math.min(99, s[stat] + puntos); guardar(); window.evento?.('entrenar');
   }
 
   function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(g)); } catch {} }
@@ -130,11 +137,12 @@ const Juego = (() => {
     guardar(); return g.caja.includes(e) ? 'Caja' : 'guardería';
   }
   function cansar(v) { s.n.energia = tope(s.n.energia - v); contar('jug'); guardar(); }
-  function practicar(cerebro) { s.lab = cerebro; if (!s.muerta) { s.n.energia = tope(s.n.energia - 6); contar('ent'); } guardar(); }
+  function practicar(cerebro) { s.lab = cerebro; if (!s.muerta) { s.n.energia = tope(s.n.energia - 6); contar('ent'); } guardar(); window.evento?.('practicar'); }
   function aprender(clave, mente, energia) {
     if (clave) s[clave] = mente;
     if (energia && !s.muerta) { s.n.energia = tope(s.n.energia - energia); contar('jug'); }
     guardar();
+    if (energia) window.evento?.('practicar');
   }
   function elegir(i) { g.activa = i; s = g.criaturas[i]; guardar(); }
   // Crianza: dos adultos bien cuidados, con un día de descanso entre crías
@@ -148,7 +156,7 @@ const Juego = (() => {
     Object.assign(h, Mente.heredar(a, b));
     Object.assign(h, { semilla, genes, perso: heredada, tipo: [a, b][(semilla >>> 2) % 2].tipo, padres: nombres, gen: Math.max(a.gen || 1, b.gen || 1) + 1, modo: a.modo });
     for (const p of remoto ? [a] : [a, b]) p.ultimaCria = p.edad;
-    g.criaturas.push(h); elegir(g.criaturas.length - 1); return true;
+    g.criaturas.push(h); elegir(g.criaturas.length - 1); window.evento?.('cria'); return true;
   }
   function nuevo() {
     if (g.criaturas.length >= MAX) return false;
@@ -174,7 +182,7 @@ const Juego = (() => {
     (e.tipo === null || typeof e.tipo === 'string') &&
     (e.genes === undefined || ['c1', 'c2', 'c3'].every(k => /^#[0-9a-f]{6}$/i.test(e.genes?.[k]))) &&
     (e.acc === undefined || e.acc === null || typeof e.acc === 'string') &&
-    ['popos', 'popT', 'malT'].every(k => e[k] === undefined || num(e[k])) && (e.perso === undefined || PERSOS.includes(e.perso)) &&
+    ['popos', 'popT', 'malT', 'dulces'].every(k => e[k] === undefined || num(e[k])) && (e.perso === undefined || PERSOS.includes(e.perso)) &&
     (e.almas === undefined || Array.isArray(e.almas) && e.almas.length <= 5 && e.almas.every(k => /^#[0-9a-f]{6}$/i.test(k))) &&
     (e.lab === undefined || num(e.lab?.n) && Array.isArray(e.lab.w) && e.lab.w.length === 8 && e.lab.w.every(x => Number.isFinite(x) && Math.abs(x) <= 6)) &&
     (e.gato === undefined || num(e.gato?.n) && Array.isArray(e.gato.w) && e.gato.w.length === 7 && e.gato.w.every(x => Number.isFinite(x) && Math.abs(x) <= 6)) &&
@@ -220,7 +228,7 @@ const Juego = (() => {
     fase, avanzar, guardar, cargar, elegir, nuevo, liberar, exportar, leer, repetidas, importar, puedeEntrenar, entrenar,
     hacer(a) {
       if (a !== 'dormir' && s.durmiendo) return 'Shh, está durmiendo.';
-      const aviso = acciones[a](); guardar(); return aviso;
+      const aviso = acciones[a](); guardar(); if (!aviso && a !== 'dormir' && a !== 'curar') window.evento?.(a); return aviso;
     }
   };
 })();

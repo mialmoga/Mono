@@ -38,7 +38,7 @@ function empezarMapa() {
   Juego.avanzar(); const s = Juego.s;
   const no = !s.nacida || s.muerta ? 'Necesitas una criatura viva.' : s.durmiendo ? 'Shh, está durmiendo.' : s.enfermo ? 'Se siente mal. Cúralo primero.' : s.n.energia < COSTO ? `Necesita energía para salir (${COSTO}).` : null;
   if (no) { decir(no); sonar('no'); return lcd(); }
-  Juego.cansar(COSTO); irA(null); cerrar(); accion = null;
+  Juego.cansar(COSTO); window.evento?.('explorar'); irA(null); cerrar(); accion = null;
   const t0 = crearTerreno(), m = Criaturas.crear(s.semilla, s.tipo, s.genes); vestir(m, s); m.grupo.scale.multiplyScalar(0.48);
   mapa = { ...t0, m, x: 4, z: 4, px: 0, pz: 0, pasos: PASOS, cosas: new Map(), monedas: 0, espera: 0, encuentro: null, aviso: 'Usa la palanca.', hasta: 0 };
   escena.add(mapa.suelo, m.grupo);
