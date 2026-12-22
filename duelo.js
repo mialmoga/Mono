@@ -59,7 +59,7 @@ $('norreto').onclick = () => { suReto = null; Red.enviar({ t: 'noreto' }); pinta
 
 function leerRival(m) {
   const [criatura] = Juego.leer(JSON.stringify({ app: 'tamagotchi', v: 1, criaturas: [m.criatura] }));
-  if (!['arcade', 'auto'].includes(m.forma) || !['nada', 'apuesta', 'muerte'].includes(m.riesgo) || !Peleas.ESTRATEGIAS[m.estrategia]) return;
+  if (!['arcade', 'auto', 'laberinto'].includes(m.forma) || !['nada', 'apuesta', 'muerte'].includes(m.riesgo) || !Peleas.ESTRATEGIAS[m.estrategia]) return;
   if (m.riesgo === 'apuesta' && !puestaValida(m.puesta) || m.riesgo === 'muerte' && criatura.muerta) return;
   return { criatura, puesta: m.riesgo === 'apuesta' ? m.puesta : null, estrategia: m.estrategia, forma: m.forma, riesgo: m.riesgo, semilla: m.semilla >>> 0 };
 }
@@ -73,7 +73,7 @@ function mensajeReto(m) {
     if (ocupado()) return Red.enviar({ t: 'noreto' });
     suReto = el; miReto = null; irA('pelear'); $('red').hidden = false; llenar(); pintarReto();
     const que = el.riesgo === 'muerte' ? 'A MUERTE' : el.riesgo === 'apuesta' ? `por ${nombrePuesta(el.puesta)}` : 'amistoso';
-    redDice(`${nombreDe(el.criatura)} te reta (${el.forma === 'arcade' ? 'arcade' : 'automática'}, ${que}). Elige tu Mono.`);
+    redDice(`${nombreDe(el.criatura)} te reta (${{ arcade: 'arcade', auto: 'automática', laberinto: 'laberinto' }[el.forma]}, ${que}). Elige tu Mono.`);
     sonar('nace');
   } else if (miReto && el.riesgo === miReto.riesgo && el.forma === miReto.forma) { // 'acepto'
     const yo = miReto; miReto = null;
@@ -127,6 +127,12 @@ function pelearReto(yo, el, semilla) {
     return;
   }
   const quienes = host ? [real, el.criatura] : [el.criatura, real];
+  if (yo.forma === 'laberinto') {
+    let nota = '';
+    const g = carreraLab(par.map(x => x.criatura), semilla, () => nota);
+    nota = saldar(g === lugar, yo, el); Juego.registrarPelea(quienes[g], quienes[1 - g]);
+    return;
+  }
   const datos = JSON.parse(JSON.stringify(par.map(x => x.criatura)));
   arrancar(datos, quienes, par.map(x => x.estrategia), semilla);
   pelea.nota = saldar(pelea.res.ganador === lugar, yo, el);

@@ -108,3 +108,6 @@ body:has(#mando:not([hidden])) #salida button{font-size:6px;padding:4px}
 #volver{justify-content:flex-end;padding:0 6px}
 #lcd #volver button{font-size:6px;padding:4px}
 #encuentro[hidden],#volver[hidden]{display:none!important}
+#labnota{margin:4px;text-align:center}
+.enlab #salida{justify-content:flex-end}
+.enlab #salida button{font-size:6px;padding:4px}

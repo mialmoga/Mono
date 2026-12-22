@@ -130,6 +130,7 @@ const Juego = (() => {
     guardar(); return g.caja.includes(e) ? 'Caja' : 'guardería';
   }
   function cansar(v) { s.n.energia = tope(s.n.energia - v); contar('jug'); guardar(); }
+  function practicar(cerebro) { s.lab = cerebro; if (!s.muerta) { s.n.energia = tope(s.n.energia - 6); contar('ent'); } guardar(); }
   function elegir(i) { g.activa = i; s = g.criaturas[i]; guardar(); }
   // Crianza: dos adultos bien cuidados, con un día de descanso entre crías
   const puedeCriar = e => !e.enfermo && e.nacida && !e.muerta && !e.durmiendo && ['adulto', 'viejo'].includes(fase(e)) &&
@@ -169,6 +170,7 @@ const Juego = (() => {
     (e.acc === undefined || e.acc === null || typeof e.acc === 'string') &&
     ['popos', 'popT', 'malT'].every(k => e[k] === undefined || num(e[k])) && (e.perso === undefined || PERSOS.includes(e.perso)) &&
     (e.almas === undefined || Array.isArray(e.almas) && e.almas.length <= 5 && e.almas.every(k => /^#[0-9a-f]{6}$/i.test(k))) &&
+    (e.lab === undefined || num(e.lab?.n) && Array.isArray(e.lab.w) && e.lab.w.length === 8 && e.lab.w.every(x => Number.isFinite(x) && Math.abs(x) <= 6)) &&
     (e.rango === undefined || num(e.rango) && e.rango <= 3) && (e.et === undefined || ['ent', 'dul', 'jug', 'sum', 't'].every(k => num(e.et?.[k]))) &&
     (e.padres === undefined || Array.isArray(e.padres) && e.padres.every(x => typeof x === 'string')) && (e.forma === null || EVOLUCIONES.some(x => x.id === e.forma));
 
@@ -203,7 +205,7 @@ const Juego = (() => {
   function jugaron(l) { for (const e of l) e.n.animo = tope(e.n.animo + 15); guardar(); }
 
   return {
-    hallar, cansar, perso, rumbo, encajar, sacar, llenarCaja, get caja() { return g.caja; },
+    practicar, hallar, cansar, perso, rumbo, encajar, sacar, llenarCaja, get caja() { return g.caja; },
     premiar(puntos) { contar('jug'); s.n.animo = tope(s.n.animo + Math.min(25, puntos * 2)); s.n.energia = tope(s.n.energia - 8); guardar(); },
     puedeCriar, criar, jugaron, puedePelear, registrarPelea, MAX, STATS, get s() { return s; }, get todas() { return g.criaturas; }, get activa() { return g.activa; },
     set factor(f) { avanzar(); factor = f; },
