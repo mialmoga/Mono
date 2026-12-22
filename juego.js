@@ -121,6 +121,15 @@ const Juego = (() => {
     for (const e of lista) if (g.caja.length < MAX_CAJA && ![...g.caja, ...g.criaturas].some(c => c.id === e.id)) g.caja.push(e);
     guardar();
   }
+  // Lo encontrado explorando: huevo o criatura, a la guardería o a la Caja
+  function hallar(datos, aCaja) {
+    const e = Object.assign(huevo(), datos);
+    if (!aCaja && g.criaturas.length < MAX) g.criaturas.push(e);
+    else if (g.caja.length < MAX_CAJA) g.caja.push(e);
+    else return null;
+    guardar(); return g.caja.includes(e) ? 'Caja' : 'guardería';
+  }
+  function cansar(v) { s.n.energia = tope(s.n.energia - v); contar('jug'); guardar(); }
   function elegir(i) { g.activa = i; s = g.criaturas[i]; guardar(); }
   // Crianza: dos adultos bien cuidados, con un día de descanso entre crías
   const puedeCriar = e => !e.enfermo && e.nacida && !e.muerta && !e.durmiendo && ['adulto', 'viejo'].includes(fase(e)) &&
@@ -193,7 +202,7 @@ const Juego = (() => {
   function jugaron(l) { for (const e of l) e.n.animo = tope(e.n.animo + 15); guardar(); }
 
   return {
-    perso, rumbo, encajar, sacar, llenarCaja, get caja() { return g.caja; },
+    hallar, cansar, perso, rumbo, encajar, sacar, llenarCaja, get caja() { return g.caja; },
     premiar(puntos) { contar('jug'); s.n.animo = tope(s.n.animo + Math.min(25, puntos * 2)); s.n.energia = tope(s.n.energia - 8); guardar(); },
     puedeCriar, criar, jugaron, puedePelear, registrarPelea, MAX, STATS, get s() { return s; }, get todas() { return g.criaturas; }, get activa() { return g.activa; },
     set factor(f) { avanzar(); factor = f; },

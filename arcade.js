@@ -21,8 +21,10 @@ function empezarLucha(mio, rival) {
 function salirLucha() {
   lucha.p.forEach(f => soltar(f.m.grupo)); lucha.tiros.forEach(o => soltar(o.o)); lucha = null; limpiarEfectos();
   document.body.classList.remove('peleando'); $('vidas').hidden = $('salida').hidden = $('mando').hidden = true; $('btns').style.visibility = '';
-  cambiar();
+  const seguir = lucha_despues; lucha_despues = null;
+  cambiar(); seguir?.();
 }
+let lucha_despues = null;
 
 function atacar(i, tipo) {
   const L = lucha;
@@ -168,6 +170,7 @@ function terminarLucha() {
   if (gane) { const n = b.e.salvaje ? 10 : 5; bolsa.monedas += n; guardarBolsa(); premio = ` +${n} monedas`; SONIDOS.gana(); } else SONIDOS.falla();
   letrero(a.vida <= 0 || b.vida <= 0 ? 'K.O.' : '¡TIEMPO!', 0, true);
   $('info').textContent = `¡Gana ${L.p[L.fin].m.nombre}!${premio}`;
+  if (L.alTerminar) $('info').textContent += ' ' + (L.alTerminar(gane) || '');
 }
 
 // --- Controles ---

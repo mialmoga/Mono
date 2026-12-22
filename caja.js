@@ -5,11 +5,11 @@ function pintarCaja() {
   const rejilla = document.createElement('div'); rejilla.className = 'cromos';
   for (const e of Juego.caja) {
     const b = document.createElement('button'); b.className = 'articulo';
-    b.append(retrato(e), Object.assign(document.createElement('span'), { textContent: nombreDe(e) }),
-      Object.assign(document.createElement('small'), { textContent: Juego.fase(e) }));
+    b.append(e.nacida ? retrato(e) : Object.assign(document.createElement('b'), { textContent: '?' }), Object.assign(document.createElement('span'), { textContent: e.nacida ? nombreDe(e) : 'Huevo' }),
+      Object.assign(document.createElement('small'), { textContent: e.nacida ? Juego.fase(e) : '' }));
     b.onclick = () => {
       if (!Juego.sacar(e.id)) { decir(`La guardería está llena (${Juego.MAX}).`); return lcd(); }
-      $('caja').hidden = true; cambiar(); sonar('nace'); decir(`${nombreDe(e)} salió de la Caja.`); lcd();
+      $('caja').hidden = true; cambiar(); sonar('nace'); decir(e.nacida ? `${nombreDe(e)} salió de la Caja.` : 'El huevo salió de la Caja.'); lcd();
     };
     rejilla.append(b);
   }

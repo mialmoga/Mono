@@ -89,7 +89,7 @@ let xAntes = 0;
 function cuadroAnima() {
   const s = Juego.s;
   if (ocupado()) globo?.remove();
-  if (lucha) return;
+  if (lucha || mapa) return;
   const otros = pelea ? pelea.modelos : partida ? partida.modelos : lluvia ? [lluvia.m] : null;
   if (otros) { // en peleas y juegos: respiran y mueven la cabeza
     otros.forEach((m, i) => { const p = pose(); p.ladea = Math.sin(t * 2 + i * 2) * 0.08; p.pasos = lluvia ? 1 : 0; articula(m, p); });

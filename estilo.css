@@ -102,3 +102,9 @@ h1{font-size:14px;margin:6px 0 14px}
 /* salir de la arcade: chico y en la esquina para no tapar la pelea */
 body:has(#mando:not([hidden])) #salida{justify-content:flex-end}
 body:has(#mando:not([hidden])) #salida button{font-size:6px;padding:4px}
+.explorando #golpes{display:none}
+.explorando #palanca{left:50%;margin-left:-54px}
+#encuentro,#volver{display:flex;gap:8px;justify-content:center}
+#volver{justify-content:flex-end;padding:0 6px}
+#lcd #volver button{font-size:6px;padding:4px}
+#encuentro[hidden],#volver[hidden]{display:none!important}

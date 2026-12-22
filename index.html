@@ -17,13 +17,14 @@
   <div class="fila" id="cual"></div>
   <div id="juego" hidden><div id="pista"><b></b></div><div class="fila"><button id="ya">¡Ya!</button></div></div>
 </div><div id="partida" hidden><div id="jugadas"></div><p><button id="fin">Salir del juego</button></p></div><div class="fila" id="salida" hidden><button id="salir">Salir de la arena</button></div>
+      <div id="encuentro" hidden><button id="retar2">¡Retar!</button><button id="huir">Huir</button></div><div id="volver" hidden><button id="regresar">Volver a casa</button></div>
       <div id="lluvia" hidden><button id="fuera">Salir</button></div>
       <p id="info" aria-live="polite"></p>
       <nav><button data-ir="cuidar" aria-label="Estado" aria-pressed="false"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M1 0h1v1h-1zM2 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM0 1h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1z"/></svg><span>Estado</span></button><button data-ir="jugar" aria-label="Juegos" aria-pressed="false"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM0 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM5 2h1v1h-1zM7 2h1v1h-1zM0 3h1v1h-1zM7 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM5 4h1v1h-1zM7 4h1v1h-1zM0 5h1v1h-1zM7 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1z"/></svg><span>Juegos</span></button><button data-ir="pelear" aria-label="Pelear" aria-pressed="false"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M6 0h1v1h-1zM7 0h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM0 6h1v1h-1zM2 6h1v1h-1zM4 6h1v1h-1zM0 7h1v1h-1zM1 7h1v1h-1z"/></svg><span>Pelear</span></button><button data-ir="guarderia" aria-label="Guardería" aria-pressed="false"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M3 0h1v1h-1zM4 0h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1z"/></svg><span>Guardería</span></button></nav>
     </div>
     <div id="panel" hidden>
       <section data-tab="cuidar"><h1 id="nombre"></h1><div id="barras"></div><div id="stats"></div><p id="rumbo"></p><p id="salud"></p><p id="familia"></p></section>
-      <section data-tab="jugar"><div class="fila"><button id="lluviaya">Lluvia de comida</button><button id="abrirjuegos">Entre dos</button></div><div id="jugar" hidden>
+      <section data-tab="jugar"><div class="fila"><button id="explorar">Explorar</button></div><div class="fila"><button id="lluviaya">Lluvia de comida</button><button id="abrirjuegos">Entre dos</button></div><div id="jugar" hidden>
   <div class="fila"><select id="cualjuego" aria-label="Juego"></select></div>
   <div class="fila"><select id="p0" aria-label="Primera criatura"></select><select id="p1" aria-label="Segunda criatura"></select></div>
   <div class="fila"><button id="empezar">Jugar</button></div>
@@ -319,8 +320,8 @@ $('archivo').onchange = async e => {
 $('si').onclick = () => pendiente && aplicar();
 $('no').onclick = () => { cerrar(); decir('No se cambió nada.'); lcd(); };
 
-let pelea = null, partida = null, lluvia = null, lucha = null;
-function ocupado() { return !!(pelea || partida || lluvia || lucha); }
+let pelea = null, partida = null, lluvia = null, lucha = null, mapa = null;
+function ocupado() { return !!(pelea || partida || lluvia || lucha || mapa); }
 for (const i of [0, 1]) for (const [k, v] of Object.entries(Peleas.ESTRATEGIAS)) $('e' + i).add(new Option(v.nombre, k));
 $('pelear').onclick = () => {
   if (!$('retar').hidden) { $('retar').hidden = true; return; }
@@ -499,7 +500,7 @@ render.setAnimationLoop(ms => {
     comida.visible = pelota.visible = burbujas.visible = moscas.visible = piedra.visible = false;
     if (c) c.grupo.visible = false;
     if (huevo) huevo.visible = false;
-    if (pelea) cuadroPelea(); else if (partida) cuadroPartida(); else if (lluvia) cuadroLluvia(); else cuadroLucha();
+    if (pelea) cuadroPelea(); else if (partida) cuadroPartida(); else if (lluvia) cuadroLluvia(); else if (lucha) cuadroLucha(); else cuadroMapa();
   } else if (huevo) huevo.visible = true;
   window.cuadroVida?.();
   window.cuadroAnima?.();
@@ -518,4 +519,5 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 <script src="anima.js"></script>
 <script src="caja.js"></script>
 <script src="arcade.js"></script>
+<script src="mapa.js"></script>
 <script src="carcasa.js"></script></body></html>
