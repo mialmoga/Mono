@@ -265,3 +265,9 @@ body:not(.peleando) #lcd.sleeping:not(.mono) #pantalla canvas{z-index:1;filter:b
 #diario b{font-size:6px;opacity:.7}
 #pasalo{position:absolute;left:6px;right:6px;top:6px;z-index:6;background:var(--tinta);color:var(--lcd);font-size:8px;line-height:1.6;padding:6px;text-align:center;pointer-events:none;animation:asoma .35s ease-out}
 @keyframes asoma{from{transform:translateY(-130%)}}
+#ajustes{position:relative;display:flex;justify-content:center}
+#engrane{width:40px;height:40px;border-radius:50%;background:#2a2940;color:#cfd1ff;border:2px solid #4b4a74;padding:7px;cursor:pointer}
+#engrane svg{display:block;width:100%;height:100%;transition:transform .25s}
+#engrane[aria-expanded=true] svg{transform:rotate(60deg)}
+#tools{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);width:min(330px,92vw);box-sizing:border-box;padding:10px;background:#1d1c2cf2;border:2px solid #4b4a74;border-radius:12px;z-index:30}
+#tools[hidden]{display:none}
