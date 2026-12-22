@@ -17,6 +17,7 @@ function opciones() {
   if (pelea || lucha || laber) return visibles('#salir');
   if (partida) return visibles('#jugadas button, #fin');
   if (!$('panel').hidden) return visibles('#panel button, #panel select');
+  if ($('comidas') && !$('comidas').hidden) return visibles('#comidas button');
   if (!$('entreno').hidden) return visibles('#entreno button');
   return visibles('#modos button, #acciones button, nav button');
 }

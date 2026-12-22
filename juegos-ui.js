@@ -70,6 +70,7 @@ function terminar(seguir) {
   partida.modelos.forEach(m => soltar(m.grupo)); partida = null; dado.visible = false; quitarManos();
   document.body.classList.remove('peleando'); $('partida').hidden = true;
   cambiar();
+  if (!seguir) { window.despuesDeJuego?.(); }
   if (volver) { irA('jugar'); $('mentesel').hidden = true; $('mentebtn').onclick(); }
 }
 

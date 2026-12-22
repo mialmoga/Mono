@@ -107,11 +107,11 @@ function cerebro(dt) {
   const L = lucha, f = L.p[1], o = L.p[0], d = o.x - f.x;
   L.piensa -= dt;
   if (L.piensa > 0) return;
-  L.piensa = 0.16 + Math.random() * 0.2; L.ia = { x: 0, y: 0 };
+  L.piensa = (0.16 + Math.random() * 0.2) * (1.8 - (L.nivel ?? 0.67) * 1.2); L.ia = { x: 0, y: 0 };
   if (f.poder >= 100 && Math.random() < 0.5) return atacar(1, 'especial');
   if (o.acto && Math.abs(d) < 1.5 && Math.random() < 0.3) { L.ia.y = 1; return; }
   if (Math.abs(d) > 1.1) { L.ia.x = Math.sign(d); if (Math.random() < 0.08) L.ia.y = -1; }
-  else if (Math.random() < 0.55) atacar(1, Math.random() < 0.65 ? 'golpe' : 'patada');
+  else if (Math.random() < 0.25 + (L.nivel ?? 0.67) * 0.45) atacar(1, Math.random() < 0.65 ? 'golpe' : 'patada');
   else if (Math.random() < 0.4) L.ia.x = -Math.sign(d);
 }
 

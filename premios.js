@@ -1,7 +1,7 @@
 // Monedas, tienda de accesorios y el minijuego «Lluvia de comida»
 const ARTICULOS = [['gorra', 'Gorra', 15], ['mono', 'Moño', 15], ['fiesta', 'Fiesta', 25], ['lentes', 'Lentes', 30], ['bufanda', 'Bufanda', 40],
   ['corona', 'Corona', 80, 8], ['chistera', 'Chistera', 80, 12],
-  ['flor', 'Flor', 20], ['parche', 'Parche', 30], ['audifonos', 'Audífonos', 35], ['charro', 'Charro', 45], ['vikingo', 'Vikingo', 55, 10], ['halo', 'Aureola', 100, 15], ['santa', 'Santa', 0]]; // [id, nombre, precio, cromos necesarios]
+  ['flor', 'Flor', 20], ['parche', 'Parche', 30], ['audifonos', 'Audífonos', 35], ['charro', 'Charro', 45], ['vikingo', 'Vikingo', 55, 10], ['halo', 'Aureola', 100, 15], ['santa', 'Santa', 0], ['laurel', 'Laurel', 0]]; // [id, nombre, precio, cromos necesarios]
 const CLAVE_TIENDA = 'mono-tienda';
 let bolsa = { monedas: 0, comprados: [] };
 try { bolsa = { ...bolsa, ...JSON.parse(localStorage.getItem(CLAVE_TIENDA)) }; } catch {}
@@ -12,7 +12,7 @@ function pintarTienda() {
   const saldo = document.createElement('p'); saldo.textContent = `Monedas: ${bolsa.monedas}`;
   const rejilla = document.createElement('div'); rejilla.className = 'cromos';
   for (const [id, nombre, precio, pide] of ARTICULOS) {
-    if (id === 'santa' && !bolsa.comprados.includes(id)) continue; // solo llega de regalo
+    if (!precio && !bolsa.comprados.includes(id)) continue; // solo llega de regalo
     const tiene = bolsa.comprados.includes(id), bloqueado = !tiene && pide && cromos < pide;
     const b = document.createElement('button'); b.className = 'articulo'; b.setAttribute('aria-pressed', s.acc === id);
     b.append(retrato({ semilla: s.semilla, tipo: s.tipo, genes: s.genes, forma: null, acc: id }));

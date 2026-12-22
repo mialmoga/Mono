@@ -77,18 +77,22 @@ const Juego = (() => {
   }
 
   const acciones = {
-    comer() { if (s.n.comida > 85) { s.sobrecomidas++; contar('dul'); } s.n.comida = tope(s.n.comida + (perso(s) === 'tragon' ? 30 : 25)); },
-    dulce() {
-      if (s.enfermo) return 'Ya le duele la panza.';
-      s.dulces = (s.dulces || 0) + 1; contar('dul');
-      s.n.energia = tope(s.n.energia + 10); s.n.animo = tope(s.n.animo + 6); s.n.comida = tope(s.n.comida + 4);
-      if (s.dulces > 3) { s.enfermo = true; s.dulces = 0; }
-    },
     curar() { if (!s.enfermo) return 'No está enfermo.'; s.enfermo = false; s.malT = 0; },
     jugar() { if (s.enfermo) return 'Se siente mal. Cúralo primero.'; if (s.n.energia < 8) return 'Está muy cansado para jugar.'; s.n.animo = tope(s.n.animo + (perso(s) === 'jugueton' ? 28 : 20)); s.n.energia -= 8; contar('jug'); },
     banar() { s.n.limpieza = 100; s.popos = 0; s.malT = 0; },
     dormir() { s.durmiendo = !s.durmiendo; }
   };
+  // Cada bocado: [id, nombre, precio, comida, energía, ánimo, limpieza, cuánto empalaga]
+  function alimentar([, , , comida, energia, animo, limpieza, empalaga], favorita) {
+    if (s.durmiendo) return 'Shh, está durmiendo.';
+    if (empalaga && s.enfermo) return 'Ya le duele la panza.';
+    if (empalaga) { s.dulces = (s.dulces || 0) + empalaga; contar('dul'); if (s.dulces > 3) { s.enfermo = true; s.dulces = 0; } }
+    else if (s.n.comida > 85) { s.sobrecomidas++; contar('dul'); }
+    s.n.comida = tope(s.n.comida + comida + (comida && perso(s) === 'tragon' ? 5 : 0));
+    s.n.energia = tope(s.n.energia + energia); s.n.limpieza = tope(s.n.limpieza + limpieza);
+    s.n.animo = tope(s.n.animo + animo + (favorita ? 12 : 0));
+    guardar(); window.evento?.(empalaga ? 'dulce' : 'comer');
+  }
   const puedeEntrenar = () => s.enfermo ? 'Se siente mal. Cúralo primero.' : s.durmiendo ? 'Shh, está durmiendo.' : s.n.energia < 15 ? 'Necesita dormir antes de entrenar.' : null;
   function entrenar(stat, puntos) {
     if (puedeEntrenar()) return;
@@ -221,7 +225,7 @@ const Juego = (() => {
   function jugaron(l) { for (const e of l) e.n.animo = tope(e.n.animo + 15); guardar(); }
 
   return {
-    aprender, practicar, hallar, cansar, perso, rumbo, encajar, sacar, llenarCaja, get caja() { return g.caja; },
+    alimentar, aprender, practicar, hallar, cansar, perso, rumbo, encajar, sacar, llenarCaja, get caja() { return g.caja; },
     premiar(puntos) { contar('jug'); s.n.animo = tope(s.n.animo + Math.min(25, puntos * 2)); s.n.energia = tope(s.n.energia - 8); guardar(); },
     puedeCriar, criar, jugaron, puedePelear, registrarPelea, MAX, STATS, get s() { return s; }, get todas() { return g.criaturas; }, get activa() { return g.activa; },
     set factor(f) { avanzar(); factor = f; },

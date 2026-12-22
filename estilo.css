@@ -81,7 +81,7 @@ h1{font-size:14px;margin:6px 0 14px}
 .articulo canvas{width:100%;aspect-ratio:1;image-rendering:pixelated;background:var(--lcd)}
 #lluvia{display:flex;justify-content:flex-end;padding:0 6px}
 #lcd #lluvia button{font-size:7px;padding:5px}
-#lcd #acciones{grid-template-columns:repeat(7,1fr)}
+#lcd #acciones{grid-template-columns:repeat(6,1fr)}
 #lcd[data-hora=tarde] #pantalla{background:linear-gradient(#f2b98a,#e9d9a4 55%,#d4e3b0)}
 #lcd[data-hora=noche] #pantalla{background:radial-gradient(circle at 78% 26%,#fff6c4 0 13px,#0000 14px),radial-gradient(circle,#fff 0 1.5px,#0000 2px) 0 0/67px 83px,linear-gradient(#232a5c,#4a5488 60%,#8d97b4)}
 .globo{position:absolute;left:50%;top:56px;transform:translateX(-50%);max-width:80%;width:max-content;background:#fff;color:#2a3519;border:2px solid #2a3519;border-radius:10px;padding:6px 8px;font-size:8px;pointer-events:none;z-index:2;animation:brota .15s ease-out}
@@ -135,3 +135,10 @@ body:has(#mando:not([hidden])) #salida button{font-size:6px;padding:4px}
 #pueblomenu p{margin:4px}
 #lcd.navidad.adentro #pantalla::before{display:none}
 #lcd #pueblomenu>button{position:sticky;top:0;float:right;z-index:2}
+#lcd #comidas{position:absolute;left:4px;right:4px;top:46px;z-index:6;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--lcd);border:2px solid var(--tinta);padding:4px}
+#lcd #comidas[hidden]{display:none}
+#lcd #comidas button{display:flex;flex-direction:column;align-items:center;padding:4px 0;font-size:7px}
+#lcd #comidas button.golosina{background:#b0306a;color:#fff;border-color:#b0306a}
+.peleando #comidas{display:none!important}
+#lcd #pueblomenu .rival{display:block;width:100%;margin:4px 0;font-size:7px;text-align:left}
+#lcd #pueblomenu .rival:disabled{opacity:.65}

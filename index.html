@@ -201,7 +201,6 @@ for (const [n, txt] of [['comida', 'Comida'], ['energia', 'Energía'], ['animo',
 // Iconos de 8x8 píxeles: cada número es una fila
 for (const [id, txt, filas] of [
   ['comer', 'Comer', [8, 16, 108, 254, 254, 254, 124, 40]],
-  ['dulce', 'Dulce', [0, 60, 189, 255, 255, 189, 60, 0]],
   ['dormir', 'Dormir', [60, 112, 224, 224, 224, 225, 126, 60]],
   ['jugar', 'Jugar', [60, 90, 153, 255, 255, 153, 90, 60]],
   ['banar', 'Bañar', [16, 16, 56, 124, 254, 250, 116, 56]],
@@ -210,7 +209,9 @@ for (const [id, txt, filas] of [
   const d = filas.map((f, y) => [...Array(8).keys()].filter(x => f & (128 >> x)).map(x => `M${x} ${y}h1v1h-1z`).join('')).join('');
   const b = document.createElement('button');
   b.innerHTML = `<svg viewBox="0 0 8 8" aria-hidden="true"><path d="${d}"/></svg>${txt}`;
+  if (id === 'comer') b.dataset.comer = 1;
   b.onclick = () => {
+    if (id === 'comer') { pintarDespensa(); despensa.hidden = !despensa.hidden; return; }
     if (id === 'entrenar') {
       const impide = Juego.puedeEntrenar();
       if (impide) decir(impide);
@@ -218,9 +219,8 @@ for (const [id, txt, filas] of [
       return lcd();
     }
     const no = Juego.hacer(id);
-    if (no) decir(no); else if (id !== 'dormir') accion = { id: id === 'dulce' ? 'comer' : id, t0: t, dulce: id === 'dulce' };
-    if (!no && id === 'dulce') { if (Juego.s.enfermo) decir('¡Demasiados dulces! Se enfermó.'); else if (Juego.s.dulces > 2) decir('Ya van muchos dulces. Uno más y se enferma.'); }
-    if (no) sonar('no'); else { sonar(id === 'dulce' ? 'comer' : id); if (id === 'comer' || id === 'jugar' || id === 'dulce') corazones(2); }
+    if (no) decir(no); else if (id !== 'dormir') accion = { id, t0: t };
+    if (no) sonar('no'); else { sonar(id); if (id === 'jugar') corazones(2); }
     lcd();
   };
   $('acciones').append(b);
@@ -455,9 +455,6 @@ addEventListener('pagehide', Juego.guardar);
 const comidaNueva = new THREE.Group();
 { const a = poner(comidaNueva, new THREE.ConeGeometry(0.32, 0.36, 3), '#f2f2e6', 0, 0, 0); poner(a, new THREE.BoxGeometry(0.22, 0.12, 0.05), '#2e4a2a', 0, -0.1, 0.16); }
 comida.geometry = new THREE.BufferGeometry(); comida.add(comidaNueva);
-const caramelo = new THREE.Group(); comida.add(caramelo);
-poner(caramelo, new THREE.IcosahedronGeometry(0.2, 1), '#ff4d8d', 0, 0, 0);
-for (const x of [-1, 1]) poner(caramelo, new THREE.ConeGeometry(0.13, 0.2, 5), '#ffe03d', x * 0.26, 0, 0).rotation.z = x * Math.PI / 2;
 const paseo = { x: 0, meta: 0, espera: 2, giro: 0, antes: 0, z: 0 };
 render.setAnimationLoop(ms => {
   t = ms / 1000;
@@ -466,7 +463,6 @@ render.setAnimationLoop(ms => {
   const a = accion?.id;
   const dt = Math.min(0.1, t - paseo.antes); paseo.antes = t;
   $('lcd').classList.toggle('sleeping', !!s.durmiendo && !ocupado());
-  comidaNueva.visible = !accion?.dulce; caramelo.visible = !!accion?.dulce; caramelo.rotation.y = t * 3;
   comida.visible = a === 'comer'; pelota.visible = a === 'jugar'; burbujas.visible = a === 'banar';
   piedra.visible = s.muerta; piedra.position.set(-1.35, 0, -0.3); piedra.scale.setScalar(0.65);
   moscas.visible = s.nacida && !s.muerta && s.n.limpieza < 30;
@@ -535,5 +531,5 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 <script src="anima.js"></script>
 <script src="caja.js"></script>
 <script src="arcade.js"></script><script src="duelo.js"></script><script src="laberinto.js"></script><script src="mente-ui.js"></script>
-<script src="mapa.js"></script><script src="misiones.js"></script><script src="navidad.js"></script><script src="pueblo.js"></script>
+<script src="mapa.js"></script><script src="misiones.js"></script><script src="navidad.js"></script><script src="comidas.js"></script><script src="pueblo.js"></script><script src="torneo.js"></script>
 <script src="carcasa.js"></script></body></html>

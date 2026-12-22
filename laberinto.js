@@ -1,5 +1,6 @@
 // El laberinto en 3D: práctica a solas y carreras entre dos
 const COLORES = ['#ff5d8f', '#3d7bff'];
+let alSalirJuego = null;
 const textoSalir = $('salir').textContent;
 
 function levantarMuros(L) {
@@ -41,6 +42,7 @@ function salirLaberinto() {
   suelo.visible = true; $('salir').textContent = textoSalir;
   document.body.classList.remove('peleando', 'enlab'); $('vidas').hidden = $('salida').hidden = true;
   cambiar();
+  alSalirJuego?.(); alSalirJuego = null;
   if (alMenu) { irA('jugar'); $('labsel').hidden = true; $('laberinto').onclick(); }
 }
 function cuadroLab() {
