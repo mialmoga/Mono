@@ -31,6 +31,14 @@ function empezar(idJuego, criaturas, yo) {
   pintar();
 }
 
+// En un solo teléfono, un letrero arriba dice cuándo pasarlo
+function avisoPasar(texto) {
+  let a = $('pasalo');
+  if (!texto) return a?.remove();
+  if (!a) $('lcd').append(a = Object.assign(document.createElement('div'), { id: 'pasalo' }));
+  if (a.textContent !== texto) { a.textContent = texto; a.style.animation = 'none'; a.offsetWidth; a.style.animation = ''; }
+}
+
 function pintar() {
   const { juego, e, yo, nombres } = partida;
   const j = yo ?? [0, 1].find(k => juego.toca(e, k));
@@ -40,6 +48,10 @@ function pintar() {
   $('info').textContent = $('info').textContent.replace('¡Gana Tú!', '¡Ganaste!').replace('Turno de Tú.', 'Tu turno.').replace('Punto de Tú.', 'Punto para ti.');
   if (partida.replay) $('info').textContent = partida.final || `${juego.texto(e, nombres)} ${partida.nota?.() || ''}`;
   else if (partida.nota) $('info').textContent += ' ' + partida.nota();
+  if (partida.pasar) {
+    const k = e.fin === null ? [0, 1].find(k => juego.toca(e, k)) : null, primera = k === 0 && !e.ultima && !e.dado && !e.t?.some(c => c !== null);
+    avisoPasar(k === null ? '' : primera ? `Empieza ${nombres[k]}` : `¡Pásalo! Turno de ${nombres[k]}${juego.id === 'ppt' && k === 1 ? ' (sin espiar)' : ''}`);
+  }
   $('jugadas').className = juego.rejilla ? 'rejilla' : '';
   $('jugadas').replaceChildren(...(puede || juego.rejilla ? juego.opciones(e) : []).map(([v, txt]) => {
     const b = document.createElement('button');
@@ -67,7 +79,7 @@ function mover(j, v) {
 function terminar(seguir) {
   if (!partida) return;
   const volver = partida.volver && !seguir;
-  partida.modelos.forEach(m => soltar(m.grupo)); partida = null; dado.visible = false; quitarManos();
+  partida.modelos.forEach(m => soltar(m.grupo)); partida = null; dado.visible = false; quitarManos(); avisoPasar('');
   document.body.classList.remove('peleando'); $('partida').hidden = true;
   cambiar();
   if (!seguir) { window.despuesDeJuego?.(); }
@@ -103,6 +115,7 @@ $('empezar').onclick = () => {
   const c = [0, 1].map(i => Juego.todas.find(e => String(e.id) === $('p' + i).value));
   if (c[0] === c[1] || !c.every(e => e && libre(e))) { decir('Elige dos criaturas distintas y despiertas.'); return lcd(); }
   empezar($('cualjuego').value, c, null);
+  partida.pasar = true; pintar();
 };
 $('fin').onclick = () => { if (partida.yo !== null) Red.enviar({ t: 'salgo' }); terminar(); };
 

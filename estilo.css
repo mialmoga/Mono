@@ -263,3 +263,5 @@ body:not(.peleando) #lcd.sleeping:not(.mono) #pantalla canvas{z-index:1;filter:b
 #jefe.lista{animation:late .5s infinite alternate}
 #lcd #diario p{margin:6px 4px;font-size:7px;text-align:left;line-height:1.6;border-bottom:1px dashed var(--tinta);padding-bottom:4px}
 #diario b{font-size:6px;opacity:.7}
+#pasalo{position:absolute;left:6px;right:6px;top:6px;z-index:6;background:var(--tinta);color:var(--lcd);font-size:8px;line-height:1.6;padding:6px;text-align:center;pointer-events:none;animation:asoma .35s ease-out}
+@keyframes asoma{from{transform:translateY(-130%)}}
