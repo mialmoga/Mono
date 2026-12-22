@@ -93,6 +93,7 @@ const INTRO = 1.5, TURNO = 1.2;
 let antes = 0;
 function limpiarEfectos() {
   moverChispas(9);
+  window.Magia?.apagar(); document.querySelectorAll('.gritazo').forEach(e => e.remove());
   camara.position.set(0, 2.1, 6.4);
   document.querySelectorAll('.dano,.destello').forEach(e => e.remove());
 }
@@ -100,7 +101,25 @@ function limpiarEfectos() {
 function cuadroPelea() {
   const { res, modelos, quienes } = pelea;
   const dt = Math.min(0.05, t - antes); antes = t;
-  const total = t - pelea.t0, i = Math.floor((total - INTRO) / TURNO), f = (total - INTRO) / TURNO - i, turno = res.turnos[i];
+  // los críticos y el golpe que remata duran más: primero cargan y luego sueltan
+  if (!pelea.guion) {
+    let criticos = 0, desde = INTRO;
+    pelea.elementos = quienes.map(e => Magia.elemento(e));
+    pelea.guion = res.turnos.map((tu, n) => {
+      const remate = n === res.turnos.length - 1 && tu.dano > 0;
+      const tipo = remate ? 'remate' : tu.tipo === 'critico' && criticos++ < 2 ? 'escena' : tu.dano && (n % 3 === 2 || tu.tipo === 'critico') ? 'poder' : '';
+      const carga = tipo === 'remate' ? 1.2 : tipo === 'escena' ? 1 : 0, resto = tipo === 'remate' ? 2.4 : tipo ? 1.5 : TURNO;
+      const paso = { desde, carga, resto, tipo }; desde += carga + resto; return paso;
+    });
+    pelea.hasta = desde;
+  }
+  const total = t - pelea.t0;
+  let i = total < INTRO ? -1 : pelea.guion.findIndex(p => total < p.desde + p.carga + p.resto);
+  if (i < 0 && total >= INTRO) i = res.turnos.length;
+  const paso = pelea.guion[i], turno = res.turnos[i];
+  const cargando = paso && total - paso.desde < paso.carga;
+  const f = !paso ? 0 : cargando ? 0 : (total - paso.desde - paso.carga) / paso.resto;
+  let magia = null, cerca = 0, foco = 0;
   modelos.forEach((m, k) => {
     const g = m.grupo;
     g.position.set(k ? 1.15 : -1.15, 0, 0); g.rotation.set(0, k ? -1 : 1, 0); g.scale.setScalar(0.8);
@@ -115,14 +134,28 @@ function cuadroPelea() {
   if (!pelea.entro) { pelea.entro = true; SONIDOS.entrada(); }
   if (turno && total >= INTRO) {
     const q = turno.quien, a = modelos[q].grupo, otro = modelos[1 - q].grupo, d = q ? -1 : 1;
-    (i % 3 === 2 || turno.tipo === 'critico' ? EXTRAS[i % EXTRAS.length] : ATAQUES[modelos[q].tipoId] || ATAQUES.otro)(a, d, f);
-    if (turno.tipo === 'falla') { a.position.set(q ? 1.15 : -1.15, 0, 0); a.rotation.z = ida(f) * 0.9; }
+    const el = pelea.elementos[q];
+    if (paso.tipo && pelea.gritado !== i) {
+      pelea.gritado = i;
+      Magia.grito(paso.tipo === 'remate' ? el.final : el.ataque, el);
+      nota(180, 720, paso.carga ? 0.7 : 0.25);
+    }
+    if (cargando) { // tiembla y se levanta mientras junta energía
+      const k = (total - paso.desde) / paso.carga;
+      a.position.y = k * 0.35; a.position.x += Math.sin(t * 60) * 0.03 * k; a.scale.setScalar(0.8 + k * 0.12);
+      cerca = Math.sin(Math.min(1, k * 1.2) * Math.PI / 2); foco = a.position.x;
+      magia = [el, 0, k, a.position, otro.position];
+    } else if (paso.tipo === 'remate' || paso.tipo) {
+      a.position.y = ida(f) * 0.3; a.rotation.x = -ida(f) * 0.25; a.position.x += d * ida(f) * 0.35;
+      magia = [el, paso.tipo === 'remate' ? 2 : 1, f, { x: q ? 1.15 : -1.15, y: 0.1, z: 0 }, { x: q ? -1.15 : 1.15, y: 0, z: 0 }];
+    } else (i % 3 === 2 ? EXTRAS[i % EXTRAS.length] : ATAQUES[modelos[q].tipoId] || ATAQUES.otro)(a, d, f);
+    if (turno.tipo === 'falla' && !cargando) { a.position.set(q ? 1.15 : -1.15, 0, 0); a.rotation.z = ida(f) * 0.9; }
     if (turno.tipo === 'esquiva' && f > 0.25) { otro.position.z = -ida((f - 0.25) * 1.5) * 1.6; otro.position.y = ida((f - 0.25) * 1.5) * 0.7; }
     const golpeado = turno.dano && f >= 0.5;
     if (golpeado && f < 0.85) {
       otro.position.x += d * (0.85 - f) * 0.8 + Math.sin(t * 70) * 0.08;
       otro.scale.set(0.9, 0.65, 0.9);
-      temblor = (0.85 - f) * (turno.tipo === 'critico' ? 0.6 : 0.2);
+      temblor = (0.85 - f) * (paso.tipo === 'remate' ? 1 : turno.tipo === 'critico' ? 0.6 : 0.2);
     }
     if (f >= 0.5 && pelea.visto < i) {
       pelea.visto = i;
@@ -132,7 +165,7 @@ function cuadroPelea() {
       if (turno.dano) {
         letrero('-' + turno.dano, 1 - q, turno.tipo === 'critico');
         explotar(otro.position.x, 1, 0.6, ['#fff27a', '#ffffff', '#ff5d8f'], turno.tipo === 'critico' ? 30 : 12, 3.5);
-        if (turno.tipo === 'critico') destello();
+        if (turno.tipo === 'critico' && !paso.tipo) destello(); // con poder, el brillo ya lo pone el shader
       } else letrero(turno.tipo === 'falla' ? '¡Ups!' : '¡Fiu!', turno.tipo === 'falla' ? q : 1 - q);
       [...$('vidas').children].forEach((b, k) => b.lastChild.style.setProperty('--v', 100 * turno.vida[k] / res.max[k] + '%'));
     }
@@ -146,7 +179,8 @@ function cuadroPelea() {
     }
     if (Math.random() < 0.12) explotar(w.position.x, 2.3, 0.3, ['#ff5d8f', '#ffd93d', '#6ee7ff', '#9dff7a'], 5, 1.8);
   }
-  camara.position.set((Math.random() - 0.5) * temblor, 2.1 + (Math.random() - 0.5) * temblor, 6.4);
+  camara.position.set(foco * cerca * 0.55 + (Math.random() - 0.5) * temblor, 2.1 - cerca * 0.35 + (Math.random() - 0.5) * temblor, 6.4 - cerca * 1.7);
+  if (magia) Magia.cuadro(...magia); else Magia.apagar();
   moverChispas(dt);
 }
 
