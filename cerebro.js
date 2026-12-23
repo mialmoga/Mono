@@ -19,7 +19,7 @@ const Cerebro = (() => {
     // distancia a la meta desde cada casilla: solo la usa la «maestra» al corregir
     const dist = Array(lado * lado).fill(Infinity), cola = [meta]; dist[meta] = 0;
     while (cola.length) { const c = cola.shift(); for (let d = 0; d < 4; d++) if (abre[c][d]) { const v = vecino(c, d); if (dist[v] === Infinity) { dist[v] = dist[c] + 1; cola.push(v); } } }
-    return { lado, abre, inicio, meta, dist, vecino };
+    return { lado, abre, inicio, meta, dist, vecino, semilla };
   }
 
   // Lo que el Mono puede percibir de cada paso posible

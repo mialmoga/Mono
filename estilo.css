@@ -517,3 +517,10 @@ body:has(#device[data-material=elemento]) #pedal{text-shadow:0 1px 3px #000,0 0 
 .abanico div:nth-child(1){transform:rotate(-13deg) translateY(9px)}.abanico div:nth-child(2){z-index:1}.abanico div:nth-child(3){transform:rotate(13deg) translateY(9px)}
 #lcd.en3d #mesa[data-fase=portada][data-j]:not([data-j='']){background:#0a2c4d4d}
 #lcd[data-partida] #pasalo{right:70px;border-radius:8px}#lcd[data-partida=ppt] #pasalo{top:48px;right:6px}
+
+/* laberinto */
+#mapalab{position:absolute;left:5px;top:5px;width:92px;height:92px;z-index:3;background:#1d2614c9;border:2px solid #f4f8e4;border-radius:10px;pointer-events:none;opacity:0;transition:opacity .3s}
+#labbarra{height:12px;margin:5px 14px;border:2px solid var(--tinta);border-radius:7px;overflow:hidden;background:#0001}#labbarra i{display:block;height:100%;background:linear-gradient(#ffe27a,#ffb02e);transition:width .5s}
+#labsabe{font-size:7px;line-height:1.7;margin:4px 10px}
+.enlab #vidas{position:absolute!important;left:5px!important;right:5px!important;top:-43px!important;bottom:auto!important;margin:0!important;border-radius:9px}
+#lcd:has(#vidas:not([hidden])) #mapalab{top:52px}
