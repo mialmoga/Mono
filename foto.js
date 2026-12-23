@@ -31,13 +31,16 @@ async function armarFoto() {
   }
   g.restore();
   // botones
+  const piezaBoton = window.cascoBoton?.();
   for (const [x, y] of [[420, 1140], [540, 1185], [660, 1140]]) {
     g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.arc(x, y + 9, 42, 0, 7); g.fill();
+    if (piezaBoton) { g.drawImage(piezaBoton, x - 46, y - 46, 92, 92); continue; }
     g.fillStyle = material === 'cromada' ? '#dfe3ee' : color('--shell-l'); g.beginPath(); g.arc(x, y, 42, 0, 7); g.fill();
   }
   return lienzo;
 }
 async function pintarCarcasa(g, color) {
+  const pieza = await window.cascoFoto?.(); if (pieza) return void g.drawImage(pieza, 15, 15, 1050, 1320);
   const tono = +(color('--shell').match(/\d+/)?.[0] || 330);
   const huevo = () => { g.beginPath(); g.ellipse(540, 675, 525, 660, 0, 0, Math.PI * 2); };
   const degradado = (puntos, x0 = 60, y0 = 120, x1 = 1020, y1 = 1230) => { const d = g.createLinearGradient(x0, y0, x1, y1); puntos.forEach(([p, c]) => d.addColorStop(p, c)); return d; };

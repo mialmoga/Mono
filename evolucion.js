@@ -22,7 +22,7 @@
     ceremonia = { t0: t, alas, aletas, viejo, nuevo, el: Magia.elemento(s), paso, hitos: {}, temblor: 0, nombre: nombreDe(s),
       forma: paso.forma && paso.forma !== 'comun' && EVOLUCIONES.find(x => x.id === paso.forma)?.nombre };
     document.body.classList.add('peleando'); $('btns').style.visibility = 'hidden';
-    Magia.calentar(ceremonia.el);
+    Magia.calentarGala(ceremonia.el);
     $('info').textContent = `¡Algo le pasa a ${ceremonia.nombre}!`;
     fasesVistas.delete(s.id); // que no lo vuelva a anunciar después
   }
@@ -45,9 +45,12 @@
     ve.ojos.forEach(o => o.scale.y = d < BUM ? 0.1 : 1);
 
     const aqui = { x: 0, y, z: 0 };
-    if (d < 0.5) Magia.apagar();
-    else if (d < BUM) Magia.cuadro(el, 0, Math.min(1, (d - 0.5) / (BUM - 0.8)), aqui, aqui);
-    else if (d < BUM + 1.6) Magia.cuadro(el, 1, 0.5 + (d - BUM) / 1.6 * 0.5, { x: -0.001, y, z: 0 }, aqui);
+    E.temblor *= d < BUM ? 1 : 0.93;
+    camara.position.set((Math.random() - 0.5) * E.temblor, 2.1 + (Math.random() - 0.5) * E.temblor, 6.4);
+    if (d >= 0.3 && d < DURA) Magia.recortar();
+    if (d < 0.3) Magia.apagar();
+    else if (d < BUM) Magia.cuadro(el, 3, (d - 0.3) / (BUM - 0.3), aqui, aqui); // lo envuelve su elemento
+    else if (d < DURA) Magia.cuadro(el, 4, (d - BUM) / (DURA - BUM), aqui, aqui); // revienta y le queda la corona
     else Magia.apagar();
 
     // sonido que va subiendo y el estallido
@@ -70,8 +73,6 @@
       if (E.alas) b.alas.forEach(x => x.g.rotation.y = x.sx * (0.5 + Math.sin(t * 16) * 0.65));
       if (Math.random() < 0.2) explotar((Math.random() - 0.5) * 3, 2.3, 0.3, ['#ff5d8f', '#ffd93d', '#6ee7ff', '#9dff7a'], 5, 2);
     }
-    E.temblor *= d < BUM ? 1 : 0.93;
-    camara.position.set((Math.random() - 0.5) * E.temblor, 2.1 + (Math.random() - 0.5) * E.temblor, 6.4);
     moverChispas(1 / 60);
     if (d > DURA) acabar();
   };

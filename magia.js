@@ -311,6 +311,74 @@ void main(){
   gl_FragColor = vec4(max(o.rgb, 0.0), min(o.a, 1.0)); // premultiplicado, con luz de más
 }`;
 
+  // --- La evolución: 3 el capullo que lo envuelve, 4 el estallido y la corona que le queda detrás ---
+  const GALA = `
+uniform sampler2D uM; // la silueta del Mono
+float cuerpo(vec2 p){ return length(p/vec2(0.2, 0.25)); } // 1 es la orilla del Mono, para no taparlo
+#if TIPO == 0
+void capullo(inout vec4 o, vec2 p, float f, float c){ float n = remolino(vec2(p.x*7.0, p.y*4.5), -uT*2.0), e = cuerpo(p*vec2(0.86, 0.84)), t = f*1.25 - abs(e - 1.0)*2.0 + (n - 0.5)*1.7 + c*1.6*sale(0.9, 1.25, e); pon(o, brasa(t), smoothstep(0.08, 0.45, t)); }
+void corona(inout vec4 o, vec2 p, float k, float ap, float h){ // alas de fénix
+  vec2 q = vec2(abs(p.x), p.y + 0.02); float al = 0.13*sin(uT*3.2); for(int i=0;i<7;i++){ float fi = float(i), an = -0.35 + fi*0.24 + al*(0.4 + fi*0.12), L = (0.36 + 0.13*sin(fi*0.55))*ap; vec2 g = gira(an)*(q - vec2(0.09, 0.0)); float u = g.x/max(L, 0.01), w = 0.055*sin(clamp(u, 0.0, 1.0)*2.7 + 0.25); float n = remolino(vec2(u*4.0 - uT*2.6, g.y*22.0 + fi*3.0), 0.0), t = (1.15 - u*0.75) - abs(g.y)/max(w, 0.004)*0.75 + (n - 0.5)*1.1; t *= smoothstep(-0.05, 0.1, u)*step(u, 1.25); pon(o, brasa(t*0.95), smoothstep(0.1, 0.4, t)*ap*h); }
+  luz(o, uC2, motas(p, 14.0, vec2(0.0, -2.0), 0.35, 0.13)*ap*1.4); }
+#elif TIPO == 1
+void capullo(inout vec4 o, vec2 p, float f, float c){ float e = cuerpo(p*vec2(0.78, 0.82)) + (ruido(p*7.0 + uT*1.6) - 0.5)*0.12, m = sale(0.98, 1.0, e), z = sqrt(max(0.0, 1.0 - e*e)); vec3 k = mix(uC1, uC2, pow(1.0 - z, 2.0)) + uC2*causticas(p*9.0)*0.7; pon(o, k, m*smoothstep(0.1, 0.5, f)*(0.2 + 0.65*pow(1.0 - z, 2.0) + c*0.8)); luz(o, vec3(1.2), sale(0.03, 0.09, length((p - vec2(-0.1, 0.15))*vec2(1.0, 1.7)))*m*f*0.9);
+  float an = atan(p.y, p.x); luz(o, uC2, glow(e - 1.04 - 0.05*sin(an*5.0 + uT*6.0), 0.03)*f); }
+void aro(inout vec4 o, vec2 p, float ap, float lado, float h){ vec2 g = gira(-0.2)*p; g.y *= 3.1; float d = length(g), an = atan(g.y, g.x), w = 0.055 + 0.02*sin(an*4.0 + uT*4.0), x = (d - 0.44*ap)/w; float v = pow(1.0 - abs(ruido(vec2(an*5.0 - uT*4.0, x*1.5))*2.0 - 1.0), 3.0), es = fbm(vec2(an*9.0 - uT*5.0, x*2.0)); float m = sale(0.85, 1.0, abs(x))*smoothstep(-0.01, 0.01, g.y*lado)*h*ap; pon(o, mix(uC1*0.8, uC2, v*0.8 + 0.2*x) + vec3(0.8)*smoothstep(0.5, 0.65, es + abs(x)*0.18), m*0.95); }
+void corona(inout vec4 o, vec2 p, float k, float ap, float h){ aro(o, p, ap, 1.0, h); aro(o, p, ap, -1.0, 1.0); // cinta de agua que le da la vuelta
+  for(int i=0;i<7;i++){ vec4 a = dado(vec2(float(i), 141.0)); float y = fract(a.y + uT*0.22); vec2 c = vec2((a.x - 0.5)*0.95, y*0.9 - 0.42); vec4 b = orbe(p - c, 0.022 + 0.02*a.z); pon(o, b.rgb, b.a*ap*sin(y*PI)); } }
+#elif TIPO == 2
+void capullo(inout vec4 o, vec2 p, float f, float c){ float m = 0.0; for(int i=0;i<6;i++){ float fi = float(i), q = floor(uT*(7.0 + 9.0*f)); vec4 a = dado(vec2(fi, q)); float z = fi*1.047 + a.x*1.2; vec2 A = vec2(cos(z), sin(z))*vec2(0.25, 0.3), B = vec2(cos(z + 1.3 + a.y), sin(z + 1.3 + a.y))*vec2(0.25, 0.3); m += rayo(p, A, B, 0.2, 0.0045, fi)*step(fi*0.13, f); } luz(o, electro(min(m, 1.5)), min(m, 1.2)); float e = cuerpo(p*vec2(0.8, 0.82)); luz(o, uC1, glow(e - 1.0, 0.13)*f*0.55); luz(o, uC2*1.4, sale(0.5, 1.15, e)*c*1.2); }
+void corona(inout vec4 o, vec2 p, float k, float ap, float h){ vec2 q = vec2(abs(p.x), p.y); float m = 0.0; for(int i=0;i<5;i++){ float fi = float(i), an = -0.15 + fi*0.33; m += rayo(q, vec2(0.1, 0.0), vec2(0.1, 0.0) + vec2(cos(an), sin(an))*(0.34 + 0.05*sin(fi*2.0 + uT*4.0))*ap, 0.13, 0.0055, fi + 2.0); } luz(o, electro(min(m, 1.6)), min(m, 1.3)*ap*h); // alas de rayo
+  vec2 g = p - vec2(0.0, 0.33); g.y *= 3.4; float hn = (ruido(g*24.0 + uT*9.0) - 0.5)*0.03; luz(o, uC2*1.2, glow(length(g) - 0.13 + hn, 0.012)*ap*1.3); luz(o, uC2, chispas(p, 38.0, 0.8, 0.55)*ap*h); } // y su aureola
+#elif TIPO == 3
+void capullo(inout vec4 o, vec2 p, float f, float c){ vec2 q = abs(p)*vec2(1.0, 0.86); float e = max(q.x*1.05 + q.y*0.42, q.y*0.98)/0.27, m = sale(0.98, 1.0, e)*step(p.y, -0.34 + f*0.85 + (ruido(vec2(p.x*22.0, 3.0)) - 0.5)*0.12); vec3 v = celdas(p*8.0 + 3.0); vec3 k = mix(uC1*0.8, uC2, v.z) + vec3(0.6)*sale(0.0, 0.07, v.y); pon(o, k, m*(0.22 + 0.3*v.z + 0.6*sale(0.0, 0.06, v.y) + c*0.7)); luz(o, uC2, glow(e - 1.0, 0.05)*f*0.8*step(p.y, -0.3 + f*0.85)); }
+void corona(inout vec4 o, vec2 p, float k, float ap, float h){ for(int j=0;j<2;j++) for(int i=0;i<9;i++){ float fi = float(i) - 4.0, fj = float(j); vec4 a = dado(vec2(fi + 20.0, 151.0 + fj)); float an = (fi + 0.5*fj)*0.36, L = (0.47 - 0.1*fj - abs(fi)*0.012 + a.x*0.05)*ap; vec4 b = pico(p, vec2(sin(an), cos(an))*0.05, an, L, 0.034, fi*2.0 + fj); pon(o, b.rgb*(0.7 + 0.35*fj), b.a*h*ap*0.96); luz(o, vec3(1.0), brillito(p - vec2(sin(an), cos(an))*(0.04 + L*0.95), 0.05)*pow(max(0.0, sin(uT*2.6 + fi*2.0 + fj)), 6.0)*ap); } // abanico de cristales
+  luz(o, vec3(1.0), motas(p, 13.0, vec2(0.7, 1.4), 0.4, 0.13)*ap); }
+#elif TIPO == 4
+void capullo(inout vec4 o, vec2 p, float f, float c){ vec2 b = p + vec2(0.0, 0.31); for(int i=0;i<7;i++){ float fi = float(i), l = (i == i/2*2 ? 1.0 : -1.0)*(3.0 - floor(fi*0.5)), ab = mix(0.62, 0.13, smoothstep(0.15, 0.95, f)), an = 1.5708 + l*ab; vec4 z = hoja(gira(an)*b*vec2(1.0, 1.0)/(0.66*smoothstep(0.0, 0.4, f) + 0.001)); pon(o, z.rgb*(0.7 + 0.09*fi), z.a*(0.55 + 0.4*max(c, abs(l)/3.0))); } luz(o, uC2, glow(cuerpo(p) - 1.1, 0.25)*f*0.35); }
+void corona(inout vec4 o, vec2 p, float k, float ap, float h){ float R = 0.3*ap*(1.0 + 0.03*sin(uT*2.5)) + 0.002; vec4 b = orbe(p, R); pon(o, b.rgb*0.95, b.a*h*ap); // la flor se abre detrás de él
+  for(int i=0;i<10;i++){ vec4 a = dado(vec2(float(i), 161.0)); float y = fract(a.y + uT*0.17); vec2 c = vec2((a.x - 0.5)*1.1 + 0.06*sin(uT*2.0 + a.z*6.0), 0.5 - y); vec4 z = hoja(gira(a.w*6.0 + uT*1.6*(a.z - 0.5))*(p - c)/0.075 + vec2(0.5, 0.0)); pon(o, mix(z.rgb, vec3(1.0, 0.55, 0.75), 0.6*step(0.5, a.w)), z.a*ap*sin(y*PI)); } luz(o, uC2, motas(p, 12.0, vec2(0.3, -0.8), 0.4, 0.13)*ap); }
+#elif TIPO == 5
+void capullo(inout vec4 o, vec2 p, float f, float c){ float e = cuerpo(p*vec2(0.82, 0.8)), n = remolino(vec2(p.x*6.0, p.y*6.0), uT*0.8), t = 1.0 - abs(e - 0.95)*1.7 + (n - 0.5)*1.3 + c*1.6*sale(0.9, 1.1, e); t *= smoothstep(0.0, 0.4, f); pon(o, mix(uC2*1.1, vec3(0.03,0.0,0.06), smoothstep(0.2, 0.5, t)), smoothstep(0.05, 0.3, t)); float gr = abs(ruido(p*13.0 + 4.0) - 0.5) + abs(ruido(p*5.0) - 0.5)*0.3; luz(o, uC2*1.8 + 0.3, sale(0.0, 0.09, gr)*sale(0.85, 1.05, e)*c*1.6); } // huevo negro que se cuartea
+void corona(inout vec4 o, vec2 p, float k, float ap, float h){ float d = length(p), R = 0.33*ap; vec2 u = p/max(d, 0.001); vec2 q = vec2(abs(p.x), p.y); for(int i=0;i<4;i++){ float fi = float(i); vec2 g = gira(0.05 + fi*0.32 + 0.1*sin(uT*2.4))*(q - vec2(0.12, -0.02)); float x = g.x/(0.4*ap + 0.001), n = remolino(vec2(x*3.5 - uT*1.3, g.y*11.0 + fi), 0.0), t = sin(clamp(x, 0.0, 1.0)*PI)*1.1 - abs(g.y)/0.06 + (n - 0.5)*1.3; pon(o, mix(uC2, vec3(0.05,0.0,0.09), smoothstep(0.1, 0.4, t)), smoothstep(0.02, 0.2, t)*ap*h*step(0.0, x)); } // alas de humo
+  pon(o, vec3(0.03,0.0,0.05), sale(R - 0.01, R, d)*h*0.9*ap); luz(o, uC2*1.3, (glow(d - R, 0.014) + pow(ruido(u*6.0 + uT*0.35), 3.0)*1.8*sale(R, R + 0.2, d)*step(R, d))*ap*h); luz(o, vec3(1.2,1.0,1.3), brillito(p - vec2(0.7071, 0.7071)*R, 0.2)*ap); } // eclipse
+#elif TIPO == 6
+float hh = 1.0;
+void anillo(inout vec4 o, vec2 p, float an, float R, float ap, float lado, float h){ vec2 g = gira(an)*p; g.y *= 3.6; float d = length(g), a = atan(g.y, g.x); float m = smoothstep(-0.01, 0.01, g.y*lado)*h*ap; luz(o, mix(uC1, uC2, 0.5 + 0.5*sin(a*2.0 + uT))*1.2, (glow(d - R, 0.012) + 0.45*glow(d - R*0.9, 0.007))*m); luz(o, vec3(1.3), brillito(vec2(g.x, g.y/3.6) - vec2(cos(uT*2.2 + an*5.0), sin(uT*2.2 + an*5.0)/3.6)*R, 0.09)*m); }
+void capullo(inout vec4 o, vec2 p, float f, float c){ hh = 1.0 - smoothstep(0.3, 0.8, texture2D(uM, vUv).a); float e = cuerpo(p*vec2(0.8, 0.8)); luz(o, nebula(p*3.0 + 1.0)*1.5, sale(0.55, 1.35, e)*f*0.8); for(int i=0;i<3;i++){ float z = float(i)*1.05 + uT*0.5*(1.0 + f); anillo(o, p, z, 0.36 - 0.06*f, smoothstep(0.1*float(i), 0.3 + 0.1*float(i), f), 1.0, hh); anillo(o, p, z, 0.36 - 0.06*f, smoothstep(0.1*float(i), 0.3 + 0.1*float(i), f), -1.0, 1.0); } luz(o, vec3(1.3,1.15,1.35), glow(e, 0.6)*c*1.6); }
+void corona(inout vec4 o, vec2 p, float k, float ap, float h){ float d = length(p); luz(o, nebula(p*1.6 + 2.0)*0.9, sale(0.2, 0.62, d)*ap*h); vec4 b = orbe(gira(0.3)*p*vec2(1.0, 1.35), 0.27*ap + 0.002); luz(o, b.rgb, b.a*0.6*h*ap*smoothstep(0.12, 0.25, d)); anillo(o, p, 0.25, 0.46, ap, 1.0, h); anillo(o, p, 0.25, 0.46, ap, -1.0, 1.0); luz(o, vec3(1.0), (motas(p, 12.0, vec2(0.0), 0.4, 0.09) + motas(p, 23.0, vec2(0.0), 0.3, 0.1))*ap*h); // galaxia y anillo de planeta
+  for(int i=0;i<5;i++){ vec4 a = dado(vec2(float(i), 171.0)); luz(o, uC2*1.2, brillito(p - vec2(a.x - 0.5, a.y - 0.4)*0.95, 0.12)*pow(max(0.0, sin(uT*1.8 + a.z*6.3)), 3.0)*ap*h); } }
+#else
+void capullo(inout vec4 o, vec2 p, float f, float c){ float R = 0.35*smoothstep(0.0, 0.45, f) + 0.002; vec4 b = orbe(p, R); float d = length(p)/R; pon(o, b.rgb, b.a*sale(0.98, 1.1, d)*(0.2 + 0.4*smoothstep(0.5, 0.95, d) + c*0.75)); luz(o, arcoiris(atan(p.y, p.x)/6.2831 + uT*0.4), glow(d - 1.0, 0.07)*f*0.8); }
+void corona(inout vec4 o, vec2 p, float k, float ap, float h){ float d = length(p); vec2 u = gira(uT*0.25)*p/max(d, 0.001); float a = atan(u.y, u.x), ra = pow(0.5 + 0.5*cos(a*12.0), 5.0) + 0.5*pow(0.5 + 0.5*cos(a*12.0 + PI), 12.0); luz(o, arcoiris(a/6.2831*2.0 + d*1.2 - uT*0.3)*1.05, ra*sale(0.12, 0.6*ap, d)*h*ap*1.1); // sol de prisma
+  for(int i=0;i<6;i++){ float z = float(i)*1.047 + uT*0.9, de = sin(z); vec2 c = vec2(cos(z)*0.4, de*0.13 + 0.02)*ap; vec4 b = orbe(p - c, 0.042*(1.0 - de*0.25)); pon(o, b.rgb*(0.85 - 0.2*de), b.a*ap*(de > 0.0 ? h : 1.0)); } } // gemas que orbitan
+#endif
+void main(){
+  vec2 p = vUv - uB; float f = clamp(uF, 0.0, 1.0), d = length(p), su = suelo(p - vec2(0.0, -0.04), 0.3), h = 1.0 - smoothstep(0.3, 0.8, texture2D(uM, vUv).a); vec4 o = vec4(0.0);
+  if(uModo < 3.5){
+    float e = smoothstep(0.0, 0.18, f), c = smoothstep(0.8, 0.97, f), an = atan((p.y + 0.24)*3.2, p.x);
+    pon(o, mix(vec3(0.02,0.0,0.06), uC1*0.2, 0.6*sale(0.0, 0.75, d)), 0.86*e*mix(0.35, 1.0, h));
+    float co = sale(0.1, 0.32 + 0.05*f, abs(p.x))*smoothstep(-0.3, -0.18, p.y); luz(o, mix(uC1, uC2, 0.4), co*(0.35 + 0.65*fbm(vec2(p.x*16.0, p.y*2.5 - uT*2.8)))*f*0.55*mix(0.3, 1.0, h)); // columna de luz
+    luz(o, uC1*1.3, (glow(su - 1.0, 0.03) + glow(su - 1.28, 0.02) + sale(0.08, 0.11, abs(su - 1.14))*step(0.45, fract(an*2.546 + uT*(0.4 + f)))*0.7 + sale(0.03, 0.05, abs(su - 0.86))*step(0.6, fract(an*3.82 - uT*(0.5 + f)))*0.7)*e);
+    luz(o, uC2, (chispas(p, 54.0, -0.8 - 1.1*f, 0.75)*1.5 + lineas(p, 100.0, 0.45)*0.4*f)*e*h);
+    float R = 0.42 - 0.12*c, gi = uT*0.7 + f*f*9.0; // esferas de su elemento que giran cada vez más rápido
+    for(int i=0;i<5;i++){ float z = gi + float(i)*1.2566, de = sin(z); if(de > 0.0){ vec4 b = orbe(p - vec2(cos(z)*R, de*0.12 + 0.03), 0.036); pon(o, b.rgb*0.75, b.a*h*smoothstep(0.08*float(i), 0.08*float(i) + 0.15, f)); } }
+    capullo(o, p, f, c);
+    for(int i=0;i<5;i++){ float z = gi + float(i)*1.2566, de = sin(z); if(de <= 0.0){ vec4 b = orbe(p - vec2(cos(z)*R, de*0.12 + 0.03), 0.046); pon(o, b.rgb, b.a*smoothstep(0.08*float(i), 0.08*float(i) + 0.15, f)); } }
+    for(int i=0;i<2;i++){ float k = fract(uT*(0.6 + 0.6*f) + float(i)*0.5); luz(o, uC2, onda(p, (1.0-k)*0.62, 0.007)*k*f*h); }
+    luz(o, vec3(1.2), glow(d, 0.2)*smoothstep(0.93, 1.0, f)*1.3);
+  } else {
+    float ap = smoothstep(0.02, 0.16, f), va = sale(0.72, 1.0, f), k = min(f*4.2, 1.0); ap *= 1.0 + 0.18*sin(ap*PI);
+    pon(o, mix(vec3(0.02,0.0,0.06), uC1*0.28, sale(0.0, 0.8, d)), 0.8*va*mix(0.0, 1.0, h));
+    vec4 z = vec4(0.0); corona(z, p, f, ap, h); o = z*va + o*(1.0 - z.a*va);
+    luz(o, uC1*1.2, glow(su - 1.0, 0.04)*va*0.8);
+    if(k < 1.0){ vec4 y = vec4(0.0); estalla(y, p/1.7, k); float q = 1.0 - k; y *= mix(1.0, h, 0.6); o = y + o*(1.0 - y.a);
+      luz(o, uC2, (onda(p, k*0.95, 0.018) + onda(p, k*0.65, 0.01)*0.8)*q); luz(o, uC1*1.3, onda(p, k*0.42, 0.012)*q + glow(suelo(p, 0.1 + 1.1*k) - 1.0, 0.07)*q);
+      luz(o, uC2, (chispas(p, 60.0, 1.3, 0.85) + chispas(gira(0.5)*p, 34.0, 0.9, 0.95))*q*1.7); luz(o, vec3(1.2), glow(d, 0.28)*exp(-k*9.0)*1.4 + exp(-k*20.0)*0.4); }
+  }
+  gl_FragColor = vec4(max(o.rgb, 0.0), clamp(o.a, 0.0, 1.0));
+}`;
+
   // --- Resplandor y onda de choque ---
   const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
   const SACA = 'precision highp float; varying vec2 vUv; uniform sampler2D uX; uniform vec2 uP; void main(){ vec3 c = vec3(0.0); for(int i=0;i<4;i++){ vec2 e = vec2(i < 2 ? -1.0 : 1.0, i == i/2*2 ? -1.0 : 1.0); c += min(texture2D(uX, vUv + e*uP).rgb, 4.0); } c *= 0.25; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c*smoothstep(0.75, 1.7, l), 1.0); }';
@@ -322,7 +390,7 @@ void main(){ vec2 p = vUv - uB; float d = length(p), an = exp(-pow((d - uRadio)*
   float m = max(c.r, max(c.g, c.b)), b = m < 0.6 ? m : 0.6 + 0.4*(1.0 - exp(-(m - 0.6)/0.7)); c *= min(1.0, b*1.08)/max(m, 0.001); c = mix(c, vec3(b), smoothstep(1.4, 3.6, m)*0.85); // se comprime sin perder el color; solo lo más fuerte se va a blanco
   a = min(1.0, a); gl_FragColor = vec4(min(c, vec3(1.0)), a); }`;
 
-  let capa = null, camFx, u, plano, escenaFx, hojas, pasos, rt, lado = 0, nivel = 0, prendida = false;
+  let capa = null, molde, camFx, u, plano, escenaFx, hojas, pasos, rt, lado = 0, nivel = 0, prendida = false;
   const programas = [];
   const material = (fragmentShader, uniforms, defines) => new THREE.ShaderMaterial({ uniforms, ...(defines && { defines }), vertexShader: VERT, fragmentShader, blending: THREE.NoBlending, depthTest: false, depthWrite: false });
   // nivel 0 todo · 1 y 2 con menos puntos · 3 además sin resplandor
@@ -340,17 +408,19 @@ void main(){ vec2 p = vUv - uB; float d = length(p), an = exp(-pow((d - uRadio)*
     let x = 77777; const d = new Uint8Array(256 * 256 * 4).map(() => (x = Math.imul(x ^ x >>> 15, 2246822519) + 1013904223 | 0, x >>> 24));
     const tr = new THREE.DataTexture(d, 256, 256); tr.wrapS = tr.wrapT = THREE.RepeatWrapping; tr.minFilter = tr.magFilter = THREE.LinearFilter; tr.needsUpdate = true;
     const V = n => ({ value: n });
-    u = { uR: V(tr), uModo: V(0), uF: V(0), uT: V(0), uA: V(new THREE.Vector2()), uB: V(new THREE.Vector2()), uC1: V(new THREE.Vector3()), uC2: V(new THREE.Vector3()) };
+    molde = Object.assign(document.createElement('canvas'), { width: 256, height: 256 }).getContext('2d'); const tm = new THREE.CanvasTexture(molde.canvas); tm.generateMipmaps = false; tm.minFilter = THREE.LinearFilter;
+    u = { uM: V(tm), uR: V(tr), uModo: V(0), uF: V(0), uT: V(0), uA: V(new THREE.Vector2()), uB: V(new THREE.Vector2()), uC1: V(new THREE.Vector3()), uC2: V(new THREE.Vector3()) };
     const P = () => ({ uX: V(null), uP: V(new THREE.Vector2()) });
     pasos = { saca: material(SACA, P()), borra: material(BORRA, P()), junta: material(JUNTA, { uX: V(null), uL1: V(null), uL2: V(null), uB: u.uB, uRadio: V(0), uGolpe: V(0), uHalo: V(1) }) };
     escenaFx = new THREE.Scene(); plano = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), pasos.saca); plano.frustumCulled = false; escenaFx.add(plano);
     camFx = new THREE.Camera(); medir();
   }
-  const programa = n => programas[n] ??= material(COMUN + ELEM[n] + GUION, u, { TIPO: n });
+  const programa = (n, gala) => programas[n + (gala ? 8 : 0)] ??= material(COMUN + ELEM[n] + (gala ? GALA : GUION), u, { TIPO: n });
   const pasa = (mat, a) => { plano.material = mat; capa.setRenderTarget(a); capa.render(escenaFx, camFx); };
   // deja listos los shaders al empezar la pelea, para que no se trabe a la hora buena
-  function calentar(...els) {
-    try { if (!capa) preparar(); for (const m of [...els.map(e => programa(e.n)), ...Object.values(pasos)]) { plano.material = m; capa.compile(escenaFx, camFx); } } catch { /* sin gráficos: la pelea sigue sin poderes */ }
+  const calentar = (...els) => compilar(els.map(e => [e.n])), calentarGala = el => compilar([[el.n, true]]);
+  function compilar(lista) {
+    try { if (!capa) preparar(); for (const m of [...lista.map(x => programa(...x)), ...Object.values(pasos)]) { plano.material = m; capa.compile(escenaFx, camFx); } } catch { /* sin gráficos: la pelea sigue sin poderes */ }
   }
   const punto = new THREE.Vector3();
   const enPantalla = (v, p) => { camara.updateMatrixWorld(); punto.set(p.x, p.y + 0.8, p.z).project(camara); return v.set(punto.x * 0.5 + 0.5, punto.y * 0.5 + 0.5); };
@@ -366,14 +436,14 @@ void main(){ vec2 p = vUv - uB; float d = length(p), an = exp(-pow((d - uRadio)*
   }
   const quieto = matchMedia('(prefers-reduced-motion: reduce)');
   function sacudir(modo, f) { // la cámara se acerca y pega el brinco
-    const k = f - (modo === 2 ? 0.53 : 0.5), z = modo === 2 ? 1 : 0.45, g = modo && k > 0 ? Math.exp(-k * (modo === 2 ? 9 : 11)) * z : 0;
+    const k = f - ({ 2: 0.53, 4: 0 }[modo] ?? 0.5), z = modo === 1 ? 0.45 : 1, g = modo && modo !== 3 && k > 0 ? Math.exp(-k * ({ 2: 9, 4: 22 }[modo] ?? 11)) * z : 0;
     if (quieto.matches) return g;
-    const cerca = 1 + (modo === 2 && k <= 0 ? f * 0.07 : 0) + g * 0.09, m = g * 2.6; // nunca más de lo que da el acercamiento, para no enseñar la orilla
+    const cerca = 1 + (modo === 2 && k <= 0 || modo === 3 ? f * 0.07 : 0) + g * 0.09, m = g * 2.6; // nunca más de lo que da el acercamiento, para no enseñar la orilla
     caja.style.transform = `translate(${(Math.sin(t * 71) * m).toFixed(2)}%,${(Math.cos(t * 83) * m).toFixed(2)}%) scale(${cerca.toFixed(4)})`;
     return g;
   }
 
-  // modo: 0 carga, 1 ataque, 2 remate. de / a: posiciones en la arena
+  // modo: 0 carga, 1 ataque, 2 remate, 3 capullo y 4 corona de la evolución. de / a: posiciones en la arena
   function cuadro(el, modo, f, de, a) {
     if (!capa) try { preparar(); } catch { capa = null; return; }
     vigilar();
@@ -381,17 +451,23 @@ void main(){ vec2 p = vUv - uB; float d = length(p), an = exp(-pow((d - uRadio)*
     enPantalla(u.uA.value, de); enPantalla(u.uB.value, a);
     rgb(u.uC1.value, el.colores[0]); rgb(u.uC2.value, el.colores[1]);
     const { saca, borra, junta } = pasos, halo = nivel < 3, [h0, h1, h2, h3, h4] = hojas;
-    pasa(programa(el.n), h0);
+    pasa(programa(el.n, modo > 2), h0);
     if (halo) {
       const filtra = (m, de_, a_, x, y) => { m.uniforms.uX.value = de_.texture; m.uniforms.uP.value.set(x / de_.width, y / de_.height); pasa(m, a_); };
       filtra(saca, h0, h1, 1, 1); filtra(borra, h1, h2, 1, 0); filtra(borra, h2, h1, 0, 1);
       filtra(borra, h1, h3, 1.2, 0); filtra(borra, h3, h4, 0, 1.2); filtra(borra, h4, h3, 1.4, 0); filtra(borra, h3, h4, 0, 1.4);
     }
-    const j = junta.uniforms, k = Math.max(0, f - (modo === 2 ? 0.53 : 0.5));
+    const j = junta.uniforms, k = modo === 4 ? f : Math.max(0, f - (modo === 2 ? 0.53 : 0.5));
     j.uX.value = h0.texture; j.uL1.value = h1.texture; j.uL2.value = h4.texture; j.uHalo.value = halo ? 1 : 0;
-    j.uRadio.value = k * (modo === 2 ? 2 : 1.1); j.uGolpe.value = sacudir(modo, f);
+    j.uRadio.value = k * ({ 2: 2, 4: 4 }[modo] ?? 1.1); j.uGolpe.value = sacudir(modo, f);
     pasa(junta, null);
     capa.domElement.hidden = false; prendida = true; $('lcd').classList.add('hechizo');
+  }
+  // guarda la silueta de lo que hay en escena (sin el piso), para dibujar detrás de ella
+  function recortar() {
+    if (!capa) try { preparar(); } catch { capa = null; return; }
+    const piso = suelo.visible, sombra_ = sombra.visible; suelo.visible = sombra.visible = false; render.render(escena, camara); suelo.visible = piso; sombra.visible = sombra_;
+    molde.clearRect(0, 0, 256, 256); molde.drawImage(render.domElement, 0, 0, 256, 256); u.uM.value.needsUpdate = true;
   }
   function apagar() { if (prendida) { capa.domElement.hidden = true; prendida = false; caja.style.transform = ''; $('lcd').classList.remove('hechizo'); } }
   function grito(texto, el) {
@@ -399,5 +475,5 @@ void main(){ vec2 p = vUv - uB; float d = length(p), an = exp(-pow((d - uRadio)*
     const d = Object.assign(document.createElement('div'), { className: 'gritazo', textContent: texto });
     d.style.setProperty('--c', el.colores[0]); $('lcd').append(d); setTimeout(() => d.remove(), 1700);
   }
-  return { elemento, calentar, cuadro, apagar, grito, get nivel() { return nivel; } };
+  return { elemento, calentar, calentarGala, recortar, cuadro, apagar, grito, get nivel() { return nivel; } };
 })();

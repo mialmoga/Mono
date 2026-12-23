@@ -120,12 +120,13 @@
   // La cabina va fuera de la carcasa: volante, pedal de derrape y botón de objeto
   const cabina = Object.assign(document.createElement('div'), { id: 'cabina', hidden: true });
   const volante = Object.assign(document.createElement('div'), { id: 'volante' }), aro = document.createElement('div');
-  volante.setAttribute('aria-label', 'Volante'); aro.className = 'aro'; aro.append(...[0, 1, 2].map(() => document.createElement('i')), document.createElement('b')); volante.append(aro);
+  volante.setAttribute('aria-label', 'Volante'); aro.className = 'aro'; aro.append(...[0, 1, 2].map(() => document.createElement('i')), document.createElement('b')); 
+  const [radios, fijo] = ['radios', 'fijo'].map(n => Object.assign(document.createElement('div'), { className: n })); volante.append(radios, fijo, aro); // rayos y marcas giran; el aro no, para que la luz no se mueva
   const bDerrape = Object.assign(document.createElement('button'), { id: 'pedal', textContent: 'Derrape' }), bObjeto = Object.assign(document.createElement('button'), { id: 'kobjeto', textContent: 'Objeto' });
   cabina.append(volante, bObjeto, bDerrape); $('device').after(cabina);
   cabina.addEventListener('contextmenu', ev => ev.preventDefault());
 
-  const girar = v => { giro.x = v; aro.style.transform = `rotate(${v * 80}deg)`; };
+  const girar = v => { giro.x = v; aro.style.transform = radios.style.transform = `rotate(${v * 80}deg)`; };
   let agarre = null; // se gira arrastrando de lado, agarres de donde agarres
   volante.addEventListener('pointerdown', ev => { ev.preventDefault(); volante.setPointerCapture(ev.pointerId); agarre = ev.clientX; });
   volante.addEventListener('pointermove', ev => { if (agarre !== null) girar(Math.max(-1, Math.min(1, (ev.clientX - agarre) / (volante.getBoundingClientRect().width * 0.28)))); });

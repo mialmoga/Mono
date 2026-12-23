@@ -347,3 +347,28 @@ body:has(#device[data-material=huevo]) #pedal{color:#6b5530!important;text-shado
 #nieve i{position:absolute;top:-4%;border-radius:50%;background:#fff;box-shadow:0 0 2px rgba(110,140,200,.7);animation:copo linear infinite,mecer ease-in-out infinite alternate}
 @keyframes copo{to{top:104%}}
 @keyframes mecer{from{transform:translateX(calc(var(--v) * -1))}to{transform:translateX(var(--v))}}
+
+/* piezas esculpidas (casco.js): cuando ya están dibujadas, reemplazan a las de CSS */
+.esculpido #device[data-material]{background:var(--casco) center/100% 100% no-repeat;box-shadow:0 24px 40px rgba(0,0,0,.5),0 4px 10px rgba(0,0,0,.35);filter:none}
+.esculpido #device[data-material]::before,.esculpido #device[data-material]::after{display:none}
+.esculpido #device[data-material] #btns button{border:0;background:var(--boton) center/100% 100% no-repeat;box-shadow:0 6px 7px rgba(0,0,0,.42),0 2px 2px rgba(0,0,0,.35);text-shadow:0 1px 0 rgba(255,255,255,.35)}
+.esculpido #device[data-material] #btns button:active{box-shadow:0 1px 2px rgba(0,0,0,.5);filter:brightness(.92)}
+.esculpido #device[data-material=negra] #btns button{color:rgba(255,255,255,.75);text-shadow:0 1px 0 #000}
+.esculpido #bezel{background:linear-gradient(160deg,#3a3c4b,#22232e 30%,#191a23);box-shadow:inset 0 3px 7px rgba(0,0,0,.75),inset 0 0 0 1.5px #0d0e14,inset 0 -2px 2px rgba(255,255,255,.12)}
+.esculpido .brand{color:rgba(255,255,255,.92);text-shadow:0 -1px 0 rgba(0,0,0,.35),0 1px 0 rgba(255,255,255,.3)}
+.esculpido #device[data-material=cromada] .brand,.esculpido #device[data-material=huevo] .brand{color:#3a2f3a;text-shadow:0 1px 0 rgba(255,255,255,.75)}
+html.esculpido body.corriendo #device[data-material]{background-image:var(--cascok)}
+/* foquitos vivos en las transparentes */
+.esculpido body:not(.corriendo) #device:is([data-material=clara],[data-material=negra])::after{display:block;content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(circle at 7.8% 73.5%,#ffb0a0 0 2px,rgba(255,60,40,.75) 4px,transparent 15px),radial-gradient(circle at 92% 73.5%,#c8e4ff 0 2px,rgba(60,140,255,.75) 4px,transparent 15px);animation:foquito 2.4s ease-in-out infinite alternate}
+@keyframes foquito{0%,20%{opacity:.15}60%{opacity:1}100%{opacity:.75}}
+#volante .fijo,#volante .radios{display:none}
+.esculpida #volante :is(.fijo,.radios,.aro){display:block;position:absolute;inset:0;border:0;border-radius:50%;box-shadow:none!important;background:center/100% 100% no-repeat;pointer-events:none}
+.esculpida #volante .radios{background-image:var(--radios);filter:drop-shadow(0 5px 3px rgba(0,0,0,.4))}
+.esculpida #volante .fijo{background-image:var(--aro);filter:drop-shadow(0 12px 9px rgba(0,0,0,.5))}
+.esculpida #volante .aro{background-image:var(--marcas)}
+.esculpida #volante .aro::after,.esculpida #volante .aro>*{display:none}
+html.esculpida body #pedal{border:0;opacity:1;background:var(--pedal) center/100% 100% no-repeat!important;box-shadow:0 13px 12px rgba(0,0,0,.45),0 5px 0 rgba(0,0,0,.35)}
+html.esculpida body #pedal.pisado{box-shadow:0 3px 4px rgba(0,0,0,.5)}
+html.esculpida #kobjeto{border:0;background:var(--domo) center/100% 100% no-repeat;box-shadow:0 10px 10px rgba(0,0,0,.45)}
+html.esculpida #kobjeto.lista{background-image:var(--domol);box-shadow:0 10px 10px rgba(0,0,0,.45),0 0 26px rgba(255,70,140,.65)}
