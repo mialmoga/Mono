@@ -104,9 +104,23 @@ const CAMINAR = {
 function articula(m, p, anda) {
   if (m.testa) { m.testa.rotation.z = p.ladea; m.testa.rotation.x = p.cabeceo; m.testa.rotation.y = mx * 0.5; }
   m.patas?.forEach(f => {
-    const paso = p.pasos || anda ? Math.max(0, Math.sin((p.fase ?? t * 11) + (f.ph > 0 ? 0 : Math.PI))) : 0, va = p.zanca && anda ? Math.cos(p.fase + (f.ph > 0 ? 0 : Math.PI)) * -p.zanca * paseo.brio : 0;
+    const paso = p.pasos || anda ? Math.max(0, Math.sin((p.fase ?? t * 11) + (f.ph > 0 ? 0 : Math.PI))) : 0, va = p.zanca && anda ? Math.cos(p.fase + (f.ph > 0 ? 0 : Math.PI)) * -p.zanca * (p.brio ?? paseo.brio) : 0;
     f.o.position.y = f.y + paso * (p.alza ?? 0.13); f.o.position.z = f.z + p.patasAdelante * 0.22 + va;
   });
+}
+// Camina a cualquier Mono fuera de casa. w = avance del paso, b = qué tanto va caminando, gira = hacia dónde mira
+function andarFuera(m, e, x, z, w, b, gira, escala = 1) {
+  const p = pose(), g = m.grupo, vuela = esVolador(e); p.fase = w; p.brio = b;
+  if (Juego.fase(e) === 'bebé') { p.y += b * Math.abs(Math.sin(w)) * 0.05; p.rz += b * Math.sin(w) * 0.13; p.ladea = b * Math.sin(w + 0.9) * 0.16; }
+  else CAMINAR[Juego.perso(e)](p, w, b, 1.2);
+  const resp = Math.sin(t * 2.5 + (e.semilla % 7)) * 0.03, alto = vuela ? 0.22 + Math.sin(t * 3) * 0.04 : 0;
+  g.position.set(x, (p.y + alto) * escala, z); g.rotation.set(p.rx, gira + p.ry, p.rz); g.userData.base ??= g.scale.clone(); const s = g.userData.base;
+  g.scale.set(s.x * escala * (1 + p.sx - resp / 2), s.y * escala * (1 + p.sy + resp), s.z * escala * (1 + p.sx - resp / 2));
+  const ojos = (t + e.semilla % 5) % 3.4 < 0.13 ? 0.1 : p.ojos ?? 1; m.ojos.forEach(o => o.scale.y = ojos);
+  const boca = p.boca || 'smile'; for (const k in m.boca) m.boca[k].visible = k === boca;
+  m.brazos.forEach(k => k.g.rotation.z = k.base + k.ph * (p.colgar || 0) + (p.vaiven || 0) * Math.sin(w) + Math.sin(t * 2.6 + k.ph) * 0.08);
+  m.alas.forEach(k => k.g.rotation.y = k.sx * (0.5 + Math.sin(t * 16) * 0.6)); if (m.cola) m.cola.rotation.y = Math.sin(t * 4) * 0.35;
+  articula(m, p, b > 0.1); return p;
 }
 let xAntes = 0;
 function cuadroAnima() {
