@@ -1,5 +1,5 @@
 // EVOLUCIONES. Se revisan en orden al volverse adulto; la última siempre aplica.
-// si(estado, cuidado 0-100) decide. vestir(grupo, m) decora: m = {alto, ancho, poner(geo, color, x, y, z)}
+// si(estado, cuidado 0-100) decide. vestir(grupo, m) decora: m = {alto, ancho, poner(geo, color, x, y, z), banda(color, adorno)}
 const EVOLUCIONES = [
   { id: 'salvaje', nombre: 'Salvaje', si: (s, c) => c < 35,
     vestir(g, m) {
@@ -10,7 +10,7 @@ const EVOLUCIONES = [
   { id: 'atleta', nombre: 'Atleta', si: s => s.entrenos >= 12,
     vestir(g, m) {
       g.scale.x *= 1.12;
-      m.poner(new THREE.TorusGeometry(m.ancho * 0.4, 0.07, 10, 32), '#ff4d5e', 0, m.alto * 0.82, 0).rotation.x = 1.45;
+      m.banda('#ff4d5e');
     } },
   { id: 'glotona', nombre: 'Glotona', si: s => s.sobrecomidas >= 5,
     vestir(g) { g.scale.x *= 1.3; g.scale.z *= 1.3; } },
@@ -22,7 +22,7 @@ const EVOLUCIONES = [
     } },
   { id: 'acrobata', nombre: 'Acróbata', si: () => false,
     vestir(g, m) {
-      m.poner(new THREE.TorusGeometry(m.ancho * 0.45, 0.06, 6, 20), '#35c4ff', 0, m.alto * 0.45, 0).rotation.x = 1.57;
+      m.banda('#35c4ff', 'estrella');
       for (const x of [-1, 1]) m.poner(new THREE.IcosahedronGeometry(0.12, 0), '#ff8a3d', x * m.ancho * 0.55, m.alto * 1.05, 0);
     } },
   { id: 'comun', nombre: 'Común', si: () => true, vestir() {} }

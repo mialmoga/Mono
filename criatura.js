@@ -359,7 +359,24 @@ const Criaturas = (() => {
         const testa = piezas.testa; part(testa || inner, G.cone3, piel, { p: [0, f.cy + f.H * 0.95 - (testa?.position.y || 0), -f.D * 0.25], s: [0.08, 0.6, 0.38], r: [-0.35, 0, 0] });
         for (const s of [-1, 1]) part(inner, G.cone3, piel, { p: [s * f.W * 1.08, f.cy * 0.75, 0], s: [0.3, 0.5, 0.07], r: [0, 0, -s * 1.95] });
       },
-etapa(fase) { crecer(inner, piezas, cabeza, forma, fase); },
+      banda(color, adorno) { // cinta en la frente: mide su propia cabeza y se amolda a ella
+        const casa = piezas.testa || inner; let nucleo = null, mayor = 0; inner.updateWorldMatrix(true, true); const alaCasa = casa.matrixWorld.clone().invert(), caja = new THREE.Box3(), q = new THREE.Vector3();
+        casa.traverse(o => { if (!o.isMesh || !o.visible || !o.material.isMeshToonMaterial) return; o.geometry.computeBoundingBox(); caja.copy(o.geometry.boundingBox).applyMatrix4(new THREE.Matrix4().multiplyMatrices(alaCasa, o.matrixWorld)); caja.getSize(q); const v = q.x * q.y * q.z; if (v > mayor && (!piezas.brazos.some(b => b.g === o.parent))) { mayor = v; nucleo = o; } });
+        if (!nucleo) return; caja.copy(nucleo.geometry.boundingBox).applyMatrix4(new THREE.Matrix4().multiplyMatrices(alaCasa, nucleo.matrixWorld));
+        const eje = caja.getCenter(new THREE.Vector3()), techo = caja.max.y, alta = caja.max.y - caja.min.y, h = Math.min(0.15, alta * 0.1); let ojo = -9; for (const o of piezas.ojos) ojo = Math.max(ojo, o.position.y + o.userData.r * 1.15);
+        const y = Math.min(ojo + h * 0.75, techo - alta * 0.12), N = 36, rayo = new THREE.Raycaster(), lado = nucleo.material.side; nucleo.material.side = THREE.DoubleSide;
+        const radio = (a, alto) => { const de = new THREE.Vector3(eje.x + Math.sin(a) * 4, alto, eje.z + Math.cos(a) * 4), al = new THREE.Vector3(eje.x, alto, eje.z); casa.localToWorld(de); casa.localToWorld(al); rayo.set(de, al.clone().sub(de).normalize()); const t = rayo.intersectObject(nucleo, false)[0]; return t ? casa.worldToLocal(t.point).setY(0).distanceTo(new THREE.Vector3(eje.x, 0, eje.z)) : 0; };
+        const R = Array.from({ length: N }, (_, i) => { const a = i / N * Math.PI * 2, s = y + (1 - Math.cos(a)) * h * -0.12; return [a, s, radio(a, s - h / 2), radio(a, s + h / 2)]; }); nucleo.material.side = lado; if (R.some(r => !r[2])) return;
+        const aro = (gordo, m) => { const p = [], ix = []; R.forEach(([a, s, r0, r1]) => { const S = Math.sin(a), K = Math.cos(a), pon = (r, dy) => p.push(eje.x + S * r, s + dy, eje.z + K * r), k = h / 2 + gordo; r1 = r1 || r0 * 0.8; pon(r0 - 0.03, -k); pon(r0 + 0.028 + gordo, -k); pon((r0 + r1) / 2 + 0.05 + gordo, 0); pon(r1 + 0.028 + gordo, k); pon(r1 - 0.03, k); });
+          for (let i = 0; i < N; i++) for (let j = 0; j < 4; j++) { const A = i * 5 + j, B = (i + 1) % N * 5 + j; ix.push(A, B, A + 1, B, B + 1, A + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); const o = new THREE.Mesh(g, m); casa.add(o); return o; };
+        const tela = toon(color), claro = toon('#ffffff'); aro(0, tela); aro(0.022, borde);
+        // el nudo con sus dos puntas, atrás a un lado, y el adorno al frente
+        const [a, s, r] = R[Math.round(N * 0.36)], X = eje.x + Math.sin(a) * (r + 0.07), Z = eje.z + Math.cos(a) * (r + 0.07); part(casa, G.ball || new THREE.SphereGeometry(1, 10, 8), tela, { p: [X, s, Z], s: [0.085, 0.085, 0.085], o: 0.022 });
+        for (const k of [0, 1]) part(casa, G.box, tela, { p: [X + 0.12 + k * 0.02, s - 0.13 - k * 0.05, Z - 0.05 - k * 0.09], s: [0.09, 0.3, 0.035], r: [k * 0.3, 0.5, 0.5 + k * 0.25], o: 0.02 });
+        const [, s0, f0, f1] = R[0], fz = eje.z + (f0 + (f1 || f0)) / 2 + 0.055; if (adorno === 'estrella') { const f = new THREE.Shape(); for (let i = 0; i < 10; i++) { const g = i * Math.PI / 5, l = i % 2 ? 0.055 : 0.125; f[i ? 'lineTo' : 'moveTo'](Math.sin(g) * l, Math.cos(g) * l); } part(casa, new THREE.ExtrudeGeometry(f, { depth: 0.03, bevelEnabled: false }), toon('#ffd93d'), { p: [eje.x, s0, fz], s: [1, 1, 1], o: 0.018 }); }
+        else part(casa, G.box, claro, { p: [eje.x, s0, fz - 0.01], s: [0.2, h * 0.55, 0.03], o: 0 });
+      },
+      etapa(fase) { crecer(inner, piezas, cabeza, forma, fase); },
       anciano() { // cejas y bigote blancos, colores apagados
         inner.traverse(o => { const m = o.material; if (m?.isMeshToonMaterial) m.color.lerp(new THREE.Color('#b9b6c4'), 0.25); });
         const canas = new THREE.Group(), testa = piezas.testa; (testa || inner).add(canas); if (testa) canas.position.y = -testa.position.y;

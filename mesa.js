@@ -24,16 +24,17 @@ function mostrarMesa(...hijos) {
     const n = mesa.puesta; pagar(-n); cerrarMesa(true); decir(`Te rendiste: -${n} monedas.`); lcd();
   }, 'salirmesa');
   if (enPartida(mesa) && mesa.rindiendo) salir.textContent = `¿Rendirte? -${mesa.puesta}`;
-  vista.replaceChildren(salir, ...hijos); vista.hidden = false;
+  vista.dataset.j = mesa?.j || ''; vista.dataset.fase = mesa?.fase || 'portada'; vista.replaceChildren(salir, ...hijos); vista.hidden = false;
 }
 function cerrarMesa(avisar) {
   if (mesa?.reloj) clearInterval(mesa.reloj);
   clearTimeout(mesa?.espera);
   if (avisar && mesa?.red) mandar({ k: 'salgo' });
-  mesa = null; vista.hidden = true; vista.replaceChildren(); lcd();
+  mesa = null; Minis.cerrarMar(); vista.hidden = true; vista.replaceChildren(); lcd();
 }
 // Premio contra la casa, con tope diario; con amigos solo se presume
 function finMesa(gane) {
+  mesa.gano = gane;
   if (!gane) {
     sonar('no');
     if (!mesa.red || !mesa.puesta) return 'Perdiste. ¿La revancha?';
@@ -49,8 +50,10 @@ function finMesa(gane) {
 // --- Entrada ---
 function abrirMesa(j) {
   irA(null); cerrar();
-  mesa = { j };
-  mostrarMesa(nodo('p', { className: 'titulo', textContent: MESAS[j] }),
+  mesa = { j }; Minis.cerrarMar();
+  const abanico = j === 'cartas' ? [nodo('div', { className: 'abanico' }, ...[3, 9, 14].map(k => { const f = fotoCarta(BARAJA[k]), d = nodo('div', {}, nodo('img', { src: f.src, alt: '' })); d.style.background = `linear-gradient(150deg,${f.colores[1]},${f.colores[0]})`; return d; }))] : [];
+  if (j === 'naval') { Object.assign(mesa, { flota: acomodar(), tocadas: new Set(), tiros: {}, hundidas: [] }); Minis.abrirMar(Juego.s.nacida ? Juego.s : { semilla: 7, tipo: null }, null); } // de fondo, el mar
+  mostrarMesa(...abanico, nodo('p', { className: 'titulo', textContent: MESAS[j] }),
     fila(bot('Contra un Mono', () => empezarMesa(j, false))),
     fila(bot('Con otro teléfono', () => {
       if (!hayRed()) { cerrarMesa(); irA('jugar'); $('otrotel').click(); return redDice(`Conéctense y vuelvan a tocar ${MESAS[j]}.`); }
@@ -73,7 +76,7 @@ function arrancaKarts(semilla, pista, x, puesta) { cerrarMesa(); Carreras.empeza
 function empezarMesa(j, red, semilla = crypto.getRandomValues(new Uint32Array(1))[0], suya = null, puesta = 0) {
   clearInterval(mesa?.reloj); clearTimeout(mesa?.espera);
   mesa = { j, red, semilla, puesta: red ? puesta : 0 };
-  mesa.suCarta = leerCarta(suya);
+  mesa.suCarta = leerCarta(suya); Minis.cerrarMar();
   ({ naval: navalNueva, loteria: loteriaNueva, cartas: guerraNueva })[j]();
 }
 
@@ -98,25 +101,35 @@ function recibirTiro(flota, tocadas, i) {
   return { r: hundida ? 'hundido' : 'toque', celdas: hundida ? balsa : null, fin: flota.every(b => b.every(c => tocadas.has(c))) };
 }
 function navalNueva() {
-  Object.assign(mesa, { fase: 'acomodo', flota: acomodar(), tocadas: new Set(), tiros: {}, suListo: false, dice: 'Acomoda tus balsas.' });
-  pintarNaval();
+  Object.assign(mesa, { fase: 'acomodo', flota: acomodar(), tocadas: new Set(), tiros: {}, hundidas: [], cola: [], suListo: false, dice: 'Arrastra tus balsas. Un toque las gira.' });
+  Minis.abrirMar(Juego.s.nacida ? Juego.s : { semilla: 7, tipo: null }, mesa.suCarta); pintarNaval();
 }
-function tablero(clases, alTocar) {
-  const t = nodo('div', { className: 'tablero' });
-  for (let i = 0; i < AGUAS * AGUAS; i++) { const [clase, texto] = clases(i); t.append(bot(texto, alTocar ? () => alTocar(i) : null, clase)); if (!alTocar) t.lastChild.disabled = true; }
-  return t;
+const enCasilla = (e, i) => { const q = Minis.casillas()[i]; Object.assign(e.style, { left: q.l + '%', top: q.t + '%', width: q.w + '%', height: q.h + '%' }); return e; };
+// En el acomodo: arrastrar mueve la balsa y un toque la gira
+function capaAcomodo() {
+  const capa = nodo('div', { className: 'capa' }); let toma = null;
+  const casilla = e => { const r = capa.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 100, y = (e.clientY - r.top) / r.height * 100; let mejor = 0, d = 1e9; Minis.casillas().forEach((q, i) => { const k = Math.hypot(q.l + q.w / 2 - x, q.t + q.h / 2 - y); if (k < d) { d = k; mejor = i; } }); return mejor; };
+  const cabe = (celdas, b) => celdas.every(([x, y]) => x >= 0 && y >= 0 && x < AGUAS && y < AGUAS && !mesa.flota.some((o, k) => k !== b && o.includes(y * AGUAS + x)));
+  const poner2 = (b, celdas) => { mesa.flota[b] = celdas.map(([x, y]) => y * AGUAS + x); };
+  const xy = i => [i % AGUAS, i / AGUAS | 0];
+  capa.onpointerdown = e => { const i = casilla(e), b = mesa.flota.findIndex(f => f.includes(i)); if (b < 0) return; toma = { b, i, de: [...mesa.flota[b]], movio: false }; try { capa.setPointerCapture(e.pointerId); } catch {} };
+  capa.onpointermove = e => { if (!toma) return; const [x, y] = xy(casilla(e)), [a, c] = xy(toma.i), nuevas = toma.de.map(k => { const [u, v] = xy(k); return [u + x - a, v + y - c]; }); if (x !== a || y !== c) toma.movio = true; if (cabe(nuevas, toma.b)) { const antes = mesa.flota[toma.b].join(); poner2(toma.b, nuevas); if (antes !== mesa.flota[toma.b].join()) nota(420, 520, 0.04); } };
+  capa.onpointerup = capa.onpointercancel = () => {
+    if (toma && !toma.movio) { const [a, c] = xy(toma.i), pos = toma.de.indexOf(toma.i), vertical = toma.de[1] - toma.de[0] === AGUAS; let bien = false; // gira sobre donde la tocaste; si no cabe, busca un lugar pegadito
+      for (let d = 0; d < AGUAS && !bien; d++) for (const s of [d, -d]) { const n = toma.de.map((_, k) => vertical ? [a + k - pos + s, c] : [a, c + k - pos + s]); if (cabe(n, toma.b)) { poner2(toma.b, n); bien = true; break; } }
+      sonar(bien ? 'mimo' : 'no'); }
+    toma = null; };
+  return capa;
 }
+const fichitas = (total, caidas, clase) => nodo('div', { className: 'flotilla ' + clase }, ...total.map((n, i) => { const f = nodo('i', { className: caidas[i] ? 'caida' : '' }); f.style.width = n * 7 + 'px'; return f; }));
 function pintarNaval() {
-  const m = mesa, miasTocadas = i => m.tocadas.has(i), balsa = i => m.flota.some(b => b.includes(i));
-  const mio = tablero(i => miasTocadas(i) ? balsa(i) ? ['toque', 'X'] : ['agua', '·'] : balsa(i) ? ['balsa', ''] : ['', '']);
-  const partes = [nodo('p', { className: 'aviso', textContent: m.dice })];
-  if (m.fase === 'acomodo') partes.push(mio, fila(bot('Revolver', () => { m.flota = acomodar(); sonar('mimo'); pintarNaval(); }), bot('¡Listo!', navalListo)));
-  else if (m.fase === 'espera') partes.push(mio);
-  else {
-    const rival = tablero(i => m.tiros[i] ? [m.tiros[i] === 'agua' ? 'agua' : m.tiros[i], m.tiros[i] === 'agua' ? '·' : 'X'] : ['mar', ''], m.fase === 'juego' ? disparar : null);
-    mio.classList.add('chico');
-    if (m.fase === 'fin') partes.push(fila(bot('Otra partida', () => m.red ? invitarMesa('naval') : empezarMesa('naval', false))));
-    partes.push(rival, mio); // arriba el mar rival, abajo chiquitas tus balsas
+  const m = mesa, partes = [nodo('p', { className: 'aviso', textContent: m.dice })];
+  if (m.fase === 'acomodo') partes.push(capaAcomodo(), nodo('div', { className: 'fila pie' }, bot('Revolver', () => { m.flota = acomodar(); sonar('mimo'); pintarNaval(); }), bot('¡Listo!', navalListo)));
+  else if (m.fase !== 'espera') {
+    if (m.fase === 'juego' && m.miTurno) partes.push(nodo('div', { className: 'capa mira' }, ...Array.from({ length: AGUAS * AGUAS }, (_, i) => { const b = enCasilla(bot('', () => disparar(i), 'casilla'), i); b.disabled = !!m.tiros[i] || !!m.volando; b.setAttribute('aria-label', `Fila ${(i / AGUAS | 0) + 1}, columna ${i % AGUAS + 1}`); return b; })));
+    const suyas = [...BALSAS], caidas = suyas.map(() => false); for (const h of m.hundidas) { const k = suyas.findIndex((n, i) => n === h.length && !caidas[i]); if (k >= 0) caidas[k] = true; }
+    if (m.fase === 'fin') partes.push(nodo('div', { className: 'fila pie' }, bot('Otra partida', () => m.red ? invitarMesa('naval') : empezarMesa('naval', false))));
+    else partes.push(nodo('div', { className: 'marcadores' }, nodo('span', { textContent: 'Tú' }), fichitas(BALSAS, m.flota.map(b => b.every(c => m.tocadas.has(c))), 'mia'), nodo('span', { textContent: 'Rival' }), fichitas(suyas, caidas, 'suya')));
   }
   mostrarMesa(...partes);
 }
@@ -133,15 +146,17 @@ function navalArranca() {
 function disparar(i) {
   const m = mesa;
   if (!m.miTurno || m.tiros[i] || m.volando) return;
-  if (m.red) { m.volando = true; return mandar({ k: 'tiro', i }); }
-  resultado(i, recibirTiro(m.cpu.flota, m.cpu.tocadas, i));
+  m.volando = true;
+  if (m.red) return mandar({ k: 'tiro', i }); // el coco sale cuando el otro teléfono contesta
+  volar(i, recibirTiro(m.cpu.flota, m.cpu.tocadas, i));
 }
+const volar = (i, res) => { const m = mesa; Minis.lanzar(0, i, res.r !== 'agua', () => { if (mesa === m) resultado(i, res); }); };
 function resultado(i, res) {
   const m = mesa; m.volando = false;
-  m.tiros[i] = res.r; (res.celdas || []).forEach(c => m.tiros[c] = 'hundido');
-  sonar(res.r === 'agua' ? 'mimo' : 'comer');
+  m.tiros[i] = res.r; (res.celdas || []).forEach(c => m.tiros[c] = 'hundido'); if (res.celdas?.length) m.hundidas.push(res.celdas);
+  if (res.r === 'hundido') sonar('entrenar');
   if (res.fin) { m.fase = 'fin'; m.dice = finMesa(true); }
-  else if (res.r === 'agua') { m.miTurno = false; m.dice = 'Agua. Turno rival…'; if (!m.red) m.espera = setTimeout(turnoCasa, 900); }
+  else if (res.r === 'agua') { m.miTurno = false; m.dice = 'Agua. Turno rival…'; if (!m.red) m.espera = setTimeout(turnoCasa, 700); }
   else m.dice = res.r === 'hundido' ? '¡Hundiste una balsa! Otra vez.' : '¡Le diste! Otra vez.';
   pintarNaval();
 }
@@ -152,12 +167,13 @@ function turnoCasa() {
   let i = c.pendientes.find(k => !m.tocadas.has(k));
   if (i === undefined) { const libres = [...Array(AGUAS * AGUAS).keys()].filter(k => !m.tocadas.has(k) && (k % AGUAS + (k / AGUAS | 0)) % 2 === 0); const l = libres.length ? libres : [...Array(AGUAS * AGUAS).keys()].filter(k => !m.tocadas.has(k)); i = l[Math.floor(Math.random() * l.length)]; }
   c.pendientes = c.pendientes.filter(k => k !== i);
-  const res = recibirTiro(m.flota, m.tocadas, i);
+  const res = tiroPara(m, i);
   if (res.r !== 'agua') { const x = i % AGUAS, y = i / AGUAS | 0; c.pendientes.push(...[[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]].filter(([a, b]) => a >= 0 && b >= 0 && a < AGUAS && b < AGUAS).map(([a, b]) => b * AGUAS + a)); }
   if (res.r === 'hundido') c.pendientes = [];
-  golpeado(res);
-  if (mesa.fase === 'juego' && !mesa.miTurno) mesa.espera = setTimeout(turnoCasa, 900);
+  Minis.lanzar(1, i, res.r !== 'agua', () => { if (mesa !== m) return; m.tocadas.add(i); golpeado(res); if (m.fase === 'juego' && !m.miTurno) m.espera = setTimeout(turnoCasa, 650); });
 }
+// Calcula el tiro sin mostrarlo todavía: la casilla se marca cuando el coco cae
+function tiroPara(m, i) { m.recibidos ??= new Set(); return recibirTiro(m.flota, m.recibidos, i); }
 function golpeado(res) {
   const m = mesa;
   if (res.fin) { m.fase = 'fin'; m.dice = finMesa(false); }
@@ -240,7 +256,12 @@ function revolver(a, b) { const x = Math.sin(a * 12.9898 + b * 78.233) * 43758.5
 const fotos = new Map();
 function fotoCarta(c) {
   const clave = `${c.semilla}:${c.acc}:${c.tipo}`;
-  if (!fotos.has(clave)) fotos.set(clave, { src: retrato({ semilla: c.semilla, tipo: c.tipo, genes: c.genes, forma: null, acc: c.acc }).toDataURL(), nombre: nombreDe(c) });
+  if (!fotos.has(clave)) { // más grande que los retratos normales, para lucirlo en el naipe
+    const m = Criaturas.crear(c.semilla, c.tipo, c.genes), E = new THREE.Scene(), a = new THREE.DirectionalLight(0xffffff, 0.7), cam = new THREE.PerspectiveCamera(28, 1.05, 0.1, 50), n = render.domElement.width, l = document.createElement('canvas'); a.position.set(2.5, 5, 4);
+    vestir(m, { semilla: c.semilla, tipo: c.tipo, genes: c.genes, forma: null, acc: c.acc, edad: 200 }); E.add(new THREE.AmbientLight(0xffffff, 0.42), a, m.grupo); m.grupo.rotation.y = 0.22; cam.position.set(0, 1.5, 5.1); cam.lookAt(0, 1.02, 0);
+    render.setSize(272, 260, false); render.render(E, cam); l.width = 272; l.height = 260; l.getContext('2d').drawImage(render.domElement, 0, 0); render.setSize(n, n, false); soltar(m.grupo);
+    fotos.set(clave, { src: l.toDataURL(), nombre: nombreDe(c), colores: Magia.elemento({ ...c, nacida: true }).colores });
+  }
   return fotos.get(clave);
 }
 function guerraNueva() {
@@ -275,7 +296,7 @@ function jugarRonda(s) {
     m.manos[gana].push(...(gana === 0 ? m.monton : [...m.monton].reverse())); m.monton = []; m.turno = gana;
     m.dice = `${ATRIBUTOS[s]}: ${gana === m.yo ? '¡te las llevas!' : 'se las lleva tu rival.'}`;
   }
-  sonar(gana === m.yo ? 'comer' : 'mimo'); pintarGuerra();
+  nota(700, 300, 0.07, 0, 'triangle'); if (gana !== null) { nota(150, 60, 0.12, 0.72, 'square'); [0, 1, 2].forEach(k => nota(gana === m.yo ? 523 + k * 140 : 330 - k * 50, gana === m.yo ? 523 + k * 140 : 300 - k * 50, 0.08, 0.86 + k * 0.08)); } else nota(300, 300, 0.2, 0.6); pintarGuerra();
   m.espera = setTimeout(siguienteRonda, 2000);
 }
 function siguienteRonda() {
@@ -293,24 +314,37 @@ function siguienteRonda() {
   if (m.cola.length && !m.miTurno) jugarRonda(m.cola.shift());
   else if (!m.miTurno && !m.red) m.espera = setTimeout(eligeCasa, 1000);
 }
+const DIBUJO = { f: ['#ff5d5d', 'M15 1L10 2 5 7 3.500 5.500 2 7l2.300 2.300L1 12.600 3.400 15l3.300-3.300L9 14l1.500-1.500L9 11l5-5z'], v: ['#ffab1f', 'M10 0L3 9h4l-2 7 8-10H9z'], d: ['#3b9cff', 'M8 0l6 2v6c0 4-3 6-6 8-3-2-6-4-6-8V2z'] };
+const icono2 = s => { const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), q = document.createElementNS('http://www.w3.org/2000/svg', 'path'); v.setAttribute('viewBox', '0 0 16 16'); v.setAttribute('aria-hidden', 'true'); q.setAttribute('d', DIBUJO[s][1]); q.setAttribute('fill', DIBUJO[s][0]); v.append(q); return v; };
 function pintarGuerra() {
-  const m = mesa, ver = m.mostrando;
+  const m = mesa, ver = m.mostrando, gana = ver && (ver.cartas[0][ver.s] === ver.cartas[1][ver.s] ? null : ver.cartas[0][ver.s] > ver.cartas[1][ver.s] ? 0 : 1);
+  const nuevas = !ver && m.repartida !== m.ronda; if (nuevas) m.repartida = m.ronda;
   const carta2 = lado => { // 0: la mía, 1: la del rival
-    const i = lado ? 1 - m.yo : m.yo, c = ver ? ver.cartas[i] : m.manos[i][0];
-    const d = nodo('div', { className: 'naipe' });
-    if (!c || lado && !ver) { d.classList.add('tapada'); d.append(nodo('b', { textContent: '?' })); return d; }
-    const f = fotoCarta(c);
-    d.append(nodo('img', { src: f.src, alt: f.nombre }), nodo('small', { textContent: f.nombre }));
+    const i = lado ? 1 - m.yo : m.yo, c = ver ? ver.cartas[i] : m.manos[i][0], tapada = !c || lado && !ver, d = nodo('div', { className: 'naipe' + (tapada ? ' tapada' : '') + (nuevas ? ' reparte' : '') });
+    d.style.setProperty('--va', lado ? -1 : 1); d.style.setProperty('--alto', Math.min(9, 1 + Math.ceil(m.manos[i].length / 3)) + 'px');
+    const dorso = nodo('div', { className: 'dorso' }, nodo('img', { src: 'icono-192.png', alt: '' })); if (!c) { d.append(dorso); return d; }
+    const f = fotoCarta(c), cara = nodo('div', { className: 'cara' }), propia = c.semilla === (lado ? m.suCarta : miCarta())?.semilla;
+    if (tapada) { d.append(dorso); return d; } // no se asoma ni en el código de la página
+    d.style.setProperty('--fuerte', f.colores[0]); d.style.setProperty('--claro', f.colores[1]); if (propia) d.classList.add('mio');
+    cara.append(nodo('small', { textContent: f.nombre }), nodo('div', { className: 'foto' }, nodo('img', { src: f.src, alt: f.nombre }), ...propia ? [nodo('em', { textContent: lado ? 'Su Mono' : 'Tu Mono' })] : []));
     for (const [s, nombre] of Object.entries(ATRIBUTOS)) {
-      const b = bot(`${nombre} ${c[s]}`, () => elegir_atributo(s), ver?.s === s ? 'elegido' : '');
-      b.disabled = !!(lado || ver || !m.miTurno || m.fase !== 'juego'); d.append(b);
+      const b = bot('', () => elegir_atributo(s), ver?.s === s ? 'elegido' : ''), pips = nodo('span', {}, nodo('u', { textContent: nombre }), ...Array.from({ length: 9 }, (_, k) => nodo('i', { className: k < c[s] ? 'si' : '' })));
+      pips.style.setProperty('--t', DIBUJO[s][0]); b.setAttribute('aria-label', `${nombre} ${c[s]}`); b.append(icono2(s), pips, nodo('b', { textContent: c[s] }));
+      b.disabled = !!(lado || ver || !m.miTurno || m.fase !== 'juego'); cara.append(b);
     }
+    d.append(cara, dorso); if (ver) { if (lado) d.classList.add('voltea'); if (gana !== null) d.classList.add(gana === i ? 'gana' : 'pierde'); }
     return d;
   };
-  const dice = m.dice || (m.miTurno ? 'Tu turno: elige.' : 'Elige tu rival…');
-  const partes = [nodo('p', { className: 'aviso', textContent: `Tú ${m.manos[m.yo].length}  Rival ${m.manos[1 - m.yo].length}${m.monton.length ? `  Mesa ${m.monton.length}` : ''}` })];
-  if (m.fase === 'fin') partes.push(nodo('p', { className: 'titulo', textContent: m.dice }), fila(bot('Otra partida', () => m.red ? invitarMesa('cartas') : empezarMesa('cartas', false))));
-  else partes.push(nodo('div', { className: 'duelo-cartas' }, carta2(0), carta2(1)), nodo('p', { textContent: `${dice} (${m.ronda}/${RONDAS})` }));
+  const mias = m.manos[m.yo].length, suyas = m.manos[1 - m.yo].length, barra = nodo('i'); barra.style.width = 100 * mias / Math.max(1, mias + suyas) + '%';
+  const partes = [nodo('div', { className: 'tira' }, barra, nodo('b', { textContent: `Tú ${mias}` }), nodo('b', { textContent: `${suyas} Rival` }))];
+  if (m.fase === 'fin') { const r = m.manos[m.yo][0], q = miCarta() || r || BARAJA[0]; partes.push(nodo('div', { className: 'remate ' + (mias > suyas ? 'gano' : mias < suyas ? 'perdio' : '') }, nodo('img', { src: fotoCarta(q).src, alt: '' }), nodo('p', { className: 'titulo', textContent: m.dice }), bot('Otra partida', () => m.red ? invitarMesa('cartas') : empezarMesa('cartas', false)))); }
+  else {
+    const duelo = nodo('div', { className: 'duelo-cartas' + (ver && gana !== null ? ' recoge' : '') }, carta2(0), carta2(1));
+    if (ver && gana !== null) { const mia = gana === m.yo; [...duelo.children].forEach((d, k) => { d.style.setProperty('--a', mia ? (k ? -230 : -70) : (k ? 70 : 230)); d.style.setProperty('--b', mia ? '190px' : '-210px'); }); }
+    if (ver) { const [a, b] = [ver.cartas[m.yo][ver.s], ver.cartas[1 - m.yo][ver.s]]; duelo.append(nodo('div', { className: 'choque', textContent: `${a} ${a > b ? '>' : a < b ? '<' : '='} ${b}` })); }
+    partes.push(duelo, nodo('p', { className: 'cinta' }, m.dice || (m.miTurno ? 'Tu turno: elige en qué ganas.' : 'Elige tu rival…'), nodo('small', { textContent: `Ronda ${m.ronda} de ${RONDAS}` })));
+    if (m.monton.length && gana === null | !ver) partes.push(nodo('div', { className: 'pozo', textContent: `En la mesa: ${m.monton.length}` }));
+  }
   mostrarMesa(...partes);
 }
 
@@ -350,8 +384,8 @@ function mensajeMesa(msg) {
     if (msg.k === 'listo') { m.suListo = true; if (m.fase === 'espera') { navalArranca(); pintarNaval(); } return; }
     if (m.fase !== 'juego') return;
     const valido = i => Number.isInteger(i) && i >= 0 && i < AGUAS * AGUAS;
-    if (msg.k === 'tiro' && !m.miTurno && valido(msg.i)) { const res = recibirTiro(m.flota, m.tocadas, msg.i); mandar({ k: 'res', i: msg.i, ...res }); return golpeado(res); }
-    if (msg.k === 'res' && m.miTurno && valido(msg.i) && ['agua', 'toque', 'hundido'].includes(msg.r)) return resultado(msg.i, { r: msg.r, fin: !!msg.fin, celdas: Array.isArray(msg.celdas) ? msg.celdas.filter(valido) : null });
+    if (msg.k === 'tiro' && !m.miTurno && valido(msg.i)) { const res = tiroPara(m, msg.i); mandar({ k: 'res', i: msg.i, ...res }); return Minis.lanzar(1, msg.i, res.r !== 'agua', () => { if (mesa === m) { m.tocadas.add(msg.i); golpeado(res); } }); }
+    if (msg.k === 'res' && m.miTurno && valido(msg.i) && ['agua', 'toque', 'hundido'].includes(msg.r)) return volar(msg.i, { r: msg.r, fin: !!msg.fin, celdas: Array.isArray(msg.celdas) ? msg.celdas.filter(valido) : null });
   }
   if (m.j === 'cartas' && msg.k === 'elige' && ['f', 'v', 'd'].includes(msg.s) && m.fase === 'juego') {
     if (m.mostrando || m.cola.length) m.cola.push(msg.s); else if (!m.miTurno) jugarRonda(msg.s); // si su teléfono va adelantado, espera

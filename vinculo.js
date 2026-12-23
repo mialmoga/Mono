@@ -3,7 +3,7 @@
   const RATO = 0.5, IDA = 'mono-ida'; // horas fuera para que salga a buscarte
   const alguno = l => l[Math.floor(Math.random() * l.length)];
   let toque = Date.now(), asomo = null, regreso = null, cola = [];
-  addEventListener('pointerdown', () => { toque = Date.now(); if (!pedido) { pedido = true; try { navigator.storage?.persist?.(); } catch {} } }, true);
+  addEventListener('pointerdown', () => { toque = Date.now(); Juego.presente(); if (!pedido) { pedido = true; try { navigator.storage?.persist?.(); } catch {} } }, true);
   let pedido = false;
   window.atento = () => !document.hidden && (ocupado() || !!asomo || Date.now() - toque < 180000);
   window.asomado = () => !!asomo;

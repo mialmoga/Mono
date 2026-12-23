@@ -64,20 +64,21 @@ const Juego = (() => {
     edad: 0, n: { comida: 80, energia: 90, animo: 80, limpieza: 100 }, cuidadoSum: 0, cuidadoT: 0,
     entrenos: 0, sobrecomidas: 0, criticoT: 0, forma: null, muerta: false, durmiendo: false, visto: Date.now() });
 
-  function paso(h, hora, atento) {
-    const n = s.n, toca = leTocaDormir(s, hora);
+  function paso(h, hora, atento, solito) {
+    const n = s.n, k = solito ? 0.2 : 1, // si llevas rato fuera, todo se le acaba más despacio: aguanta dos días
+      toca = leTocaDormir(s, hora);
     if (s.vela) s.vela = Math.max(0, s.vela - h);
     if (!s.durmiendo && !s.vela && !atento && (toca || n.energia < 4)) { s.durmiendo = true; s.solo = 1; }
     if (!s.durmiendo) s.cari = Math.max(5, s.cari - 0.2 * h * (s.cari / 50) * (s === g.criaturas[g.activa] ? 1 : 0.5));
     const p = perso(s), calma = p === 'tranquilo' ? 0.85 : 1;
     const antes = etapaEdad(s);
-    n.comida = tope(n.comida - 6 * gusto(0) * h * (s.durmiendo ? 0.5 : 1) * (p === 'tragon' ? 1.3 : calma));
-    n.energia = tope(n.energia + (s.durmiendo ? 30 * (p === 'dormilon' ? 1.3 : 1) : -4 * gusto(8) * (p === 'dormilon' ? 1.3 : calma)) * h);
-    n.animo = tope(n.animo - ((s.durmiendo ? 1 : 5) * (p === 'jugueton' ? 1.3 : calma) + (s.enfermo ? 4 : 0)) * h);
+    n.comida = tope(n.comida - 6 * gusto(0) * h * (s.durmiendo ? 0.5 : 1) * (p === 'tragon' ? solito ? 1 : 1.3 : calma) * k);
+    n.energia = tope(n.energia + (s.durmiendo ? 30 * (p === 'dormilon' ? 1.3 : 1) : -4 * gusto(8) * (p === 'dormilon' ? 1.3 : calma) * k) * h);
+    n.animo = tope(n.animo - ((s.durmiendo ? 1 : 5) * (p === 'jugueton' ? 1.3 : calma) + (s.enfermo ? 4 : 0)) * h * k);
     // Popós: uno cada tantas horas despierto; ensucian y pueden enfermarle
-    if (!s.durmiendo) s.popT = (s.popT || 0) + h;
+    if (!s.durmiendo) s.popT = (s.popT || 0) + h * k;
     if (s.popT >= 5 * gusto(16)) { s.popT = 0; s.popos = Math.min(4, (s.popos || 0) + 1); }
-    n.limpieza = tope(n.limpieza - (3 + (s.popos || 0) * 2) * h);
+    n.limpieza = tope(n.limpieza - (3 + (s.popos || 0) * 2) * h * k);
     s.malT = n.limpieza < 15 || s.popos >= 3 ? (s.malT || 0) + h : 0;
     if (s.malT >= 6) s.enfermo = true;
     if (s.durmiendo && !toca && n.energia >= (s.solo ? 60 : 100)) { s.durmiendo = false; delete s.solo; }
@@ -113,7 +114,7 @@ const Juego = (() => {
       const vivo = seg < 5, activo = s === g.criaturas[g.activa];
       let h = Math.min(vivo ? seg * factor / 3600 : seg / 3600, 720);
       if (vivo && activo && factor > 1) adelanto += h - seg / 3600;
-      for (; h > 0 && !s.muerta; h -= 0.25) paso(Math.min(h, 0.25), (horaDe(ahora) + adelanto - h + 7200) % 24, vivo && activo && !!window.atento?.());
+      for (; h > 0 && !s.muerta; h -= 0.25) paso(Math.min(h, 0.25), (horaDe(ahora) + adelanto - h + 7200) % 24, vivo && activo && !!window.atento?.(), ahora - h * 3.6e6 - (g.toque ??= ahora - seg * 1000) > 4 * 3.6e6);
     }
     s = g.criaturas[g.activa];
   }
@@ -283,7 +284,7 @@ const Juego = (() => {
     alimentar, aprender, practicar, hallar, cansar, perso, rumbo, encajar, sacar, llenarCaja, get caja() { return g.caja; },
     premiar(puntos) { contar('jug'); s.n.animo = tope(s.n.animo + Math.min(25, puntos * 2)); s.n.energia = tope(s.n.energia - 8); guardar(); },
     puedeEvolucionar, evolucionar, puedeCriar, criar, jugaron, puedePelear, registrarPelea, MAX, STATS, get s() { return s; }, get todas() { return g.criaturas; }, get activa() { return g.activa; },
-    set factor(f) { avanzar(); factor = f; if (f === 1) adelanto = 0; }, horario, despiertas, despertar, querer,
+    set factor(f) { avanzar(); factor = f; if (f === 1) adelanto = 0; }, horario, despiertas, despertar, querer, presente() { g.toque = Date.now(); },
     fase, avanzar, guardar, cargar, elegir, nuevo, liberar, exportar, leer, repetidas, importar, puedeEntrenar, entrenar,
     hacer(a) {
       if (a !== 'dormir' && s.durmiendo) return 'Está dormido. Tócalo dos veces para despertarlo.';

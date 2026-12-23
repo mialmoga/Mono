@@ -156,7 +156,7 @@ function vestir(m, e) {
   });
   if (conAletas(e) && !m.aleteado) { m.aletear(); m.aleteado = true; }
   const cuerpo = new THREE.Group(); cuerpo.add(...m.grupo.children);
-  EVOLUCIONES.find(x => x.id === e.forma)?.vestir(cuerpo, { alto: tam.y, ancho: tam.x, poner: (g, col, x, y, z) => poner(cuerpo, g, col, x, y, z) });
+  EVOLUCIONES.find(x => x.id === e.forma)?.vestir(cuerpo, { alto: tam.y, ancho: tam.x, banda: m.banda, poner: (g, col, x, y, z) => poner(cuerpo, g, col, x, y, z) });
   m.ponerAcc(e.acc);
   if (e.rango) for (let i = 0; i < e.rango * 2; i++) { // aura de veterano
     const a = i / (e.rango * 2) * 6.283;
@@ -594,6 +594,7 @@ render.setAnimationLoop(ms => {
   sombra.visible = !ocupado() && !s.muerta;
   sombra.position.x = s.nacida ? c.grupo.position.x : 0; { const k = s.nacida && { bebé: 0.62, niño: 0.76, joven: 0.9 }[Juego.fase(s)] || 1; sombra.scale.set(0.8 * k, 0.65 * k, 1); }
   window.cuadroVinculo?.();
+  if (window.escenarioListo && Minis.cuadro(t)) return;
   window.escenarioListo && Escenario.cuadro(t);
   render.render(escena, camara);
 });
@@ -607,5 +608,5 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 <script src="anima.js"></script>
 <script src="caja.js"></script>
 <script src="arcade.js"></script><script src="duelo.js"></script><script src="laberinto.js"></script><script src="mente-ui.js"></script>
-<script src="mundo.js"></script><script src="mapa.js"></script><script src="misiones.js"></script><script src="navidad.js"></script><script src="comidas.js"></script><script src="pueblito.js"></script><script src="pueblo.js"></script><script src="torneo.js"></script><script src="huerto.js"></script><script src="inventario.js"></script><script src="mesa.js"></script><script src="foto.js"></script><script src="guia.js"></script><script src="clima.js"></script><script src="amigos.js"></script><script src="trueque.js"></script>
+<script src="mundo.js"></script><script src="mapa.js"></script><script src="misiones.js"></script><script src="navidad.js"></script><script src="comidas.js"></script><script src="pueblito.js"></script><script src="pueblo.js"></script><script src="torneo.js"></script><script src="huerto.js"></script><script src="inventario.js"></script><script src="mesa.js"></script><script src="minijuegos.js"></script><script src="foto.js"></script><script src="guia.js"></script><script src="clima.js"></script><script src="amigos.js"></script><script src="trueque.js"></script>
 <script src="carcasa.js"></script><script src="look.js"></script><script src="jefe.js"></script><script src="diario.js"></script><script src="musica.js"></script><script src="evolucion.js"></script><script src="mar.js"></script><script src="carta.js"></script><script src="carreras.js"></script><script src="casco.js"></script><script src="escenario.js"></script><script src="vinculo.js"></script><script>window.escenarioListo = true;</script></body></html>

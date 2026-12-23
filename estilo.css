@@ -435,3 +435,85 @@ body:has(#device[data-material=elemento]) #pedal{text-shadow:0 1px 3px #000,0 0 
 .asomado .globo{top:13%;font-size:10px;z-index:4}
 #guardame{position:absolute;left:5%;right:5%;bottom:22%;z-index:6;background:#fffbe8;color:#2a3519;border:3px solid #2a3519;border-radius:12px;padding:10px;font-size:9px;line-height:1.7}
 #guardame p{margin:0 0 8px}#guardame button{margin:0 5px}#ultimorespaldo{font-size:8px;margin:4px 0}
+
+/* juegos de mesa: naval en 3D */
+#lcd.en3d>*:not(#pantalla):not(#mesa){visibility:hidden}
+#lcd.en3d #pantalla>*:not(canvas),#lcd.en3d #pantalla::after{display:none}
+#lcd.en3d #pantalla canvas{filter:none!important}
+#lcd.en3d #mesa{background:none;padding:0;overflow:hidden}
+.en3d #mesa>.aviso{position:absolute;left:4px;top:4px;margin:0;max-width:78%;background:#0c2f52e0;color:#fff;border-radius:8px;padding:5px 8px;font-size:7px;line-height:1.6;z-index:2;text-align:left}
+#lcd.en3d #mesa .salirmesa{right:4px;top:4px;background:#0c2f52e0;border-color:#0c2f52;color:#fff;border-radius:8px;padding:6px 8px;font-size:7px}
+#mesa .capa{position:absolute;inset:0;touch-action:none}
+#lcd #mesa .capa .casilla{position:absolute;padding:0;margin:0;border:0;background:none;border-radius:6px;box-shadow:none}
+#lcd #mesa .capa .casilla:not(:disabled):active,#lcd #mesa .capa .casilla.foco{background:#ffffff66;box-shadow:inset 0 0 0 3px #ffd23f}
+#mesa .capa.mira{opacity:0;pointer-events:none}#mesa.apunta .capa.mira{opacity:1;pointer-events:auto}
+.en3d #mesa .pie{position:absolute;left:0;right:0;bottom:7px;margin:0}
+#lcd.en3d #mesa .pie button{background:#ffd23f;color:#3a2410;border:0;border-bottom:4px solid #c98a12;border-radius:10px;padding:9px 14px;font-size:9px}
+#mesa .marcadores{position:absolute;left:0;right:0;bottom:4px;display:flex;justify-content:center;align-items:center;gap:6px;color:#fff;font-size:7px;pointer-events:none;text-shadow:0 1px 0 #0c2f52,1px 0 0 #0c2f52,-1px 0 0 #0c2f52,0 -1px 0 #0c2f52}
+.flotilla{display:flex;gap:3px;margin-right:8px}.flotilla i{height:9px;border-radius:4px;background:#ffb02e;border:1px solid #3a2410}.flotilla.suya i{background:#ff5d6c}.flotilla i.caida{background:#41485a;opacity:.75}
+/* gato y piedra, papel o tijera */
+#lcd[data-partida=gato] #abajo{top:0}#lcd[data-partida=gato] #info{position:absolute;left:0;right:0;bottom:0}
+#lcd[data-partida] #fin{position:absolute;right:4px;top:4px;font-size:7px;padding:6px 8px;border-radius:8px}
+#lcd[data-partida] #abajo{top:0}#lcd[data-partida] #info{position:absolute;left:0;right:0;bottom:0}
+#lcd[data-partida=gato] #jugadas.rejilla{position:absolute;left:23.6%;top:30%;width:52.8%;height:52.8%;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr)}
+#lcd[data-partida=gato] #jugadas.rejilla button:not(.otra){background:none;border:0;color:transparent;margin:0;height:auto;box-shadow:none;border-radius:8px}
+#lcd[data-partida=gato] #jugadas.rejilla button:not(.otra):not(:disabled):active,#lcd[data-partida=gato] #jugadas.rejilla button.foco{background:#fff7;box-shadow:inset 0 0 0 3px #ffcf3a}
+#lcd[data-partida=gato] #jugadas.rejilla .otra{position:absolute;bottom:-35px;left:50%;transform:translateX(-50%);white-space:nowrap}
+#lcd[data-partida] .otra{background:#ffd23f!important;color:#3a2410!important;border:0!important;border-bottom:4px solid #c98a12!important;border-radius:9px;padding:7px 12px!important}
+#lcd[data-partida=ppt] #jugadas{position:absolute;left:0;right:0;bottom:36px;display:flex;justify-content:center;gap:4px;flex-wrap:wrap}
+#lcd[data-partida=ppt] #jugadas .ficha{width:82px;padding:0 2px 5px;margin:2px;border-radius:14px;background:linear-gradient(#fffdf2,#ffe9b0);color:#3a2410;border:3px solid #3a2410;border-bottom-width:6px;font-size:8px;display:flex;flex-direction:column;align-items:center;opacity:1}
+#lcd[data-partida=ppt] #jugadas .ficha:nth-child(2){background:linear-gradient(#fff,#bfe6ff)}#lcd[data-partida=ppt] #jugadas .ficha:nth-child(3){background:linear-gradient(#fff,#ffc4d2)}
+#lcd[data-partida=ppt] #jugadas .ficha:active{transform:translateY(3px);border-bottom-width:3px;margin-bottom:5px}
+.ficha img{width:50px;height:50px;pointer-events:none}
+#marcador{position:absolute;left:4px;top:4px;right:66px;z-index:5;display:flex;justify-content:space-between;gap:6px;pointer-events:none}
+#marcador div{background:#2a3519e6;color:#f2f7dc;border-radius:8px;padding:5px 7px;font-size:7px;line-height:1.5;text-align:left}#marcador b{font-weight:400;display:block}#marcador span{color:#ffd23f;font:700 13px/1 sans-serif;letter-spacing:1px}
+
+/* guerra de cartas: mesa de fieltro */
+#lcd #mesa[data-j=cartas]:not([data-fase=portada]){padding:0;overflow:hidden;background:radial-gradient(circle at 50% 42%,#2f9a6a,#17654a 62%,#0d4433);box-shadow:inset 0 0 0 7px #7a4a28,inset 0 0 0 9px #c98f52,inset 0 0 26px 8px #0008;color:#fff}
+#lcd #mesa[data-j=cartas]:not([data-fase=portada]) .salirmesa{right:13px;top:13px;font-size:7px;padding:5px 7px;border-radius:7px;background:#0008;border-color:transparent;color:#fff}
+#mesa .tira{position:absolute;left:14px;right:72px;top:15px;height:18px;border-radius:9px;background:#ff5d6c;overflow:hidden;border:2px solid #0d3527;font-size:8px;line-height:15px}
+#mesa .tira i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ffe27a,#ffb02e);transition:width .5s}
+#mesa .tira b{position:absolute;font-weight:400;color:#2a1b0e;left:7px}#mesa .tira b+b{left:auto;right:7px;color:#fff}
+#lcd #mesa[data-j=cartas] .duelo-cartas{position:absolute;left:0;right:0;top:42px;width:auto;margin:0;display:flex;justify-content:center;gap:16px;perspective:700px}
+#mesa .naipe{position:relative;width:146px;height:226px;min-height:0;padding:0;border:0;background:none;display:block;transform-style:preserve-3d}
+#mesa .naipe .cara,#mesa .naipe .dorso{position:absolute;inset:0;border-radius:13px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;box-shadow:0 var(--alto,3px) 0 #f3e8cf,0 calc(var(--alto,3px) + 2px) 0 #0b2f24,0 calc(var(--alto,3px) + 8px) 10px #0007}
+#mesa .naipe .cara{background:linear-gradient(150deg,var(--claro),var(--fuerte));padding:6px;display:flex;flex-direction:column;gap:3px}
+#mesa .naipe .cara::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 38%,#ffffff8c 48%,transparent 58%);background-size:260% 100%;animation:lustre 4.5s linear infinite}
+#mesa .naipe.mio .cara::after{background-image:linear-gradient(115deg,transparent 30%,#ff9df06b 40%,#fff9 47%,#8ff6ff6b 54%,#fff58f6b 60%,transparent 68%)}
+@keyframes lustre{from{background-position:130% 0}to{background-position:-130% 0}}
+#mesa .naipe .dorso{transform:rotateY(180deg);background:radial-gradient(circle,#ffd23f 0 3px,transparent 4px) 0 0/22px 22px,radial-gradient(circle,#ffffff30 0 2px,transparent 3px) 11px 11px/22px 22px,linear-gradient(150deg,#7b4dff,#3f2196);border:6px solid #f7eed6}
+#mesa .naipe .dorso img{position:absolute;left:50%;top:50%;width:78px;border-radius:50%;border:4px solid #ffd23f;transform:translate(-50%,-50%)}
+#mesa .naipe small{font-size:8px;line-height:13px;height:14px;color:#fff;text-shadow:0 1px 0 #0009,1px 0 0 #0009,-1px 0 0 #0009;white-space:nowrap;overflow:hidden}
+#mesa .naipe .foto{position:relative;flex:1;min-height:0;border-radius:8px;border:2px solid #fff;overflow:hidden;background:radial-gradient(circle at 50% 55%,#ffffffd9,transparent 62%),repeating-conic-gradient(from 0deg at 50% 60%,#ffffff40 0 12deg,transparent 12deg 24deg),linear-gradient(var(--claro),var(--fuerte))}
+#mesa .naipe .foto img{width:100%;height:100%;object-fit:contain;image-rendering:auto;display:block}
+#mesa .naipe .foto em{position:absolute;left:0;bottom:0;background:#ffd23f;color:#3a2410;font-style:normal;font-size:6px;padding:3px 5px;border-radius:0 6px 0 0}
+#lcd #mesa .naipe button{position:relative;width:100%;height:24px;display:flex;align-items:center;gap:4px;padding:0 5px;border:0;border-radius:7px;background:#fffbeee6;color:#2a1b3e;font-size:7px;opacity:1}
+#lcd #mesa .naipe button:not(:disabled){background:#fff;color:#2a1b3e;box-shadow:0 2px 0 #0006,0 0 0 2px #ffd23f}
+#lcd #mesa .naipe button:not(:disabled):active{transform:translateY(2px)}
+#lcd #mesa .naipe button.elegido{background:#ffd23f;color:#2a1b3e;box-shadow:0 0 0 2px #fff}
+#mesa .naipe button svg{width:12px;height:12px;flex:none}#mesa .naipe button span{flex:1;display:flex;flex-wrap:wrap;gap:2px 1px}#mesa .naipe button u{flex:0 0 100%;text-decoration:none;font-size:6px;line-height:7px;text-align:left}#mesa .naipe button span i{flex:1;height:6px;border-radius:2px;background:#2a1b3e26}#mesa .naipe button span i.si{background:var(--t)}#mesa .naipe button b{font-size:10px;font-weight:400}
+#mesa .naipe.tapada{transform:rotateY(180deg)}
+#mesa .naipe.voltea{animation:voltea .5s cubic-bezier(.3,1.3,.6,1) both}@keyframes voltea{from{transform:rotateY(180deg)}50%{transform:rotateY(80deg) translateY(-16px) scale(1.06)}to{transform:none}}
+#mesa .naipe.reparte{animation:reparte .4s ease-out both}#mesa .naipe.reparte.tapada{animation-name:reparteb}
+@keyframes reparte{from{transform:translate(-40px,250px) rotate(-25deg)}to{transform:none}}@keyframes reparteb{from{transform:translate(40px,-290px) rotate(25deg) rotateY(180deg)}to{transform:rotateY(180deg)}}
+#mesa .naipe.gana{z-index:2}#mesa .naipe.gana .cara{animation:gana .55s .55s ease-out both}#mesa .naipe.pierde .cara{animation:pierde .5s .72s ease-out both}
+@keyframes gana{40%{transform:translateX(calc(var(--va)*34px)) rotate(calc(var(--va)*7deg)) scale(1.05)}100%{transform:scale(1.04);box-shadow:0 0 0 3px #ffd23f,0 0 24px 6px #ffd23f}}
+@keyframes pierde{25%{transform:translateX(calc(var(--va)*-16px)) rotate(calc(var(--va)*-9deg))}100%{transform:rotate(calc(var(--va)*-4deg)) scale(.95);filter:saturate(.25) brightness(.72)}}
+#mesa .duelo-cartas.recoge .naipe{animation:recoge .42s 1.55s ease-in forwards}@keyframes recoge{to{transform:translate(calc(var(--a)*1px),var(--b)) rotate(20deg) scale(.4);opacity:.2}}
+#mesa .duelo-cartas.recoge .naipe.voltea{animation:voltea .5s cubic-bezier(.3,1.3,.6,1) both,recoge .42s 1.55s ease-in forwards}
+#mesa .choque{position:absolute;left:50%;top:128px;z-index:4;transform:translate(-50%,-50%);background:#fff;color:#2a1b3e;border:3px solid #2a1b3e;border-radius:12px;padding:7px 9px;font-size:13px;white-space:nowrap;animation:brota .3s .62s cubic-bezier(.3,1.8,.6,1) both}
+#mesa .cinta{position:absolute;left:14px;right:14px;bottom:15px;margin:0;color:#fff;font-size:9px;line-height:1.6;text-shadow:0 2px 0 #0b2f24}#mesa .cinta small{display:block;font-size:7px;color:#bff0d4}
+#mesa .pozo{position:absolute;left:50%;bottom:62px;transform:translateX(-50%);background:#0007;border-radius:9px;padding:4px 8px;font-size:7px;color:#ffd23f;z-index:3}
+#mesa .remate{position:absolute;left:12px;right:12px;top:42px;bottom:12px;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly}
+#mesa .remate .titulo{margin:0;font-size:13px;line-height:1.7;color:#ffd23f;text-shadow:0 3px 0 #0b2f24}#mesa .remate img{width:130px;height:130px;object-fit:contain}
+#mesa .remate.gano img{animation:brinca .5s infinite alternate ease-out}@keyframes brinca{from{transform:none}to{transform:translateY(-18px)}}#mesa .remate.perdio img{filter:saturate(.4) brightness(.8);transform:rotate(12deg)}
+#lcd #mesa .remate button{background:#ffd23f;color:#3a2410;border:0;border-bottom:4px solid #c98a12;border-radius:10px;padding:10px 14px;font-size:9px}
+/* portadas */
+#lcd #mesa[data-fase=portada][data-j]:not([data-j='']){display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,var(--p1,#7fd6f2),var(--p2,#1c6fa8));color:#fff}
+#lcd #mesa[data-j=cartas][data-fase=portada]{--p1:#3fae7c;--p2:#0f4e3a}#lcd #mesa[data-j=loteria][data-fase=portada]{--p1:#ffb45e;--p2:#b5344a}#lcd #mesa[data-j=karts][data-fase=portada]{--p1:#a58bff;--p2:#41238f}
+#mesa[data-fase=portada] .titulo{font-size:16px;line-height:1.6;text-shadow:0 3px 0 #0007}
+#lcd #mesa[data-fase=portada] .fila button{background:#ffd23f;color:#3a2410;border:0;border-bottom:4px solid #c98a12;border-radius:10px;padding:11px 14px;font-size:9px}#lcd #mesa[data-fase=portada] .fila button:disabled{filter:grayscale(1);opacity:.55}
+.abanico{display:flex;justify-content:center;height:112px;margin-bottom:2px}.abanico div{width:78px;height:100px;border-radius:9px;border:3px solid #fff;margin:0 -9px;box-shadow:0 5px 0 #0004;display:flex;align-items:center}.abanico img{width:100%}
+.abanico div:nth-child(1){transform:rotate(-13deg) translateY(9px)}.abanico div:nth-child(2){z-index:1}.abanico div:nth-child(3){transform:rotate(13deg) translateY(9px)}
+#lcd.en3d #mesa[data-fase=portada][data-j]:not([data-j='']){background:#0a2c4d4d}
+#lcd[data-partida] #pasalo{right:70px;border-radius:8px}#lcd[data-partida=ppt] #pasalo{top:48px;right:6px}
