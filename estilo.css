@@ -387,3 +387,14 @@ html.esculpido body.corriendo #device[data-material=elemento]::after{background-
 .esculpido #device[data-material=elemento] .brand{color:#fff;text-shadow:0 1px 3px #000,0 0 5px rgba(0,0,0,.7)}
 @media (prefers-reduced-motion:reduce){.esculpido #device[data-material=elemento]::after{animation:none!important;opacity:.6}}
 body:has(#device[data-material=elemento]) #pedal{text-shadow:0 1px 3px #000,0 0 5px #000}
+/* controles de pelea y pueblo, del mismo material que la carcasa */
+.esculpido body:not(.explorando):has(#mando:not([hidden])) #device[data-material]{background-image:var(--cascog,var(--casco))}
+.esculpido body.explorando:has(#mando) #device[data-material]{background-image:var(--cascop,var(--casco))}
+.esculpido #palanca{background:radial-gradient(circle,rgba(0,0,0,.85) 0 17%,rgba(0,0,0,.5) 34%,rgba(0,0,0,.22) 62%,rgba(0,0,0,.05));box-shadow:inset 0 7px 12px rgba(0,0,0,.6),inset 0 -2px 2px rgba(255,255,255,.18)}
+.esculpido #palanca::before{content:'';position:absolute;inset:9px;border-radius:50%;opacity:.55;background:conic-gradient(from -8deg,#fff 0 16deg,transparent 0 90deg,#fff 0 106deg,transparent 0 180deg,#fff 0 196deg,transparent 0 270deg,#fff 0 286deg,transparent 0);-webkit-mask:radial-gradient(circle,transparent 39px,#000 40px 43px,transparent 44px);mask:radial-gradient(circle,transparent 39px,#000 40px 43px,transparent 44px)}
+.esculpido #palanca i{left:24px;top:24px;width:60px;height:60px;background:var(--bolita,radial-gradient(circle at 35% 30%,#fff,#e8432e 35%,#8e1f14)) center/100% 100% no-repeat;box-shadow:0 9px 10px rgba(0,0,0,.55),0 3px 3px rgba(0,0,0,.4)}
+.esculpido #golpes button{--aro:#3d8bff;border:0;border-radius:28px;background:var(--golpe,#3d7bff) center/100% 100% no-repeat;box-shadow:0 0 0 3px var(--aro),0 0 7px 3px color-mix(in srgb,var(--aro) 55%,transparent),0 7px 7px 2px rgba(0,0,0,.5);text-shadow:0 1px 2px #000,0 0 3px #000,0 0 5px #000}
+.esculpido #golpes [data-g=patada]{--aro:#35c765}
+.esculpido #golpes [data-g=especial]{--aro:#77778a;border-radius:23px;background-image:var(--especial,linear-gradient(#777,#777))}
+.esculpido #golpes [data-g=especial].lista{--aro:var(--c,#ff4d9a);background:var(--especial,linear-gradient(#777,#777)) center/100% 100% no-repeat;filter:brightness(1.18)}
+.esculpido #golpes button:active{transform:translateY(3px);filter:brightness(.88);box-shadow:0 0 0 3px var(--aro),0 1px 2px 2px rgba(0,0,0,.5)}

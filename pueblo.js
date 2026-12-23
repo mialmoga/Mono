@@ -10,7 +10,16 @@ const COSAS = [['flor', 'la flor'], ['pelota', 'la pelota'], ['llave', 'la llave
 const PUERTA_CASA = [-8, -3.6], PUERTA_TIENDA = [6.5, -4.6], PARQUE = [-13, 2, -2, 11]; // parque: x1, z1, x2, z2
 const nombreMueble = id => MUEBLES.find(m => m[0] === id)?.[1];
 
-function mueble(id) {
+// de qué está hecho cada mueble; lo de color café se vuelve madera solito
+const DE_QUE = {
+  cama: { '*': 'peluche' }, sillon: { '*': 'peluche' }, planta: { '*': 'mate' }, lampara: { '#ffe27a': 'cristal', '*': 'metal' }, tapete: { '*': 'peluche' }, tele: { '#7ef0e0': 'vidrio' }, reloj: { '#fff7e0': 'perla' }, hamaca: { '*': 'peluche' },
+  pecera: { '#7ad1ff': 'vidrio' }, refri: { '*': 'metal' }, consola: { '#44405a': 'metal' }, piano: { '#241838': 'madera' }, calabazon: { '*': 'mate' }, trofeopez: { '*': 'metal' }, veladoras: { '#fff7e0': 'gomita' }, copa: { '*': 'metal' },
+  cactus: { '*': 'mate' }, globos: { '#8a5a3b': 'madera', '#f7f3e3': 'mate', '*': 'gomita' }, puf: { '*': 'peluche' }, cuadro: { '#ffcc22': 'metal' }, ventilador: { '*': 'metal' }, peluche: { '#b98252': 'peluche', '#8a5a3b': 'peluche', '*': 'peluche' }, bonsai: { '#3d7bff': 'perla', '*': 'mate' },
+  guitarra: { '#e8a04a': 'madera', '#44405a': 'metal' }, estufa: { '*': 'metal' }, tina: { '#ffffff': 'perla', '#ffcc22': 'metal', '#7ad1ff': 'agua' }, telescopio: { '*': 'metal' }, fuente: { '#5bb7e8': 'agua', '#7ad1ff': 'vidrio', '*': 'mate' }, cohete: { '#5bb7e8': 'vidrio', '*': 'metal' },
+  concha: { '*': 'perla' }, cofre: { '#ffcc22': 'metal' }, ancla: { '*': 'metal' }, acuario: { '#5bc4ee': 'vidrio', '#ffcc22': 'metal' }
+};
+const mueble = id => Brillos.vestirDe(armarMueble(id), DE_QUE[id], true);
+function armarMueble(id) {
   const g = new THREE.Group(), caja = (w, h, d, c, x, y, z) => poner(g, new THREE.BoxGeometry(w, h, d), c, x, y, z);
   if (id === 'cama') { caja(1, 0.3, 1.4, '#8a5a3b', 0, 0.15, 0); caja(0.94, 0.14, 1.3, '#7ad1ff', 0, 0.37, 0.02); caja(0.6, 0.14, 0.32, '#ffffff', 0, 0.48, -0.44); caja(1, 0.7, 0.12, '#8a5a3b', 0, 0.35, -0.72); }
   if (id === 'mesa') { caja(1, 0.09, 0.7, '#b98252', 0, 0.5, 0); for (const x of [-0.42, 0.42]) for (const z of [-0.27, 0.27]) caja(0.09, 0.48, 0.09, '#8a5a3b', x, 0.24, z); poner(g, new THREE.IcosahedronGeometry(0.13, 1), '#e8432e', 0.15, 0.66, 0); }
@@ -102,7 +111,7 @@ function hacerPueblo() {
 }
 function hacerInterior() {
   const g = new THREE.Group(), caja = (w, h, d, c, x, y, z) => poner(g, new THREE.BoxGeometry(w, h, d), c, x, y, z);
-  caja(8.4, 0.2, 7.4, '#c99a66', 0, -0.11, 0);
+  Brillos.hacerDe(caja(8.4, 0.2, 7.4, '#c99a66', 0, -0.11, 0), 'madera');
   for (let i = -3; i <= 3; i++) caja(0.04, 0.01, 7.4, '#a87a4c', i * 1.1, 0.001, 0);
   caja(8.4, 2.2, 0.2, '#f6d6c4', 0, 1.1, -3.6); for (const s of [-1, 1]) caja(0.2, 1.1, 7.4, '#efc3b2', s * 4.2, 0.55, 0);
   caja(1.5, 1, 0.08, '#bfe9ff', -2, 1.4, -3.48); caja(0.08, 1, 0.04, '#ffffff', -2, 1.4, -3.42);

@@ -73,7 +73,7 @@ float bRed(vec2 p, float t){ float a = bRuido(p + vec2(t*0.35, -t*0.2) + bRuido(
     float hu = sin(length(pz.xy - vec2(0.2, 0.1))*75.0 + bRuido(pz.xy*6.0)*5.0)*smoothstep(0.55, 0.75, bRuido(pz.xy*2.3 + pz.z)); // huellas de dedos
     vec3 g = mix(bC, vec3(dot(bC, vec3(0.33))), 0.12); outgoingLight = g*(0.34 + 0.72*smoothstep(0.0, 1.0, wr))*mix(vec3(0.86,0.9,1.12), vec3(1.04,1.0,0.95), wr); outgoingLight *= 0.93 + 0.12*bRuido(pz.xy*4.0 + pz.z*3.0) + hu*0.045;
   #elif MATERIAL == 2
-    float an = pz.x*1.0 + pz.z*0.7; vec2 q = vec2(an*17.0 + bRuido(vec2(an*5.0, pz.y*4.0))*2.0, pz.y*5.5); float pe = bRuido(q)*0.6 + bRuido(q*vec2(2.1, 1.7) + 5.0)*0.4; pe = floor(pe*5.0)/4.0; // mechones
+    float an = pz.x*1.0 + pz.z*0.7; vec2 q = vec2(an*13.0 + bRuido(vec2(an*5.0, pz.y*5.0))*3.0, pz.y*11.0 + bRuido(vec2(an*7.0, 3.0))*4.0); float pe = bRuido(q)*0.6 + bRuido(q*vec2(2.1, 1.7) + 5.0)*0.4; pe = floor(pe*5.0)/4.0; // mechones
     outgoingLight = bC*(0.36 + 0.66*wr)*(0.70 + 0.52*pe); outgoingLight = mix(outgoingLight, mix(bC, vec3(1.0), 0.45)*(0.55 + 0.5*wr), smoothstep(0.45, 1.0, 1.0 - nv + (pe - 0.5)*0.35)*0.75); // orilla afelpada
   #elif MATERIAL == 3
     vec3 ho = bC*bC*0.85 + bC*0.12, cl = mix(bC, vec3(1.0), 0.18)*1.25; float pasa = smoothstep(-0.35, 1.0, -nl*0.75 + (1.0 - nv)*0.75 - up*0.25); // la luz entra por arriba y sale del otro lado
@@ -89,16 +89,32 @@ float bRed(vec2 p, float t){ float a = bRuido(p + vec2(t*0.35, -t*0.2) + bRuido(
   #elif MATERIAL == 6
     vec3 ir = 0.5 + 0.5*cos(6.2831*(nv*0.95 + up*0.28 + bRuido(pz.xy*1.6 + pz.z)*0.22 + vec3(0.0, 0.33, 0.67))); vec3 na = mix(bC, vec3(0.93,0.90,0.92), 0.50);
     outgoingLight = na*(0.42 + 0.62*wr)*mix(vec3(1.0), 0.55 + ir*0.9, 0.42 + 0.3*(1.0 - nv)); outgoingLight += vec3(1.0,0.98,0.95)*(pow(sp, 14.0)*0.38 + pow(1.0 - nv, 3.0)*0.32) + ir*pow(1.0 - nv, 2.0)*0.14;
+  #elif MATERIAL == 7
+    vec3 w = pz.yxz; if(abs(bArriba.y) > 0.0 && uAlta > 0.5) w = pz.xyz; float an = w.x*0.8 + bRuido(vec2(w.y*0.9, (w.x + w.z)*2.0))*0.55 + w.z*0.6, ve = bRuido(vec2(an*24.0, w.y*1.1)), an2 = abs(fract(an*5.5) - 0.5)*2.0; // vetas a lo largo de la pieza
+    vec2 nu = vec2(w.y*1.3, an*2.2); float kn = length((fract(nu) - 0.5)*vec2(1.0, 1.7)), hn = bAzar(floor(nu)); float nudo = step(0.72, hn)*(1.0 - smoothstep(0.03, 0.13, kn)); outgoingLight = bC*(0.42 + 0.68*wr)*(0.80 + 0.26*ve)*mix(0.74, 1.08, smoothstep(0.1, 0.75, an2)); outgoingLight *= 1.0 - 0.5*nudo;
+    outgoingLight += vec3(1.0,0.93,0.82)*(pow(sp, 30.0)*0.30 + pow(1.0 - nv, 4.0)*0.18); // barniz
+  #elif MATERIAL == 8
+    vec3 a = mix(bC, vec3(0.75,0.95,1.0), 0.18); float red = bRed(pz.xy*3.2 + pz.z*2.0, uT); outgoingLight = a*(0.62 + 0.30*wr + 0.25*clamp(pz.y*0.8 + 0.4, 0.0, 1.0)) + vec3(0.7,0.95,1.0)*red*0.30; // agua tras el vidrio
+    float br = pz.x*0.9 + pz.y*0.75 + rf.x*0.25; outgoingLight += vec3(1.0)*(smoothstep(0.035, 0.02, abs(br - 0.05)) + smoothstep(0.012, 0.005, abs(br - 0.14)))*0.42*nv + vec3(0.8,0.95,1.0)*pow(1.0 - nv, 2.5)*0.6;
   #endif
     outgoingLight += vec3(0.55, 0.85, 0.95)*bRed(vMundo.xz*1.5 + vMundo.y*0.6, uT)*(0.08 + 0.3*max(up, 0.0))*uHondo;
   }
 #endif
 `;
-  const NOMBRES = ['plastico', 'mate', 'peluche', 'gomita', 'metal', 'cristal', 'perla'];
+  const NOMBRES = ['plastico', 'mate', 'peluche', 'gomita', 'metal', 'cristal', 'perla', 'madera', 'vidrio']; // los dos últimos son para muebles, no para Monos
   // cambia el material de una pieza; cada pieza guarda su tamaño para que la textura no se estire
   function hacerDe(malla, nombre) {
     const n = NOMBRES.indexOf(nombre); if (n < 1) return;
-    const v = malla.material, m = v.clone(), e = malla.scale; m.flatShading = v.flatShading; m.userData = { esc: [e.x, e.y, e.z] }; m.defines = { TOON: '', MATERIAL: n }; malla.material = m;
+    malla.geometry.boundingBox || malla.geometry.computeBoundingBox(); const b = malla.geometry.boundingBox, alta = b.max.y - b.min.y > Math.max(b.max.x - b.min.x, b.max.z - b.min.z) ? 1 : 0;
+    const v = malla.material, m = v.clone(), e = malla.scale; m.flatShading = v.flatShading; m.userData = { esc: [e.x, e.y, e.z], alta }; m.defines = { TOON: '', MATERIAL: n }; malla.material = m;
+  }
+  // viste un objeto según una receta { color: material, '*': los demás }
+  const MADERAS = ['8a5a3b', 'b98252', 'a8714a', '6b4a2b', '8a5a2b', 'a8774a'];
+  function vestirDe(grupo, receta = {}, maderas = false) {
+    const hex = c => new THREE.Color(c).getHexString(), tabla = {}, cafes = MADERAS.map(c => hex('#' + c)); for (const k in receta) if (k !== '*') tabla[hex(k)] = receta[k]; // mismo redondeo de los dos lados
+    const l = []; grupo.traverse(o => { if (o.material?.isMeshToonMaterial && !o.material.defines?.PISO) l.push(o); });
+    for (const o of l) { const c = o.material.color.getHexString(), m = tabla[c] || maderas && cafes.includes(c) && 'madera' || receta['*']; if (m === 'agua') piso(o, 'agua'); else if (m) hacerDe(o, m); }
+    return grupo;
   }
   // el contorno del peluche: del color de su pelo y con la orilla despeinada
   const contornoPeludo = color => { const m = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { uColor: { value: new THREE.Color(color).multiplyScalar(0.22) } }, vertexShader: 'varying vec3 vN, vV, vP; void main(){ vec4 p = modelViewMatrix*vec4(position, 1.0); vP = position; vN = normalMatrix*normal; vV = -p.xyz; gl_Position = projectionMatrix*p; }',
@@ -107,10 +123,10 @@ float bRed(vec2 p, float t){ float a = bRuido(p + vec2(t*0.35, -t*0.2) + bRuido(
         #include <encodings_fragment>
       }` }); m.userData.borde = true; return m; };
   function mejorar(s) {
-    const esc = this?.userData?.esc || [1, 1, 1]; s.uniforms.uEsc = { value: new THREE.Vector3(...esc) };
+    const esc = this?.userData?.esc || [1, 1, 1]; s.uniforms.uAlta = { value: this?.userData?.alta || 0 }; s.uniforms.uEsc = { value: new THREE.Vector3(...esc) };
     s.uniforms.uT = uT; s.uniforms.uHondo = uHondo;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo, vLoc; uniform vec3 uEsc;').replace('#include <project_vertex>', '#include <project_vertex>\nvMundo = (modelMatrix*vec4(transformed, 1.0)).xyz; vLoc = transformed*uEsc;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo, vLoc; uniform float uT, uHondo;' + RUIDO)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo, vLoc; uniform float uT, uHondo, uAlta;' + RUIDO)
       .replace('#include <color_fragment>', '#include <color_fragment>' + COLOR).replace('#include <output_fragment>', MATERIAL + LUZ);
   }
   THREE.MeshToonMaterial.prototype.onBeforeCompile = mejorar; // todo lo toon del juego lo hereda
@@ -174,5 +190,5 @@ float bRed(vec2 p, float t){ float a = bRuido(p + vec2(t*0.35, -t*0.2) + bRuido(
     m.frustumCulled = false; m.renderOrder = -10;
     return m;
   }
-  return { piso, burbuja, ojo, cielo, hacerDe, contornoPeludo, NOMBRES, uT };
+  return { piso, burbuja, ojo, cielo, hacerDe, vestirDe, contornoPeludo, NOMBRES, uT };
 })();

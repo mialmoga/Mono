@@ -185,7 +185,19 @@ const Criaturas = (() => {
   }
 
   // Accesorios: se acomodan según la cabeza y los ojos de cada criatura
+  // de qué está hecho cada accesorio: { color: material, '*': lo demás }
+  const HECHOS = {
+    corona: { '#ffcc22': 'metal', '#e0457b': 'cristal' }, casco: { '*': 'metal' }, vikingo: { '#f7f3e3': 'mate', '*': 'metal' }, laurel: { '#ffd93d': 'metal', '*': 'mate' }, halo: { '*': 'perla' },
+    collar: { '#ffcc22': 'metal', '#ffe14d': 'metal', '#3df0c0': 'cristal' }, santa: { '*': 'peluche' }, bufanda: { '*': 'peluche' }, orejas: { '*': 'peluche' }, conejo: { '*': 'peluche' }, alas: { '*': 'peluche' }, tutu: { '*': 'peluche' },
+    boina: { '*': 'mate' }, gorra: { '*': 'mate' }, chistera: { '*': 'mate' }, chef: { '*': 'mate' }, paja: { '*': 'mate' }, pescador: { '*': 'mate' }, charro: { '#ffcc22': 'metal', '*': 'mate' }, pirata: { '*': 'mate' }, bruja: { '#ffcc22': 'metal', '*': 'mate' }, catrina: { '*': 'mate' },
+    capa: { '#ffcc22': 'metal', '*': 'mate' }, mochila: { '*': 'mate' }, parche: { '*': 'mate' }, bigote: { '*': 'peluche' }, brote: { '*': 'mate' }, flor: { '*': 'mate' }, guirnalda: { '*': 'mate' }, mono: { '*': 'perla' }, corbata: { '*': 'perla' },
+    hongo: { '*': 'gomita' }, antenitas: { '#44405a': 'metal', '*': 'gomita' }, diadema: { '#c9c6d8': 'metal', '*': 'gomita' }, rana: { '#62bf5a': 'gomita' }, mariposa: { '#241838': 'mate', '*': 'cristal' }, unicornio: { '*': 'perla' }, cuernos: { '*': 'mate' }, audifonos: { '#c9c6d8': 'metal' }
+  };
   function accesorio(inner, piezas, f, id) {
+    const antes = new Set(); inner.traverse(o => antes.add(o)); ponerAccesorio(inner, piezas, f, id);
+    const nuevos = []; inner.traverse(o => { if (!antes.has(o) && antes.has(o.parent)) nuevos.push(o); }); nuevos.forEach(g => Brillos.vestirDe(g, HECHOS[id]));
+  }
+  function ponerAccesorio(inner, piezas, f, id) {
     const ojos = piezas.ojos, testa = piezas.testa;
     if (!id) return;
     const top = f.cy + f.H, k = Math.max(0.75, Math.min(1.15, f.W / 0.7));

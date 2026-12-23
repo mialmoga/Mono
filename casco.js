@@ -8,7 +8,8 @@ const Casco = (() => {
   const FRAG = `
 precision highp float;
 varying vec2 vUv;
-uniform vec2 uTam, uEsq2, uB[3];   // medidas en px, con 460 de ancho como base
+uniform vec2 uTam, uEsq2;
+uniform vec4 uB[4];                 // huecos de los controles: centro, medio ancho extra y radio   // medidas en px, con 460 de ancho como base
 uniform float uEsqX, uBocina;
 #define uMat float(MAT)
 uniform vec4 uBisel;               // centro y mitades del marco de la pantalla
@@ -22,6 +23,8 @@ float gl(float x, float w){ return exp(-x*x/(w*w)); }
 // 0 en la orilla y 1 en el centro, siguiendo las mismas esquinas que el CSS
 float borde(vec2 P){ float ry = P.y < uTam.y*0.5 ? uEsq2.x : uEsq2.y; float y = min(P.y, uTam.y - P.y), x = min(P.x, uTam.x - P.x);
   vec2 q = vec2(1.0 - x/uEsqX, 1.0 - y/ry); return 1.0 - (q.x > 0.0 && q.y > 0.0 ? length(q) : max(max(q.x, q.y), 0.0)); }
+float pozo(vec2 P){ float s = 999.0; for(int i=0;i<4;i++){ vec4 b = uB[i]; s = min(s, length(vec2(max(abs(P.x - b.x) - b.z, 0.0), P.y - b.y)) - b.w); } return s; }
+float capsula(vec2 P){ return length(vec2(max(abs(P.x - uTam.x*0.5) - (uTam.x - uTam.y)*0.5, 0.0), P.y - uTam.y*0.5))/(uTam.y*0.5); }
 float domo(float u, float e){ return pow(max(0.0, 1.0 - pow(1.0 - clamp(u, 0.0, 1.0), e)), 1.0/e); }
 // la grieta del huevo: qué tan lejos está P de ella
 float grieta(vec2 P){ float x = P.x/uTam.x*21.0, k = floor(x), a = az(vec2(k, 3.0)), b = az(vec2(k + 1.0, 3.0)), lado = mod(k, 2.0)*2.0 - 1.0; float y = mix(lado*(5.0 + 12.0*a), -lado*(5.0 + 12.0*b), fract(x)); return P.y - uTam.y*0.5 - y - (ru(P*0.3) - 0.5)*3.0; }
@@ -39,6 +42,8 @@ float orilla(vec2 P){ // 0 en el filo de la pieza
   return clamp(-caja(P - uTam*0.5, uTam*0.5 - 1.0, 28.0)/50.0, 0.0, 1.0);
 #elif PIEZA == 3
   float r = length(P - uTam*0.5); return r < 40.0 ? 1.0 - r/39.0 : 1.0 - abs((r - (uTam.x*0.5 - 21.0))/19.0);
+#elif PIEZA == 1
+  return 1.0 - capsula(P);
 #else
   return 1.0 - length(P - uTam*0.5)/(uTam.x*0.5);
 #endif
@@ -88,11 +93,11 @@ float altoB(vec2 P){
   float u = borde(P), h = 58.0*domo(u, 2.5); vec2 c = (P - uTam*0.5)/uTam; h -= dot(c, c)*(uMat > 1.5 && uMat < 2.5 ? 46.0 : 64.0);
   h -= 1.6*gl(u*uEsq2.x - 15.0, 1.3)*step(uBocina, 1.5); // la unión de las dos tapas
   float s = caja(P - uBisel.xy, uBisel.zw, 24.0); h += 3.2*gl(s - 7.0, 5.0) - 5.0*(1.0 - smoothstep(-1.0, 4.0, s));
-  if(uBocina > 0.5){ for(int i=0;i<3;i++){ float d = length(P - uB[i]); h += 1.8*gl(d - 39.5, 3.0) - 6.0*(1.0 - smoothstep(32.0, 38.0, d)); } }
+  if(uBocina > 0.5){ float d = pozo(P); h += 1.8*gl(d - 1.5, 3.0) - 6.0*(1.0 - smoothstep(-6.0, 0.0, d)); }
   if(HUEVO){ float g = abs(grieta(P)); h -= 7.0*(1.0 - smoothstep(4.0, 9.0, g)); h += (fb(P*0.05) - 0.5)*2.4 - 0.12*smoothstep(0.7, 0.9, ru(P*0.6)); }
   return h;
 #elif PIEZA == 1
-  float d = length(P - uTam*0.5)/(uTam.x*0.5); return uTam.x*0.30*domo(1.0 - d, 2.2) - 2.6*(1.0 - smoothstep(0.0, 0.72, d))*uTam.x/60.0;
+  float d = capsula(P); return uBocina > 1.5 ? uTam.y*0.47*sqrt(max(0.0, 1.0 - d*d)) : uTam.y*0.30*domo(1.0 - d, 2.2) - 2.6*(1.0 - smoothstep(0.0, 0.72, d))*uTam.y/60.0;
 #elif PIEZA == 2
   float s = -caja(P - uTam*0.5, uTam*0.5 - 1.0, 28.0), h = 15.0*domo(s/17.0, 2.2); float z = 1.0 - smoothstep(-2.0, 3.0, caja(P - vec2(uTam.x*0.5, 63.0), vec2(uTam.x*0.5 - 15.0, 50.0), 14.0));
   h -= 3.0*z; float y = mod(P.y - 13.0, 20.0) - 10.0; float a = 1.0 - smoothstep(-1.0, 1.5, caja(vec2(P.x - uTam.x*0.5, y), vec2(uTam.x*0.5 - 23.0, 5.5), 5.5)); h += 5.5*a*z; return h;
@@ -113,7 +118,7 @@ float alto(vec2 P){
   #if PIEZA == 1
     return altoB(P) + relE(P*1.7 + 90.0)*0.35;
   #elif PIEZA == 0
-    k = smoothstep(1.0, 9.0, caja(P - uBisel.xy, uBisel.zw, 24.0)); if(uBocina > 0.5) for(int i=0;i<3;i++) k *= smoothstep(40.0, 47.0, length(P - uB[i]));
+    k = smoothstep(1.0, 9.0, caja(P - uBisel.xy, uBisel.zw, 24.0)); if(uBocina > 0.5) k *= smoothstep(2.0, 9.0, pozo(P));
   #elif PIEZA == 2
     k = smoothstep(0.0, 4.0, caja(P - vec2(uTam.x*0.5, 63.0), vec2(uTam.x*0.5 - 15.0, 50.0), 14.0));
   #endif
@@ -125,7 +130,9 @@ float alto(vec2 P){
 float dentro(vec2 P){ // orilla suave de cada pieza
 #if PIEZA == 0
   return smoothstep(0.0, 0.012, borde(P));
-#elif PIEZA == 1 || PIEZA > 5
+#elif PIEZA == 1
+  return 1.0 - smoothstep(-1.2, 0.0, (capsula(P) - 1.0)*uTam.y*0.5);
+#elif PIEZA > 5
   return 1.0 - smoothstep(-1.2, 0.0, length(P - uTam*0.5) - uTam.x*0.5);
 #elif PIEZA == 2
   return 1.0 - smoothstep(-1.4, 0.0, caja(P - uTam*0.5, uTam*0.5 - 0.5, 28.0));
@@ -159,7 +166,7 @@ void main(){
 #endif
   if(al < 0.002){ gl_FragColor = vec4(0.0); return; }
 #if CAPA == 1 && MAT > 19
-  { float k = smoothstep(1.0, 9.0, caja(P - uBisel.xy, uBisel.zw, 24.0)); if(uBocina > 0.5) for(int i=0;i<3;i++) k *= smoothstep(32.0, 38.0, length(P - uB[i])); k *= smoothstep(0.02, 0.10, orilla(P)); vec3 E = min(emite(P), vec3(1.0))*al*k; gl_FragColor = vec4(E, max(E.r, max(E.g, E.b))); return; }
+  { float k = smoothstep(1.0, 9.0, caja(P - uBisel.xy, uBisel.zw, 24.0)); k *= smoothstep(0.02, 0.10, orilla(P)); vec3 E = min(emite(P), vec3(1.0))*al*k; gl_FragColor = vec4(E, max(E.r, max(E.g, E.b))); return; }
 #endif
   float e = 0.7, h = alto(P); vec2 G = vec2(alto(P + vec2(e, 0.0)) - alto(P - vec2(e, 0.0)), alto(P + vec2(0.0, e)) - alto(P - vec2(0.0, e)))/(2.0*e);
   vec3 N = normalize(vec3(-G.x, G.y, 1.0)), L = normalize(vec3(-0.45, 0.72, 0.62)), r = vec3(2.0*N.z*N.xy, 2.0*N.z*N.z - 1.0);
@@ -271,7 +278,7 @@ void main(){
   gl_FragColor = vec4(clamp(col, 0.0, 1.0)*al, al);
 }`;
   // --- El taller: dibuja por rebanadas y sin prisa, para que un teléfono modesto no se trabe ni se rinda ---
-  const VERSION = 4, raiz = document.documentElement, urls = {}, puestas = {};
+  const VERSION = 5, raiz = document.documentElement, urls = {}, puestas = {};
   let gl = null, lienzoGL, rapido, programas = {}, placaT, calidad = 1, avance = '';
   const pausa = (ms = 0) => new Promise(ok => setTimeout(ok, ms));
   const CAMBIO = new Error('cambio'); // el Mono o el material cambiaron a medio dibujo
@@ -318,8 +325,8 @@ void main(){
     const w = Math.round(o.tam[0] * (o.escala || 2) * calidad), h = Math.round(o.tam[1] * (o.escala || 2) * calidad);
     lienzoGL.width = w; lienzoGL.height = h; gl.viewport(0, 0, w, h); gl.useProgram(p); gl.clearColor(0, 0, 0, 0); gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform2f(U('uTam'), ...o.tam); ['uC', 'uCd', 'uCl'].forEach((n, i) => gl.uniform3f(U(n), ...colores[i])); gl.uniform1i(U('uPlaca'), 0);
-    const esq = o.esq || [1, 1, 1]; gl.uniform1f(U('uEsqX'), esq[0]); gl.uniform2f(U('uEsq2'), esq[1], esq[2]); gl.uniform4f(U('uBisel'), ...(o.bisel || [0, 0, 1, 1])); gl.uniform1f(U('uBocina'), o.bocina ? 1 : 0);
-    gl.uniform2fv(U('uB[0]'), new Float32Array((o.botones || [[-999, -999], [-999, -999], [-999, -999]]).flat()));
+    const esq = o.esq || [1, 1, 1]; gl.uniform1f(U('uEsqX'), esq[0]); gl.uniform2f(U('uEsq2'), esq[1], esq[2]); gl.uniform4f(U('uBisel'), ...(o.bisel || [0, 0, 1, 1])); gl.uniform1f(U('uBocina'), o.bola ? 2 : o.bocina ? 1 : 0);
+    gl.uniform4fv(U('uB[0]'), new Float32Array([0, 1, 2, 3].flatMap(i => { const b = o.botones?.[i]; return b ? [b[0], b[1], b[2] || 0, b[3] || 38] : [-9999, -9999, 0, 1]; })));
     gl.enable(gl.SCISSOR_TEST); const px = new Uint8Array(4);
     for (let y = 0; y < h;) {
       const n = Math.min(filas, h - y), t0 = performance.now(); gl.scissor(0, y, w, n); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); // espera a que de verdad acabe
@@ -341,9 +348,9 @@ void main(){
     const k = [nombre, clave, o.tam].join('|'); if (puestas[nombre] === k) return;
     const caja_ = await guardadas(); let b = await caja_?.match(direccion(k)).then(r => r?.blob()).catch(() => null);
     if (!b) {
-      const c = await dibujar({ cascok: 'casco', brillo: 'casco', brillok: 'casco' }[nombre] || nombre, o, clave);
+      const c = await dibujar({ cascok: 'casco', brillo: 'casco', brillok: 'casco', cascop: 'casco', cascog: 'casco', bolita: 'boton', golpe: 'boton', especial: 'boton' }[nombre] || nombre, o, clave);
       b = await new Promise((ok, no) => c.toBlob(x => x ? ok(x) : no(new Error('imagen')), 'image/png'));
-      try { await caja_?.put(direccion(k), new Response(b)); const l = await caja_?.keys() || []; for (const r of l.slice(0, Math.max(0, l.length - 120))) await caja_.delete(r); } catch { /* sin espacio: no pasa nada, se vuelve a dibujar */ }
+      try { await caja_?.put(direccion(k), new Response(b)); const l = await caja_?.keys() || []; for (const r of l.slice(0, Math.max(0, l.length - 220))) await caja_.delete(r); } catch { /* sin espacio: no pasa nada, se vuelve a dibujar */ }
     }
     if (clave !== claveDe()) throw CAMBIO;
     const url = URL.createObjectURL(b), im = new Image(); im.src = url; await im.decode?.().catch(() => {});
@@ -361,6 +368,10 @@ void main(){
     if (!corre) {
       const w = dev.offsetWidth, h = dev.offsetHeight, [bx, by] = donde(bez), botones = ['bA', 'bB', 'bC'].map(id => { const [x, y, a, b] = donde($(id)); return [x + a / 2, y + b / 2 + 2]; });
       lista.push(['boton', { tam: [60, 60], escala: 3 }], ['casco', { tam: [w, h], esq: [w * 0.44, h * 0.26, h * 0.36], bisel: [bx + bw / 2, by + bh / 2, bw / 2, bh / 2], botones, bocina: true, escala: e }]);
+      // los mismos moldes, con los huecos de cada modo: pelea (palanca y tres golpes) y pueblo (palanca al centro)
+      const base = lista[1][1], y = by + bh, x = bx + bw / 2;
+      lista.push(['bolita', { tam: [60, 60], bola: true, escala: 2 }], ['golpe', { tam: [64, 54], escala: 2.4 }], ['especial', { tam: [96, 46], escala: 2.4 }],
+        ['cascog', { ...base, botones: [[x - 130, y + 70, 0, 56], [x + 83, y + 46, 5, 34], [x + 155, y + 46, 5, 34], [x + 119, y + 103, 25, 29]] }], ['cascop', { ...base, botones: [[x, y + 70, 0, 56]] }]);
     }
     // y de una vez lo de las carreras, para que ya esté cuando entres
     lista.push(['cascok', { tam: [460, bh + 60], esq: [40, 40, 40], bisel: [230, 34 + bh / 2, bw / 2, bh / 2], bocina: false, escala: e }], ...['aro', 'radios', 'marcas'].map(p => [p, { tam: [240, 240] }]), ['pedal', { tam: [128, 168] }], ...['domo', 'domol'].map(p => [p, { tam: [112, 112] }]));
