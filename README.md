@@ -1,5 +1,7 @@
 # Mono 🐒
 
+<img src="icono-512.png" width="128" alt="Mono saliendo de su huevo">
+
 Un tamagotchi 3D con pantallita LCD retro. Cada huevo trae un Mono distinto, y en qué se convierte depende de cómo lo cuides.
 
 Juega aquí: https://mialmoga.github.io/Mono/
