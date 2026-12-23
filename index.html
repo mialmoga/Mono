@@ -69,7 +69,7 @@
 <div id="grande"><p id="redaviso"></p><canvas id="qr" hidden></canvas><video id="video" playsinline muted hidden></video>
   <button id="leer" hidden>Escanear respuesta</button><button id="cerrargrande">Cancelar</button></div>
 <script src="three.min.js"></script><script src="brillos.js"></script>
-<script src="facciones.js"></script>
+<script src="facciones.js"></script><script src="huevo.js"></script>
 <script src="criatura.js"></script>
 <script src="tipos.js"></script>
 <script src="evoluciones.js"></script>
@@ -123,7 +123,7 @@ function armar() {
   if (nueva === clave) return;
   clave = nueva; soltar(c?.grupo); soltar(huevo); huevo = null;
   c = Criaturas.crear(s.semilla, s.tipo, s.genes); s.tipo = c.tipoId;
-  if (!s.nacida) { huevo = Criaturas.huevo(c.col); escena.add(huevo); return; }
+  if (!s.nacida) { huevo = Criaturas.huevo(c.col); huevo.userData.grieta(toques); escena.add(huevo); return; }
   alto = vestir(c, s); escena.add(c.grupo);
   const f = Juego.fase(), vista = fasesVistas.get(s.id);
   fasesVistas.set(s.id, f);
@@ -148,7 +148,7 @@ function vestir(m, e) {
   const tam = new THREE.Box3().setFromObject(m.grupo).getSize(new THREE.Vector3());
   if (e.brote && !m.alas.length) m.brotar();
   if (esVolador(e)) m.alas.forEach(x => { // alas grandes, de tres plumas
-    x.g.scale.setScalar(1.35);
+    x.g.scale.multiplyScalar(1.35);
     if (x.g.children.length > 1 || x.g.children[0].userData.entera) return;
     for (const [px, py, giro, k] of [[0.34, -0.06, 1.65, 0.82], [0.27, -0.23, 2.05, 0.62]]) {
       const pluma = x.g.children[0].clone(); pluma.position.set(x.sx * px, py, 0); pluma.rotation.z = -x.sx * giro; pluma.scale.multiplyScalar(k); x.g.add(pluma);
@@ -164,7 +164,7 @@ function vestir(m, e) {
   }
   if (Juego.fase(e) === 'viejo') m.anciano();
   if (e.muerta) m.fantasma();
-  cuerpo.scale.multiplyScalar({ bebé: 0.6, niño: 0.73, joven: 0.87, adulto: 1, viejo: 0.95, fantasma: 0.95 }[Juego.fase(e)]);
+  cuerpo.scale.multiplyScalar({ bebé: 0.54, niño: 0.68, joven: 0.85, adulto: 1, viejo: 0.95, fantasma: 0.95 }[Juego.fase(e)]);
   m.grupo.add(cuerpo);
   return tam.y;
 }
@@ -269,7 +269,8 @@ caja.onclick = () => {
     accion = { id: 'mimo', t0: t }; sonar('mimo'); corazones(); window.evento?.('mimo'); return;
   }
   sonar('mimo'); corazones(1);
-  if (++toques >= 3) { s.nacida = true; s.visto = Date.now(); toques = 0; armar(); Juego.guardar(); sonar('nace'); corazones(5); window.evento?.('huevo'); }
+  huevo?.userData.grieta(toques + 1);
+  if (++toques >= 3) { Huevo.romper(escena, c.col, t); paseo.x = paseo.meta = 0; paseo.espera = 5; s.nacida = true; s.visto = Date.now(); toques = 0; armar(); Juego.guardar(); sonar('nace'); corazones(5); window.evento?.('huevo'); }
   accion = { id: 'mimo', t0: t }; lcd();
 };
 let prueba = false, confirmar = 0;
@@ -501,7 +502,7 @@ render.setAnimationLoop(ms => {
   piedra.visible = s.muerta; piedra.position.set(-1.35, 0, -0.3); piedra.scale.setScalar(0.65);
   moscas.visible = s.nacida && !s.muerta && s.n.limpieza < 30;
   moscas.children.forEach((m, i) => m.position.set(Math.sin(t * 3 + i * 2), alto * 0.8 + Math.sin(t * 5 + i) * 0.2, Math.cos(t * 3 + i * 2)));
-  if (huevo) huevo.rotation.z = d < 0.6 ? Math.sin(d * 30) * 0.2 : 0;
+  if (huevo) huevo.rotation.z = d < 0.6 ? Math.sin(d * 30) * 0.2 : toques && t % (4 - toques) < 0.5 ? Math.sin(t * 38) * 0.05 * toques : 0; // ya quiere salir
   if (s.nacida) {
     const g = c.grupo;
     g.visible = true;
@@ -517,7 +518,7 @@ render.setAnimationLoop(ms => {
         if (p === 'dormilon' && Math.random() < 0.3) emitir('z', paseo.x + 0.5, 1.8);
         if (p === 'tragon' && Math.random() < 0.3) paseo.meta = 0; }
       const dx = paseo.meta - paseo.x;
-      if (Math.abs(dx) > 0.04) { paseo.x += Math.sign(dx) * dt * (peor < 25 ? 0.3 : 0.7); mira = Math.sign(dx) * 0.8; g.position.y += Math.abs(Math.sin(t * 9)) * 0.07; }
+      if (Math.abs(dx) > 0.04) { paseo.x += Math.sign(dx) * dt * (peor < 25 ? 0.3 : { bebé: 0.38, niño: 0.6 }[Juego.fase(s)] || 0.7); mira = Math.sign(dx) * 0.8; g.position.y += Math.abs(Math.sin(t * 9)) * 0.07; }
     } else if (s.durmiendo) {
       paseo.z -= dt; if (paseo.z <= 0) { paseo.z = 1.7; emitir('z', paseo.x + 0.5, 1.8); }
     }
@@ -555,13 +556,14 @@ render.setAnimationLoop(ms => {
   } else if (huevo) huevo.visible = true;
   window.cuadroVida?.();
   window.cuadroAnima?.();
+  Huevo.cuadro(t, s.nacida && c, ocupado());
   window.cuadroNavidad?.(); window.cuadroClima?.();
   if (!ocupado() && s.nacida && s.muerta && c) { c.grupo.position.set(Math.sin(t * 0.7) * 0.5 + 0.2, 0.35 + Math.sin(t * 2) * 0.15, 0); c.grupo.rotation.set(0, Math.sin(t * 0.9) * 0.4, Math.sin(t * 1.3) * 0.08); }
   window.cuadroAmigos?.();
   window.cuadroEspera?.();
   window.cuadroMarCasa?.();
   sombra.visible = !ocupado() && !s.muerta;
-  sombra.position.x = s.nacida ? c.grupo.position.x : 0; sombra.scale.set(0.8, 0.65, 1);
+  sombra.position.x = s.nacida ? c.grupo.position.x : 0; { const k = s.nacida && { bebé: 0.62, niño: 0.76, joven: 0.9 }[Juego.fase(s)] || 1; sombra.scale.set(0.8 * k, 0.65 * k, 1); }
   render.render(escena, camara);
 });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

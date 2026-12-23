@@ -20,8 +20,10 @@ const GESTOS = {
   hipo: [1.6, (p, k) => { const h = k % 0.33 < 0.1 ? 1 : 0; p.y += h * 0.16; p.sy += h * 0.1; p.ojos = h ? 1.4 : null; p.boca = h ? 'open' : 'flat'; }],
   festejo: [3.2, (p, k) => { p.y += Math.abs(Math.sin(k * PI2 * 3)) * 0.55; p.ry += sube(Math.min(1, k * 2)) * Math.sin(k * 20) * 0.6; p.brazo(0, 2.1, k); p.boca = 'open'; p.ojos = 0.25; }],
   mariposa: [4.5, (p, k) => { p.ry += Math.sin(k * PI2 * 2) * 0.7; p.ladea = Math.cos(k * PI2 * 2) * 0.2; p.cabeceo = -0.2; p.ojos = 1.25; if (k > 0.55 && k < 0.75) p.y += sube((k - 0.55) / 0.2) * 0.5; }],
+  senton: [2.4, (p, k) => { const s = k < 0.12 ? k / 0.12 : k > 0.85 ? (1 - k) / 0.15 : 1; p.rx -= s * 0.22; p.y -= s * 0.05; p.sy -= s * 0.1 - (k > 0.12 && k < 0.22 ? 0.08 : 0); p.sx += s * 0.06; p.patasAdelante = s; p.ojos = k < 0.4 ? 1.35 : null; p.boca = k < 0.4 ? 'open' : 'smile'; p.brazo(0, k < 0.4 ? 1.3 : 0.4, k); }],
   sentarse: [2.6, (p, k) => { const s = Math.min(1, sube(k) * 2); p.y -= s * 0.08; p.sy -= s * 0.14; p.sx += s * 0.08; p.patasAdelante = s; }]
 };
+const DE_BEBE = ['senton', 'senton', 'cosquillas', 'curioso', 'sentarse', 'bostezo', 'brinquitos'];
 const DE_CARACTER = { dormilon: ['bostezo', 'bostezo', 'sentarse', 'estirarse', 'curioso', 'mariposa', 'rascarse'], tragon: ['sentarse', 'curioso', 'saludar', 'estornudo', 'cosquillas', 'rascarse', 'hipo'],
   jugueton: ['maroma', 'bailar', 'trompo', 'saludar', 'sorpresa', 'brinquitos', 'mariposa'], tranquilo: ['estirarse', 'curioso', 'sentarse', 'saludar', 'bostezo', 'mariposa', 'rascarse'] };
 
@@ -117,7 +119,7 @@ function cuadroAnima() {
     if (!gesto && !accion && t > proximoGesto) {
       const m = motivo();
       const ignorado = t - ultimoMimo > 75 && s.n.animo < 55;
-      hacerGesto(m === 'malo' ? 'sentarse' : m === 'sueno' ? 'bostezo' : m === 'sucio' ? 'rascarse' : ignorado ? 'berrinche' : m === 'hambre' || m === 'triste' ? elegir(['enojo', 'sentarse']) : s.dulces > 1.5 ? 'hipo' : elegir(DE_CARACTER[Juego.perso(s)]));
+      hacerGesto(m === 'malo' ? 'sentarse' : m === 'sueno' ? 'bostezo' : m === 'sucio' ? 'rascarse' : ignorado ? 'berrinche' : m === 'hambre' || m === 'triste' ? elegir(['enojo', 'sentarse']) : s.dulces > 1.5 ? 'hipo' : elegir(Juego.fase(s) === 'bebé' ? DE_BEBE : DE_CARACTER[Juego.perso(s)]));
       if (gesto.n === 'berrinche') decirVoz('¡hazme caso!');
       proximoGesto = t + 4 + Math.random() * 5;
     }
@@ -133,6 +135,7 @@ function cuadroAnima() {
       }
     }
   }
+  if (anda && !gesto && Juego.fase(s) === 'bebé') { p.rz += Math.sin(t * 8) * 0.13; p.ladea = Math.sin(t * 8 + 0.9) * 0.16; p.brazo(0, 1.1, 0.5); if (Math.random() < 0.004) hacerGesto('senton'); } // apenas aprende a caminar
   // sigue tu dedo con la mirada
   mx += ((mirada ?? 0) - mx) * 0.15;
   if (mirada !== null && !s.durmiendo) { g.rotation.y = mx * 0.7; p.ojos ??= 1.15; }

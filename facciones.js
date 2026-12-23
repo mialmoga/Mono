@@ -134,7 +134,7 @@ const Facciones = (() => {
   const rubor = c => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: VERT, uniforms: { uC: { value: new THREE.Color(c) } },
     fragmentShader: 'varying vec3 vP; uniform vec3 uC; void main(){ gl_FragColor = vec4(uC, 0.85*(1.0 - smoothstep(0.35, 1.0, length(vP.xy))));\n#include <encodings_fragment>\n}' });
   const ROSA = rubor('#ff6f9c'), ROJA = rubor('#d42a5c');
-  function chapitas(part, par, piel, sitios) { const h = new THREE.Color(piel).getHSL({}, THREE.SRGBColorSpace), m = (h.h > 0.86 || h.h < 0.06) && h.s > 0.3 ? ROJA : ROSA; for (const [x, y, z, k] of sitios) part(par, lisa, m, { p: [x, y, z], s: [0.13 * k, 0.085 * k, 0.035], r: [0, Math.sign(x) * 0.4, 0], o: 0 }); }
+  function chapitas(part, par, piel, sitios) { const h = new THREE.Color(piel).getHSL({}, THREE.SRGBColorSpace), m = (h.h > 0.86 || h.h < 0.06) && h.s > 0.3 ? ROJA : ROSA; return sitios.map(([x, y, z, k]) => part(par, lisa, m, { p: [x, y, z], s: [0.13 * k, 0.085 * k, 0.035], r: [0, Math.sign(x) * 0.4, 0], o: 0 })); }
 
   return { de, heredar, CLAVES, cubo, CUERNOS, ala, PIE, MANO, huella, boca, ojo, chapitas };
 })();
