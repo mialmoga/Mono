@@ -104,7 +104,7 @@ function cuadroPelea() {
   // los críticos y el golpe que remata duran más: primero cargan y luego sueltan
   if (!pelea.guion) {
     let criticos = 0, desde = INTRO;
-    pelea.elementos = quienes.map(e => Magia.elemento(e));
+    pelea.elementos = quienes.map(e => Magia.elemento(e)); Magia.calentar(...pelea.elementos);
     pelea.guion = res.turnos.map((tu, n) => {
       const remate = n === res.turnos.length - 1 && tu.dano > 0;
       const tipo = remate ? 'remate' : tu.tipo === 'critico' && criticos++ < 2 ? 'escena' : tu.dano && (n % 3 === 2 || tu.tipo === 'critico') ? 'poder' : '';

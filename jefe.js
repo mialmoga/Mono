@@ -76,7 +76,7 @@
     barras.append(Object.assign(barras.lastElementChild.cloneNode(true), { className: 'barra extra' }));
     [L.boss.nombre, L.p[0].m.nombre, L.p[1].m.nombre].forEach((n, i) => barras.children[i].firstChild.textContent = n);
     barras.children[0].classList.add('delJefe');
-    marcador(); SONIDOS.entrada(); Magia.grito(`¡${L.boss.nombre}!`, { colores: ['#d61f3a'] });
+    Magia.calentar(...L.p.map(f => f.el)); marcador(); SONIDOS.entrada(); Magia.grito(`¡${L.boss.nombre}!`, { colores: ['#d61f3a'] });
   }
   function salir() {
     const L = lucha;

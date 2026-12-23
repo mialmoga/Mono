@@ -22,6 +22,7 @@
     ceremonia = { t0: t, alas, aletas, viejo, nuevo, el: Magia.elemento(s), paso, hitos: {}, temblor: 0, nombre: nombreDe(s),
       forma: paso.forma && paso.forma !== 'comun' && EVOLUCIONES.find(x => x.id === paso.forma)?.nombre };
     document.body.classList.add('peleando'); $('btns').style.visibility = 'hidden';
+    Magia.calentar(ceremonia.el);
     $('info').textContent = `¡Algo le pasa a ${ceremonia.nombre}!`;
     fasesVistas.delete(s.id); // que no lo vuelva a anunciar después
   }

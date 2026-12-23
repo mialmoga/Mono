@@ -20,6 +20,7 @@ const ver = (n, ...a) => { FX[n](...a); lucha.ev?.push([n, ...a]); };
 function empezarLucha(mio, rival, red) {
   irA(null); cerrar(); accion = null;
   lucha = { p: [peleador(mio, 0), peleador(rival, 1)], tiros: [], red, yo: red === 'visita' ? 1 : 0, ev: red === 'host' ? [] : null, envio: 0, remoto: { x: 0, y: 0 }, queda: 60, intro: 1.4, fin: null, antes: performance.now(), piensa: 0, ia: { x: 0 }, temblor: 0 };
+  Magia.calentar(...lucha.p.map(f => f.el));
   lucha.agua = lucha.p.every(f => esAcuatico(f.e)); // los dos nadan: se pelea en el fondo del mar
   if (!lucha.agua) lucha.p.forEach(f => Mar.pecera(f.m, f.e));
   document.body.classList.add('peleando'); $('vidas').hidden = false; $('mando').hidden = false; $('btns').style.visibility = 'hidden'; $('salida').hidden = false;
