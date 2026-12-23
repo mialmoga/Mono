@@ -2,7 +2,8 @@
 const PODERES = [['escudo', 'Escudo', 15, 'Recibe menos daño', 'pelea'], ['fuerza', 'Fuerza', 20, 'Pega más fuerte', 'pelea'],
   ['corazon', 'Corazón', 15, 'Más vida', 'pelea'], ['turbo', 'Turbo', 15, 'Corre más en el laberinto', 'lab']]; // [id, nombre, precio, efecto, dónde]
 const FONDOS = [['pradera', 'Pradera', 0, '#aec582'], ['playa', 'Playa', 30, '#f1d999'], ['bosque', 'Bosque', 30, '#5f9a55'],
-  ['nieve', 'Nieve', 40, '#f2f7ff'], ['cuarto', 'Cuarto', 40, '#c98d5a'], ['espacio', 'Espacio', 60, '#8f8aa8']];
+  ['nieve', 'Nieve', 40, '#f2f7ff'], ['cuarto', 'Cuarto', 40, '#c98d5a'], ['espacio', 'Espacio', 60, '#8f8aa8'],
+  ['azotea', 'Azotea', 70, '#d98a68'], ['cueva', 'Cueva', 80, '#6e5790']];
 const nombrePoder = id => PODERES.find(p => p[0] === id)?.[1];
 const tengo = id => bolsa.poderes?.[id] || 0;
 function usarPoder(id) {
@@ -56,10 +57,10 @@ function extrasTienda() {
   }));
   for (const [id, nombre, precio] of FONDOS) {
     const mio = !precio || bolsa.fondos?.includes(id), puesto = (bolsa.fondo || 'pradera') === id;
-    fondos.append(articulo(nombre, puesto ? 'Puesto' : mio ? 'Poner' : `$${precio}`, puesto, () => {
+    const b = articulo(nombre, puesto ? 'Puesto' : mio ? 'Poner' : `$${precio}`, puesto, () => {
       if (!mio) { if (!cobrar(precio)) return; bolsa.fondos = [...(bolsa.fondos || []), id]; }
       bolsa.fondo = id; guardarBolsa(); ponerFondo();
-    }));
+    }); b.prepend(Escenario.mini(id)); fondos.append(b);
   }
   return [titulo('Power-ups (un solo uso)'), poderes, titulo('Fondos'), fondos];
 }

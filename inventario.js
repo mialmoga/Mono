@@ -65,7 +65,7 @@ function pintarCosas() {
     return ficha(miniatura(mueble(id)), nombre, tiene ? [puestos && `en casa ${puestos}`, guardados && `guardado ${guardados}`].filter(Boolean).join(', ') : pista('mueble', id, precio), !tiene);
   });
   const fondos = FONDOS.map(([id, nombre, precio, color]) => {
-    const tiene = !precio || bolsa.fondos?.includes(id), muestra = Object.assign(document.createElement('b'), { textContent: ' ' }); muestra.style.background = color;
+    const tiene = !precio || bolsa.fondos?.includes(id), muestra = Escenario.mini(id);
     return ficha(muestra, nombre, tiene ? (bolsa.fondo || 'pradera') === id ? 'Puesto' : 'Poner' : `Tienda $${precio}`, !tiene,
       tiene ? () => { bolsa.fondo = id; guardarBolsa(); ponerFondo(); pintarCosas(); lcd(); } : null);
   });

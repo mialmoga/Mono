@@ -68,7 +68,7 @@ let trueno = 6;
 function cuadroClima() {
   const clima = climaAhora(), fiesta = fiestaAhora(), enCasa = !ocupado();
   pintarCielo(clima, fiesta);
-  cielo.hidden = document.body.classList.contains('peleando') && !document.body.classList.contains('explorando') || $('lcd').classList.contains('adentro');
+  cielo.hidden = document.body.classList.contains('peleando') && !document.body.classList.contains('explorando') || $('lcd').classList.contains('adentro') || $('lcd').classList.contains('techado');
   for (const id in adornos) adornos[id].visible = enCasa && fiesta?.[0] === id;
   if (asomo.has('fiesta') && fiesta) arbol.visible = false; // al asomarse en diciembre, sin el pino encima
   if (clima !== 'tormenta' || cielo.hidden || t < trueno) return;

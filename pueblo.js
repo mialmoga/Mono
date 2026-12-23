@@ -161,7 +161,7 @@ function retarSalvaje(w) {
   Juego.avanzar();
   if (!Juego.puedePelear(Juego.s)) return contar_aviso('Necesita estar despierto, sano y con energía.');
   const P = pueblo, mio = Juego.s, volver = pausarPueblo();
-  empezarLucha(mio, w.datos);
+  empezarLucha(mio, w.datos); lucha.lugar = P.x > 14.6 ? 'playa' : 'bosque';
   lucha.alTerminar = gane => {
     if (!gane) return 'Se escapó.';
     const { salvaje: _, id: __, ...limpio } = w.datos;

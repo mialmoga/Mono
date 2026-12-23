@@ -187,7 +187,7 @@ $('retar2').onclick = () => {
   soltar(c.o); M.cosas.delete(M.encuentro); M.encuentro = null;
   mostrarMapa(false); ocultarEscena(true); enPausa = M; mapa = null;
   camara.position.set(0, 2.1, 6.4); camara.lookAt(0, 1, 0);
-  empezarLucha(Juego.s, datos);
+  empezarLucha(Juego.s, datos); lucha.lugar = M.mundo.id;
   lucha.alTerminar = gane => {
     if (!gane) return 'Se escapó.';
     const { salvaje: _, id: __, ...limpio } = datos;

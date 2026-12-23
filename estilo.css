@@ -416,3 +416,9 @@ body:has(#device[data-material=elemento]) #pedal{text-shadow:0 1px 3px #000,0 0 
 #datos{margin:12px 4px;text-align:left;font-size:9px;line-height:1.5}
 #datos div{display:grid;grid-template-columns:88px 1fr;gap:8px;padding:5px 0;border-bottom:1px solid #2a351933}
 #datos dd{margin:0;text-align:right;overflow-wrap:anywhere}
+
+/* Escenarios dibujados en 3D: ya no hacen falta el resplandor ni la cortina de noche */
+#lcd.conEscenario #pantalla canvas:not(#magia){filter:none!important;z-index:auto!important}
+#lcd.conEscenario #pantalla::after{display:none}
+#lcd.techado #nieve{display:none!important}
+.minifondo{display:block;width:72px;height:47px;margin:0 auto 5px;border:2px solid var(--tinta)}

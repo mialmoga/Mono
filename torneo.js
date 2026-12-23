@@ -39,7 +39,7 @@ function competir(i) {
   cerrarMenu();
   const rival = retador(i), disciplina = RIVALES[i][1], volver = pausarPueblo();
   if (disciplina === 'arcade') {
-    empezarLucha(mio, rival); lucha.nivel = RIVALES[i][3];
+    empezarLucha(mio, rival); lucha.nivel = RIVALES[i][3]; lucha.lugar = 'torneo';
     lucha.alTerminar = gane => resultadoTorneo(i, gane); lucha_despues = volver;
     return;
   }
