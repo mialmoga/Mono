@@ -21,7 +21,7 @@ function saludo() { if (amigo) { amigo.salta = t; const x = amigo.x ?? 0.8, z = 
 // --- Lo que le cuento al otro ---
 function contarme() {
   if (!conectados()) { enviado = ''; return; }
-  const s = Juego.s, clave = [s.id, s.semilla, s.nacida, Juego.fase(), s.forma, Ridiculo.trae(s), s.rango, s.muerta, s.brote, s.aletas].join();
+  const s = Juego.s, clave = [s.id, s.semilla, s.nacida, Juego.fase(), s.forma, Ridiculo.trae(s), s.rango, s.muerta, Espectros.nivel(s), s.brote, s.aletas].join();
   if (clave !== enviado) { enviado = clave; alAmigo('yo', { m: s.nacida ? JSON.parse(JSON.stringify(s)) : null }); }
   if (visita && !visita.soyVisita) { // el anfitrión mantiene al día su pueblo
     const d = JSON.stringify(datosDePaseo()); if (d !== datosEnviados) { datosEnviados = d; alAmigo('pueblo', { d: JSON.parse(d) }); }
@@ -101,7 +101,7 @@ window.mensajeAmigo = m => {
     const e = m.m && leerMono(m.m), nueva = !amigo && e;
     sinModelos();
     if (!e) return void (amigo = null);
-    amigo = { ...amigo, e, nombre: nombreDe(e) };
+    amigo = { desde: Date.now(), ...amigo, e, nombre: nombreDe(e) };
     if (nueva) { enviado = ''; setTimeout(saludo, 400); decir(`Llegó ${amigo.nombre}.`); if (!ocupado()) lcd(); }
     return;
   }
@@ -120,7 +120,7 @@ window.mensajeAmigo = m => {
   if (m.k === 'hola') return saludo();
   if (m.k === 'adios') { espero = false; return terminarVisita(); }
 };
-window.amigoCerrado = () => { espero = false; aviso_amigo.hidden = true; terminarVisita(); sinModelos(); amigo = null; enviado = ''; };
+window.amigoCerrado = () => { if (amigo && Date.now() - amigo.desde > 40000) Travesuras.poner(amigo.nombre, 15 + Math.random() * 90); espero = false; aviso_amigo.hidden = true; terminarVisita(); sinModelos(); amigo = null; enviado = ''; };
 
 // Los mimos que le haces al tuyo, el otro los ve
 const eventoAntes = window.evento;

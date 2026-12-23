@@ -83,8 +83,8 @@ const Final = (() => {
   function cuadro(ya) {
     const s = Juego.s;
     if (s.nacida && s.muerta && s.adios && c && !ocupado() && !window.asomado?.() && $('panel').hidden && hoja.hidden) empezar(CAUSAS.includes(s.adios) ? s.adios : 'vejez');
-    const f = !ocupado() && s.nacida && !s.muerta && !window.asomado?.() && ($('lcd').dataset.hora === 'noche' || diaDeMuertos()) && Juego.todas.find(e => e.muerta && !e.adios);
-    if (!f) return quitarGuarda(); if (guarda?.id !== f.id) { quitarGuarda(); const m = Criaturas.crear(f.semilla, f.tipo, f.genes); vestir(m, f); m.grupo.scale.multiplyScalar(0.62); escena.add(m.grupo); guarda = { id: f.id, m, t0: ya }; }
+    const f = !ocupado() && s.nacida && !s.muerta && !window.asomado?.() && ($('lcd').dataset.hora === 'noche' || diaDeMuertos() || Juego.todas.some(e => Espectros.nivel(e) >= 3)) && Juego.todas.filter(e => e.muerta && !e.adios).sort((a, b) => (b.esp || 0) - (a.esp || 0))[0];
+    if (!f) return quitarGuarda(); const nv = Espectros.nivel(f); if (guarda?.id !== f.id || guarda.nv !== nv) { quitarGuarda(); const m = Criaturas.crear(f.semilla, f.tipo, f.genes); vestir(m, f); m.grupo.scale.multiplyScalar(0.62); escena.add(m.grupo); guarda = { id: f.id, nv, m, t0: ya }; }
     const k = ((ya - guarda.t0) % 34) / 34, g = guarda.m.grupo, x = -3.6 + 7.2 * k; g.position.set(x, 1.45 + Math.sin(ya * 1.4) * 0.14, -1.9); g.rotation.set(0, 0.9 - 1.8 * suave((k - 0.35) / 0.3), Math.sin(ya * 1.1) * 0.08); guarda.m.ojos.forEach(o => o.scale.y = ya % 3.7 < 0.14 ? 0.1 : 1); // pasea por atrás y te voltea a ver
   }
 

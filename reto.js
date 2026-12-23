@@ -17,12 +17,12 @@ const Reto = (() => {
   const corto = v => typeof v === 'number' ? +v.toFixed(3) : v;
   function encoger(e) {
     const g = e.genes ? Object.fromEntries(Object.entries(e.genes).map(([k, v]) => [k, corto(v)])) : 0;
-    return [e.id, e.semilla, e.tipo || 0, g, e.forma || 0, Ridiculo.trae(e) || 0, Math.round(e.edad), e.rango || 0, (e.brote ? 1 : 0) + (e.aletas ? 2 : 0) + (e.muerta ? 4 : 0) + (e.salvaje ? 8 : 0), Juego.STATS.map(k => Math.round(e[k] || 5)), ['comida', 'energia', 'animo', 'limpieza'].map(k => Math.round(e.n?.[k] ?? 80)), e.victorias || 0];
+    return [e.id, e.semilla, e.tipo || 0, g, e.forma || 0, Ridiculo.trae(e) || 0, Math.round(e.edad), e.rango || 0, (e.brote ? 1 : 0) + (e.aletas ? 2 : 0) + (e.muerta ? 4 : 0) + (e.salvaje ? 8 : 0), Juego.STATS.map(k => Math.round(e[k] || 5)), ['comida', 'energia', 'animo', 'limpieza'].map(k => Math.round(e.n?.[k] ?? 80)), e.victorias || 0, ...(e.muerta && e.esp ? [Math.round(e.esp)] : [])];
   }
   function crecer(a) { // y de regreso, pasando por la misma revisión que un respaldo
-    const [id, semilla, tipo, genes, forma, acc, edad, rango, b, st, n, victorias] = a, num = (v, m) => Math.max(0, Math.min(m, Math.round(+v) || 0));
+    const [id, semilla, tipo, genes, forma, acc, edad, rango, b, st, n, victorias, esp] = a, num = (v, m) => Math.max(0, Math.min(m, Math.round(+v) || 0));
     const e = { v: 1, id: +id, semilla: +semilla, tipo: tipo || null, ...(genes && { genes }), forma: forma || null, acc: acc ? String(acc) : null, edad: num(edad, 1e5), rango: num(rango, 3), modo: 'eterno', nacida: true, muerta: !!(b & 4), etapas: 2, durmiendo: false, cuidadoSum: 0, cuidadoT: 0, entrenos: 0, sobrecomidas: 0, criticoT: 0, visto: 0, victorias: num(victorias, 9999), cari: 50, n: {} };
-    Juego.STATS.forEach((k, i) => e[k] = num(st[i], 99)); ['comida', 'energia', 'animo', 'limpieza'].forEach((k, i) => e.n[k] = num(n[i], 100)); if (b & 1) e.brote = true; if (b & 2) e.aletas = true;
+    Juego.STATS.forEach((k, i) => e[k] = num(st[i], 99)); ['comida', 'energia', 'animo', 'limpieza'].forEach((k, i) => e.n[k] = num(n[i], 100)); if (esp && b & 4) e.esp = num(esp, 99999); if (b & 1) e.brote = true; if (b & 2) e.aletas = true;
     const x = Juego.leer(JSON.stringify({ app: 'mono', v: 1, criaturas: [e] }))[0]; soltar(Criaturas.crear(x.semilla, x.tipo, x.genes).grupo); if (b & 8) x.salvaje = true; return x;
   }
   const pasar = async (b, s) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(s)).arrayBuffer());
@@ -89,7 +89,7 @@ const Reto = (() => {
     const i = [...crypto.getRandomValues(new Uint8Array(8))].map(n => 'abcdefghijkmnpqrstuvwxyz23456789'[n % 32]).join(''), d = { k: 'r', i, t: Date.now(), m: encoger(e), e: EST.indexOf(est), p: usarPoder(poder), c: castigo };
     libro.mios[i] = { t: d.t, d, de: e.id, r: [] }; guardar(); await ensenar(i);
   }
-  async function ensenar(i) { const { d } = libro.mios[i], m = crecer(d.m); await mostrar(await tarjetaReto(m, d, await escribir(d)), `reto-${nombreDe(m).toLowerCase()}.png`, `¡${nombreDe(m)} te reta! Abre esta imagen en Mono (Pelear, Abrir tarjeta). Tienes hasta el ${cuando(d.t + VIGE)}. ${CASA}`, 'Mándala como foto, así nomás. Sirve una vez por persona y caduca en 2 días.'); }
+  async function ensenar(i) { const { d } = libro.mios[i], m = crecer(d.m); await mostrar(await tarjetaReto(m, d, await escribir(d)), `reto-${nombreDe(m).toLowerCase()}.png`, `¡${nombreDe(m)} te reta! Abre esta imagen en Mono (Pelear, Abrir tarjeta). Tienes hasta el ${cuando(d.t + VIGE)} ${CASA}`, 'Mándala como foto, así nomás. Sirve una vez por persona y caduca en 2 días.'); }
 
   // --- Abrir una tarjeta, de ida o de regreso ---
   const semillaDe = (i, id) => huella(i + '|' + id)[0], nota_ = txt => { decir(txt); avisoHasta = Date.now() + 6000; sonar('no'); lcd(); };
@@ -116,6 +116,7 @@ const Reto = (() => {
     const yo = encoger(e), datos = [{ ...d.m, poder: d.p }, { ...crecer(yo), poder }], semilla = semillaDe(d.i, yo[0]), g = Peleas.simular(datos, [d.e, est], semilla).ganador, V = { k: 'v', i: d.i, t: Date.now(), m: yo, e: EST.indexOf(est), p: poder, c: d.c };
     libro.vistos[d.i] = { t: d.t, V, el: encoger(d.m), g }; guardar(); // se gasta al empezar: cerrar a media pelea no da otra oportunidad
     irA(null); arrancar(datos, [d.m, e], [d.e, est], semilla); pelea.nota = (g ? pagar(15).trim() : presta ? '' : d.c ? Ridiculo.castigar(e, d.c, nombreDe(d.m)) : '') + (g && d.c ? ` ${nombreDe(d.m)} va a traer: ${Ridiculo.nombre(d.c)}.` : '');
+    if (!g && !presta) Travesuras.poner(nombreDe(d.m), 10); // el que gana deja su recuerdito
     pelea.alSalir = () => ensenarFin(d.i);
   }
   async function ensenarFin(i) { const { V, el, g } = libro.vistos[i], a = crecer(el), b = crecer(V.m), n = [nombreDe(a), nombreDe(b)]; await mostrar(await tarjetaFin(g ? b : a, g ? a : b, V, await escribir(V), semillaDe(i, V.m[0])), `resultado-${n[1].toLowerCase()}.png`, `${g ? `¡${n[1]} le ganó a ${n[0]}!` : `${n[0]} le ganó a ${n[1]}.`} Abre esta imagen en Mono (Pelear, Abrir tarjeta) y mira la pelea. ${CASA}`, `Mándasela de regreso a quien te retó, para que vea la pelea.`); }
@@ -123,7 +124,7 @@ const Reto = (() => {
     const R = libro.mios[d.i]; if (!R) return nota_(libro.vistos[d.i] ? 'Esa es para mandársela a quien te retó.' : 'Esa respuesta es de un reto que no salió de aquí, o ya es muy vieja.');
     if (R.r.some(x => x[0] === d.m.id)) return nota_(`La pelea contra ${nombreDe(d.m)} ya la viste.`); if (R.r.length >= 20) return nota_('Ese reto ya tuvo demasiadas respuestas.');
     const yo = crecer(R.d.m), datos = [{ ...yo, poder: R.d.p }, { ...d.m, poder: d.p }], est = [EST[R.d.e], d.e], semilla = semillaDe(d.i, d.m.id), g = Peleas.simular(datos, est, semilla).ganador, real = [...Juego.todas, ...Juego.caja].find(e => e.id === R.de);
-    R.r.push([d.m.id, g]); guardar(); irA(null); arrancar(datos, [real || yo, d.m], est, semilla); const c = R.d.c;
+    R.r.push([d.m.id, g]); guardar(); if (g) Travesuras.poner(nombreDe(d.m), 10); irA(null); arrancar(datos, [real || yo, d.m], est, semilla); const c = R.d.c;
     pelea.nota = (g ? real && c ? Ridiculo.castigar(real, c, nombreDe(d.m)) : '' : pagar(10).trim() + (c ? ` ${nombreDe(d.m)} trae: ${Ridiculo.nombre(c)}.` : ''));
   }
 

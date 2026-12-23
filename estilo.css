@@ -584,3 +584,5 @@ body.explorando #lcd #pueblomenu .rival{font-size:9px;padding:9px 8px}
 #retohoja button+button{background:#56549a;color:#fff}
 #retolista p{font-size:8px;margin:7px 4px;line-height:1.6}
 #retolista button{font-size:8px;padding:5px 7px}
+#lcd #broma{position:absolute;right:8px;bottom:64px;z-index:4;font-size:8px;padding:5px;background:#6b3fb8;color:#fff;border:2px solid #ffe03d}
+#lcd #broma[hidden]{display:none}

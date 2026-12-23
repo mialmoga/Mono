@@ -27,6 +27,8 @@ window.Chismes = (() => {
     crecio: { pico: ['¿Viste cómo creció {m}? Ayer cabía en una taza.'], musgo: ['{m} ya creció. Ahora sí que trabaje.'], tita: ['¡{m} creció! ¿Yo cuándo?'] },
     alma: { pico: ['Anoche vi flotar a {m}. Me saludó y todo.'], musgo: ['{m} ya es fantasma. Se le extraña. Tantito.'], tita: ['{m} me hace cosquillas de noche. ¡Es fantasma!'] },
     ayuda: { pico: ['{m} me ayudó. Lo voy a contar bonito.'], musgo: ['{m} es de los pocos que ayudan.'], tita: ['¡{m} es mi mejor amigo del mundo!'] },
+    broma: { pico: ['¿Supiste? {o} anduvo haciendo travesuras en casa de {m}.', 'Yo vi a {o} salir corriendo de tu casa. Muerto de risa.'], musgo: ['{o} hizo una travesura. En mis tiempos barríamos la calle.'], tita: ['¡{o} le hizo una broma a {m}! ¡Yo le ayudé! Ay, no debía decir.'] },
+    espectro: { pico: ['Dicen que {m} ya es {x}. ¡De noche ilumina toda la cuadra!'], musgo: ['{m}, {x}. Cuida bien. Lo reconozco.'], tita: ['¡{m} es {x}! ¡Le pedí un deseo!'] },
     pleito: { pico: ['Entre {m} y {o} hay algo. Y yo voy a averiguar qué.', '{o} anda diciendo que {m} le tiene miedo.'], musgo: ['Que {m} arregle lo de {o} y ya.', '{o} pasó por aquí. Venía muy presumido.'], tita: ['Cuando {m} le gane a {o}, ¡hago una fiesta!'] },
     nada: { pico: ['Hoy no hay chisme. Haz algo, por favor.', 'Dicen que en el OCSO ya no hay café. ¡Un escándalo!', 'Yo no soy chismosa. Nada más me fijo mucho.'], musgo: ['Qué paz. No la arruines.', 'Mi pasto está más verde que ayer. Anótalo.', 'Va a llover. O no. Ya veremos.'], tita: ['¿Sabías que las nubes son de pan?', 'Conté mis dedos y siguen siendo los mismos.', '¡Una mariposa me vio feo!'] }
   };

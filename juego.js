@@ -52,6 +52,7 @@ const Juego = (() => {
   const HORARIO = { dormilon: [20.75, 9], tragon: [22.5, 7.5], jugueton: [23, 7], tranquilo: [22, 6.5] };
   const horario = e => { const d = ((e.semilla >>> 5) % 5 - 2) * 0.125, f = etapaEdad(e), [a, b] = f === 'bebé' ? [20, 8] : f === 'viejo' ? [21, 6] : HORARIO[perso(e)]; return [a + d, b + d]; };
   const leTocaDormir = (e, h) => { const [a, b] = horario(e); return h >= a || h < b || etapaEdad(e) === 'bebé' && h >= 13 && h < 14.5; };
+  let salvado = null;
   const horaDe = ms => { const d = new Date(ms); return d.getHours() + d.getMinutes() / 60; };
   // Cuántas horas estuvo despierto en ese rato: dormido no te extraña
   function despiertas(e, desde, hasta) { let n = 0; desde = Math.max(desde, hasta - 720 * 3.6e6); for (let x = desde; x < hasta; x += 9e5) if (!leTocaDormir(e, horaDe(x))) n += Math.min(9e5, hasta - x) / 3.6e6; return n; }
@@ -74,7 +75,7 @@ const Juego = (() => {
     const antes = etapaEdad(s);
     n.comida = tope(n.comida - 6 * gusto(0) * h * (s.durmiendo ? 0.5 : 1) * (p === 'tragon' ? solito ? 1 : 1.3 : calma) * k);
     n.energia = tope(n.energia + (s.durmiendo ? 30 * (p === 'dormilon' ? 1.3 : 1) : -4 * gusto(8) * (p === 'dormilon' ? 1.3 : calma) * k) * h);
-    n.animo = tope(n.animo - ((s.durmiendo ? 1 : 5) * (p === 'jugueton' ? 1.3 : calma) + (s.enfermo ? 4 : 0)) * h * k * (g.criaturas.some(e => e.muerta) ? 0.85 : 1)); // un fantasma en casa acompaña
+    n.animo = tope(n.animo - ((s.durmiendo ? 1 : 5) * (p === 'jugueton' ? 1.3 : calma) + (s.enfermo ? 4 : 0)) * h * k * (g.criaturas.some(e => e.muerta) ? 0.85 - 0.03 * Math.max(...g.criaturas.map(Espectros.nivel)) : 1)); // un fantasma en casa acompaña
     // Popós: uno cada tantas horas despierto; ensucian y pueden enfermarle
     if (!s.durmiendo) s.popT = (s.popT || 0) + h * k;
     if (s.popT >= 5 * gusto(16)) { s.popT = 0; s.popos = Math.min(4, (s.popos || 0) + 1); }
@@ -100,6 +101,10 @@ const Juego = (() => {
     if (s.edad >= 720) { // veteranos que siguen evolucionando
       const r = Math.min(3, 1 + Math.floor((s.edad - 720) / 240));
       if (r > (s.pend?.filter(p => p.r).at(-1)?.r ?? s.rango ?? 0)) (s.pend ??= []).push({ r });
+    }
+    if (s.modo === 'sobreviviente' && s.criticoT >= 48 && s.edad < 960) { // el ángel guardián lo salva, una vez por semana
+      const a = g.criaturas.find(e => Espectros.nivel(e) === 4 && Date.now() - (e.salvo || 0) > 6048e5);
+      if (a) { a.salvo = Date.now(); s.criticoT = 0; s.enfermo = false; for (const k in n) n[k] = Math.max(n[k], 35); salvado = [nombreDe(a), s.id]; }
     }
     if (s.modo === 'sobreviviente' && (s.criticoT >= 48 || s.edad >= 960)) { s.muerta = true; s.adios = s.edad >= 960 ? 'vejez' : 'descuido'; s.durmiendo = false; s.enfermo = false; s.popos = 0; delete s.pend; }
   }
@@ -242,6 +247,7 @@ const Juego = (() => {
     (e.rec === undefined || Array.isArray(e.rec) && e.rec.length <= 8 && e.rec.every(r => Array.isArray(r) && num(r[0]) && typeof r[1] === 'string' && r[1].length <= 20)) &&
     (e.riv === undefined || Array.isArray(e.riv) && e.riv.length <= 8 && e.riv.every(r => ['i', 's', 'g', 'p', 'd', 't'].every(k => num(r?.[k])) && typeof r.n === 'string' && r.n.length <= 40 && (r.de === undefined || typeof r.de === 'string' && r.de.length <= 40))) &&
     (e.cast === undefined || typeof e.cast?.a === 'string' && e.cast.a.length <= 20 && num(e.cast.h) && typeof e.cast.de === 'string' && e.cast.de.length <= 40) &&
+    ['esp', 'espT', 'espN', 'salvo'].every(k => e[k] === undefined || num(e[k])) &&
     (e.vencidos === undefined || Array.isArray(e.vencidos) && e.vencidos.length <= 60 && e.vencidos.every(num)) &&
     (e.honor === undefined || typeof e.honor === 'object' && e.honor && Object.values(e.honor).every(x => typeof x === 'string')) &&
     (e.almas === undefined || Array.isArray(e.almas) && e.almas.length <= 5 && e.almas.every(k => /^#[0-9a-f]{6}$/i.test(k))) &&
@@ -287,7 +293,7 @@ const Juego = (() => {
   return {
     alimentar, aprender, practicar, hallar, cansar, perso, rumbo, encajar, sacar, llenarCaja, get caja() { return g.caja; },
     premiar(puntos) { contar('jug'); s.n.animo = tope(s.n.animo + Math.min(25, puntos * 2)); s.n.energia = tope(s.n.energia - 8); guardar(); },
-    puedeEvolucionar, evolucionar, puedeCriar, criar, jugaron, puedePelear, registrarPelea, MAX, STATS, get s() { return s; }, get todas() { return g.criaturas; }, get activa() { return g.activa; },
+    puedeEvolucionar, evolucionar, puedeCriar, criar, jugaron, puedePelear, registrarPelea, MAX, STATS, get s() { return s; }, get todas() { return g.criaturas; }, get activa() { return g.activa; }, get salvado() { return salvado; }, set salvado(v) { salvado = v; },
     set factor(f) { avanzar(); factor = f; if (f === 1) adelanto = 0; }, horario, despiertas, despertar, querer, presente() { g.toque = Date.now(); },
     fase, avanzar, guardar, cargar, elegir, nuevo, liberar, exportar, leer, repetidas, importar, puedeEntrenar, entrenar,
     hacer(a) {

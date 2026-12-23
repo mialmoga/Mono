@@ -65,7 +65,7 @@
     let ida = 0; try { ida = +localStorage.getItem(IDA) || 0; } catch {} irse();
     const horas = ida ? (Date.now() - ida) / 3.6e6 : 0, s = Juego.s;
     if (!s.nacida || horas < 0.05 || ocupado()) return;
-    regreso = { horas, despierto: Juego.despiertas(s, ida, Date.now()), de: t + 0.7 };
+    Travesuras.llegada(horas); regreso = { horas, despierto: Juego.despiertas(s, ida, Date.now()), de: t + 0.7 };
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { irse(); terminar(); } else llegar(); });
   addEventListener('pagehide', irse); setInterval(() => { if (!document.hidden) irse(); }, 5000);
