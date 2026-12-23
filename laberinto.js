@@ -75,7 +75,7 @@ function cuadroLab() {
 }
 
 // --- Práctica ---
-const listoParaLab = s => !s.nacida ? 'Primero tiene que nacer.' : s.muerta ? null : s.durmiendo ? 'Shh, está durmiendo.' : s.enfermo ? 'Se siente mal. Cúralo primero.' : s.n.energia < 6 ? 'Necesita dormir antes de practicar.' : null;
+const listoParaLab = s => !s.nacida ? 'Primero tiene que nacer.' : s.muerta ? null : s.durmiendo ? 'Está dormido. Tócalo dos veces para despertarlo.' : s.enfermo ? 'Se siente mal. Cúralo primero.' : s.n.energia < 6 ? 'Necesita dormir antes de practicar.' : null;
 function practicarLab() {
   Juego.avanzar(); const s = Juego.s, no = listoParaLab(s);
   if (no) { decir(no); sonar('no'); return lcd(); }

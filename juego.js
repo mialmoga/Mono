@@ -40,6 +40,7 @@ const Juego = (() => {
   const cuidado = () => s.cuidadoT ? s.cuidadoSum / s.cuidadoT : 100;
   const completar = e => {
     e.id ??= e.semilla; STATS.forEach(k => e[k] ??= 5); e.victorias ??= 0;
+    e.cari ??= Math.round(Math.min(75, 35 + (e.edad ? (e.cuidadoT ? e.cuidadoSum / e.cuidadoT : 60) * 0.2 + e.edad / 48 : 0)));
     if (e.etapas !== 2) { // de las 3 etapas viejas a las nuevas, sin bajar de categoría
       if (e.edad >= 72) e.edad += 72; else if (e.edad >= 24) e.edad += 48;
       e.etapas = 2;
@@ -47,12 +48,27 @@ const Juego = (() => {
     return e;
   };
 
+  // Su propio horario: [a qué hora se duerme, a qué hora despierta]
+  const HORARIO = { dormilon: [20.75, 9], tragon: [22.5, 7.5], jugueton: [23, 7], tranquilo: [22, 6.5] };
+  const horario = e => { const d = ((e.semilla >>> 5) % 5 - 2) * 0.125, f = etapaEdad(e), [a, b] = f === 'bebé' ? [20, 8] : f === 'viejo' ? [21, 6] : HORARIO[perso(e)]; return [a + d, b + d]; };
+  const leTocaDormir = (e, h) => { const [a, b] = horario(e); return h >= a || h < b || etapaEdad(e) === 'bebé' && h >= 13 && h < 14.5; };
+  const horaDe = ms => { const d = new Date(ms); return d.getHours() + d.getMinutes() / 60; };
+  // Cuántas horas estuvo despierto en ese rato: dormido no te extraña
+  function despiertas(e, desde, hasta) { let n = 0; desde = Math.max(desde, hasta - 720 * 3.6e6); for (let x = desde; x < hasta; x += 9e5) if (!leTocaDormir(e, horaDe(x))) n += Math.min(9e5, hasta - x) / 3.6e6; return n; }
+  let adelanto = 0; // en modo prueba su reloj corre más que el tuyo
+  function despertar() { if (!s.durmiendo) return; s.durmiendo = false; delete s.solo; s.vela = 1.5; guardar(); }
+  // El cariño sube y baja despacio
+  function querer(n) { s.cari = tope(s.cari + n); guardar(); }
+
   const huevo = () => completar({ etapas: 2, v: 1, id: azar(), semilla: azar(), tipo: null, modo: 'eterno', nacida: false,
     edad: 0, n: { comida: 80, energia: 90, animo: 80, limpieza: 100 }, cuidadoSum: 0, cuidadoT: 0,
     entrenos: 0, sobrecomidas: 0, criticoT: 0, forma: null, muerta: false, durmiendo: false, visto: Date.now() });
 
-  function paso(h) {
-    const n = s.n;
+  function paso(h, hora, atento) {
+    const n = s.n, toca = leTocaDormir(s, hora);
+    if (s.vela) s.vela = Math.max(0, s.vela - h);
+    if (!s.durmiendo && !s.vela && !atento && (toca || n.energia < 4)) { s.durmiendo = true; s.solo = 1; }
+    if (!s.durmiendo) s.cari = Math.max(5, s.cari - 0.2 * h * (s.cari / 50) * (s === g.criaturas[g.activa] ? 1 : 0.5));
     const p = perso(s), calma = p === 'tranquilo' ? 0.85 : 1;
     const antes = etapaEdad(s);
     n.comida = tope(n.comida - 6 * gusto(0) * h * (s.durmiendo ? 0.5 : 1) * (p === 'tragon' ? 1.3 : calma));
@@ -64,7 +80,7 @@ const Juego = (() => {
     n.limpieza = tope(n.limpieza - (3 + (s.popos || 0) * 2) * h);
     s.malT = n.limpieza < 15 || s.popos >= 3 ? (s.malT || 0) + h : 0;
     if (s.malT >= 6) s.enfermo = true;
-    if (s.durmiendo && n.energia >= 100) s.durmiendo = false;
+    if (s.durmiendo && !toca && n.energia >= (s.solo ? 60 : 100)) { s.durmiendo = false; delete s.solo; }
     s.edad += h;
     if (s.dulces) s.dulces = Math.max(0, s.dulces - h / 3); // la panza se recupera sola
     s.cuidadoSum += (n.comida + n.energia + n.animo + n.limpieza) / 4 * h;
@@ -94,8 +110,10 @@ const Juego = (() => {
       const seg = Math.max(0, (ahora - s.visto) / 1000);
       s.visto = ahora;
       if (!s.nacida) continue;
-      let h = Math.min(seg < 5 ? seg * factor / 3600 : seg / 3600, 720);
-      for (; h > 0 && !s.muerta; h -= 0.25) paso(Math.min(h, 0.25));
+      const vivo = seg < 5, activo = s === g.criaturas[g.activa];
+      let h = Math.min(vivo ? seg * factor / 3600 : seg / 3600, 720);
+      if (vivo && activo && factor > 1) adelanto += h - seg / 3600;
+      for (; h > 0 && !s.muerta; h -= 0.25) paso(Math.min(h, 0.25), (horaDe(ahora) + adelanto - h + 7200) % 24, vivo && activo && !!window.atento?.());
     }
     s = g.criaturas[g.activa];
   }
@@ -104,11 +122,11 @@ const Juego = (() => {
     curar() { if (!s.enfermo) return 'No está enfermo.'; s.enfermo = false; s.malT = 0; },
     jugar() { if (s.enfermo) return 'Se siente mal. Cúralo primero.'; if (s.n.energia < 8) return 'Está muy cansado para jugar.'; s.n.animo = tope(s.n.animo + (perso(s) === 'jugueton' ? 28 : 20)); s.n.energia -= 8; contar('jug'); },
     banar() { s.n.limpieza = 100; s.popos = 0; s.malT = 0; },
-    dormir() { s.durmiendo = !s.durmiendo; }
+    dormir() { if (s.durmiendo) despertar(); else { s.durmiendo = true; s.vela = 0; } }
   };
   // Cada bocado: [id, nombre, precio, comida, energía, ánimo, limpieza, cuánto empalaga]
   function alimentar([, , , comida, energia, animo, limpieza, empalaga], favorita) {
-    if (s.durmiendo) return 'Shh, está durmiendo.';
+    if (s.durmiendo) return 'Está dormido. Tócalo dos veces para despertarlo.';
     if (empalaga && s.enfermo) return 'Ya le duele la panza.';
     if (empalaga) { s.dulces = (s.dulces || 0) + empalaga; contar('dul'); if (s.dulces > 3) { s.enfermo = true; s.dulces = 0; } }
     else if (s.n.comida > 85) { s.sobrecomidas++; contar('dul'); }
@@ -117,17 +135,23 @@ const Juego = (() => {
     s.n.animo = tope(s.n.animo + animo + (favorita ? 12 : 0));
     guardar(); window.evento?.(empalaga ? 'dulce' : 'comer');
   }
-  const puedeEntrenar = () => s.enfermo ? 'Se siente mal. Cúralo primero.' : s.durmiendo ? 'Shh, está durmiendo.' : s.n.energia < 15 ? 'Necesita dormir antes de entrenar.' : null;
+  const puedeEntrenar = () => s.enfermo ? 'Se siente mal. Cúralo primero.' : s.durmiendo ? 'Está dormido. Tócalo dos veces para despertarlo.' : s.n.energia < 15 ? 'Necesita dormir antes de entrenar.' : null;
   function entrenar(stat, puntos) {
     if (puedeEntrenar()) return;
     s.n.energia -= 15; s.n.comida = tope(s.n.comida - 8); s.entrenos++; contar('ent');
     s[stat] = Math.min(99, s[stat] + puntos); guardar(); window.evento?.('entrenar');
   }
 
-  function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(g)); } catch {} }
+  let copiaDe = null;
+  function guardar() {
+    const j = JSON.stringify(g); try { localStorage.setItem(CLAVE, j); } catch {}
+    const hoy = new Date().toDateString(); if (copiaDe === hoy) return; copiaDe = hoy; // una copia al día, por si la buena se daña
+    if (g.criaturas.some(e => e.nacida)) try { localStorage.setItem(CLAVE + '-copia', j); } catch {}
+  }
   function cargar() {
     try {
-      const d = JSON.parse(localStorage.getItem(CLAVE));
+      let d = null; try { d = JSON.parse(localStorage.getItem(CLAVE)); } catch {}
+      if (!d?.criaturas?.length) d = JSON.parse(localStorage.getItem(CLAVE + '-copia')) || d;
       if (d?.v === 2 && d.criaturas?.length) g = d;
       else { // criatura de las etapas anteriores
         const v = JSON.parse(localStorage.getItem('tama-v1'));
@@ -211,6 +235,8 @@ const Juego = (() => {
     (e.genes === undefined || ['c1', 'c2', 'c3'].every(k => /^#[0-9a-f]{6}$/i.test(e.genes?.[k]))) &&
     (e.acc === undefined || e.acc === null || typeof e.acc === 'string') &&
     ['popos', 'popT', 'malT', 'dulces'].every(k => e[k] === undefined || num(e[k])) && (e.perso === undefined || PERSOS.includes(e.perso)) &&
+    (e.cari === undefined || num(e.cari) && e.cari <= 100) && ['sent', 'vela'].every(k => e[k] === undefined || num(e[k]) && e[k] <= 9) &&
+    (e.rec === undefined || Array.isArray(e.rec) && e.rec.length <= 8 && e.rec.every(r => Array.isArray(r) && num(r[0]) && typeof r[1] === 'string' && r[1].length <= 20)) &&
     (e.vencidos === undefined || Array.isArray(e.vencidos) && e.vencidos.length <= 60 && e.vencidos.every(num)) &&
     (e.honor === undefined || typeof e.honor === 'object' && e.honor && Object.values(e.honor).every(x => typeof x === 'string')) &&
     (e.almas === undefined || Array.isArray(e.almas) && e.almas.length <= 5 && e.almas.every(k => /^#[0-9a-f]{6}$/i.test(k))) &&
@@ -244,9 +270,9 @@ const Juego = (() => {
     g.activa = ultima; avanzar(); guardar(); return fuera;
   }
 
-  const puedePelear = e => e.nacida && (e.muerta || !e.enfermo && !e.durmiendo && e.n.energia >= 10); // los fantasmas siempre pueden
+  const puedePelear = e => e.nacida && (e.muerta || !e.enfermo && (!e.durmiendo || e.solo) && e.n.energia >= 10); // los fantasmas siempre pueden
   function registrarPelea(gana, pierde) {
-    for (const e of [gana, pierde]) e.n.energia = tope(e.n.energia - 10);
+    for (const e of [gana, pierde]) { e.n.energia = tope(e.n.energia - 10); if (e.solo) { e.durmiendo = false; delete e.solo; e.vela = 1; } } // se despiertan para pelear
     gana.n.animo = tope(gana.n.animo + 15); gana.victorias++; guardar();
   }
 
@@ -257,10 +283,10 @@ const Juego = (() => {
     alimentar, aprender, practicar, hallar, cansar, perso, rumbo, encajar, sacar, llenarCaja, get caja() { return g.caja; },
     premiar(puntos) { contar('jug'); s.n.animo = tope(s.n.animo + Math.min(25, puntos * 2)); s.n.energia = tope(s.n.energia - 8); guardar(); },
     puedeEvolucionar, evolucionar, puedeCriar, criar, jugaron, puedePelear, registrarPelea, MAX, STATS, get s() { return s; }, get todas() { return g.criaturas; }, get activa() { return g.activa; },
-    set factor(f) { avanzar(); factor = f; },
+    set factor(f) { avanzar(); factor = f; if (f === 1) adelanto = 0; }, horario, despiertas, despertar, querer,
     fase, avanzar, guardar, cargar, elegir, nuevo, liberar, exportar, leer, repetidas, importar, puedeEntrenar, entrenar,
     hacer(a) {
-      if (a !== 'dormir' && s.durmiendo) return 'Shh, está durmiendo.';
+      if (a !== 'dormir' && s.durmiendo) return 'Está dormido. Tócalo dos veces para despertarlo.';
       const aviso = acciones[a](); guardar(); if (!aviso && a !== 'dormir' && a !== 'curar') window.evento?.(a); return aviso;
     }
   };

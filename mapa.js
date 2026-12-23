@@ -41,7 +41,7 @@ function ponerSalvaje(M, i, visible) {
 
 function empezarMapa(lugar) {
   Juego.avanzar(); const s = Juego.s;
-  const no = !s.nacida || s.muerta ? 'Necesitas una criatura viva.' : s.durmiendo ? 'Shh, está durmiendo.' : s.enfermo ? 'Se siente mal. Cúralo primero.' : s.n.energia < COSTO ? `Necesita energía para salir (${COSTO}).` : null;
+  const no = !s.nacida || s.muerta ? 'Necesitas una criatura viva.' : s.durmiendo ? 'Está dormido. Tócalo dos veces para despertarlo.' : s.enfermo ? 'Se siente mal. Cúralo primero.' : s.n.energia < COSTO ? `Necesita energía para salir (${COSTO}).` : null;
   if (no) { decir(no); sonar('no'); return lcd(); }
   Juego.cansar(COSTO); window.evento?.('explorar'); irA(null); cerrar(); accion = null;
   const ids = Object.keys(Mundo.LUGARES), id = ids.includes(lugar) ? lugar : revuelve(ids.filter(x => x !== empezarMapa.antes))[0]; empezarMapa.antes = id; // no se repite dos veces seguidas

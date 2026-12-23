@@ -60,7 +60,7 @@ function bocado(tipo) {
 }
 function empezarLluvia() {
   Juego.avanzar(); const s = Juego.s;
-  const no = !s.nacida || s.muerta ? 'Necesitas una criatura viva.' : s.enfermo ? 'Se siente mal. Cúralo primero.' : s.durmiendo ? 'Shh, está durmiendo.' : s.n.energia < 8 ? 'Está muy cansado para jugar.' : null;
+  const no = !s.nacida || s.muerta ? 'Necesitas una criatura viva.' : s.enfermo ? 'Se siente mal. Cúralo primero.' : s.durmiendo ? 'Está dormido. Tócalo dos veces para despertarlo.' : s.n.energia < 8 ? 'Está muy cansado para jugar.' : null;
   if (no) { decir(no); sonar('no'); return lcd(); }
   irA(null); cerrar(); accion = null;
   const m = Criaturas.crear(s.semilla, s.tipo, s.genes); vestir(m, s); m.grupo.scale.multiplyScalar(0.75); escena.add(m.grupo);

@@ -138,7 +138,7 @@ function cuadroPelea() {
     if (paso.tipo && pelea.gritado !== i) {
       pelea.gritado = i;
       Magia.grito(paso.tipo === 'remate' ? el.final : el.ataque, el);
-      nota(180, 720, paso.carga ? 0.7 : 0.25);
+      nota(180, 720, paso.carga ? 0.7 : 0.25); if (!mudo && audio) Voces.decir(audio, quienes[q], paso.carga ? 'rugido' : 'enojo', 0.8);
     }
     if (cargando) { // tiembla y se levanta mientras junta energía
       const k = (total - paso.desde) / paso.carga;
@@ -163,6 +163,7 @@ function cuadroPelea() {
       $('info').textContent = { golpe: `${yo} pega.`, critico: `¡Crítico de ${yo}!`, esquiva: `${el} esquiva.`, falla: `${yo} falla.` }[turno.tipo];
       SONIDOS[turno.tipo]();
       if (turno.dano) {
+        if (!mudo && audio) Voces.decir(audio, quienes[1 - q], 'dolor', 0.7, 0.05);
         letrero('-' + turno.dano, 1 - q, turno.tipo === 'critico');
         explotar(otro.position.x, 1, 0.6, ['#fff27a', '#ffffff', '#ff5d8f'], turno.tipo === 'critico' ? 30 : 12, 3.5);
         if (turno.tipo === 'critico' && !paso.tipo) destello(); // con poder, el brillo ya lo pone el shader
@@ -175,7 +176,7 @@ function cuadroPelea() {
     l.grupo.rotation.z = g ? -1.3 : 1.3; l.grupo.position.y = 0.45; l.ojos.forEach(o => o.scale.y = 0.1);
     if (!pelea.fin) {
       pelea.fin = true; Juego.registrarPelea(quienes[g], quienes[1 - g]);
-      $('info').textContent = `¡Gana ${modelos[g].nombre}! ${pelea.nota || ''}`; $('salida').hidden = false; SONIDOS.gana();
+      $('info').textContent = `¡Gana ${modelos[g].nombre}! ${pelea.nota || ''}`; $('salida').hidden = false; SONIDOS.gana(); if (!mudo && audio) Voces.decir(audio, quienes[g], 'euforia', 0.8, 0.9);
     }
     if (Math.random() < 0.12) explotar(w.position.x, 2.3, 0.3, ['#ff5d8f', '#ffd93d', '#6ee7ff', '#9dff7a'], 5, 1.8);
   }

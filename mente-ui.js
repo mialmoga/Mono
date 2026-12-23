@@ -15,7 +15,7 @@ function sentar(juego, criaturas, nombres, volver) {
 // Llama a f más tarde, solo si sigue la misma partida
 const luego = (p, ms, f) => setTimeout(() => { if (partida === p) f(); }, ms);
 const boton = (texto, accion) => { const b = document.createElement('button'); b.textContent = texto; b.onclick = accion; return b; };
-const puedeJugarMente = s => !s.nacida ? 'Primero tiene que nacer.' : s.muerta ? null : s.durmiendo ? 'Shh, está durmiendo.' : s.enfermo ? 'Se siente mal. Cúralo primero.' : s.n.energia < 4 ? 'Necesita dormir antes de jugar.' : null;
+const puedeJugarMente = s => !s.nacida ? 'Primero tiene que nacer.' : s.muerta ? null : s.durmiendo ? 'Está dormido. Tócalo dos veces para despertarlo.' : s.enfermo ? 'Se siente mal. Cúralo primero.' : s.n.energia < 4 ? 'Necesita dormir antes de jugar.' : null;
 function permiso() {
   Juego.avanzar(); const no = puedeJugarMente(Juego.s);
   if (no) { decir(no); sonar('no'); lcd(); }

@@ -30,34 +30,18 @@ const DE_CARACTER = { dormilon: ['bostezo', 'bostezo', 'sentarse', 'estirarse', 
 
 // --- Voz ---
 const FORMANTE = { a: [850, 1], e: [620, 1.08], i: [420, 1.2], o: [560, 0.9], u: [380, 0.82] };
-function timbre(s, m) {
-  const n = (s.semilla >>> 3) % 100 / 100, fase = Juego.fase(s);
-  return { tono: (210 + n * 260) * ({ bebé: 1.6, niño: 1.35, joven: 1.15, viejo: 0.75, fantasma: 0.6 }[fase] || 1) * (['wide', 'cube', 'dino'].includes(m.forma) ? 0.75 : 1),
-    onda: ['square', 'sawtooth', 'triangle'][s.semilla % 3], paso: { dormilon: 0.12, tranquilo: 0.1, jugueton: 0.065, tragon: 0.08 }[Juego.perso(s)] };
-}
 let hablando = 0, globo = null;
-function decirVoz(frase, conGlobo = true) {
-  const s = Juego.s;
+const SIENTE = { mimo: 'mimo', comer: 'comer', jugar: 'euforia', banar: 'sorpresa', hambre: 'hambre', sueno: 'sueno', sucio: 'decepcion', triste: 'triste', malo: 'malo', feliz: 'feliz' };
+let sentida = 'feliz';
+window.hablaMono = () => t < hablando; window.quitarGlobo = () => globo?.remove();
+function decirVoz(frase, conGlobo = true, emocion = sentida) {
+  const s = Juego.s; sentida = 'feliz';
   if (!c || !s.nacida || ocupado()) return;
-  const v = timbre(s, c), letras = [...frase.toLowerCase().normalize('NFD').replace(/[^a-z ]/g, '')].slice(0, 28);
-  let cuando = 0, vocal = 'a';
-  if (!mudo && audio) for (const l of letras) {
-    if (l === ' ') { cuando += v.paso; continue; }
-    if (FORMANTE[l]) vocal = l;
-    else if (Math.random() < 0.55) continue;
-    const [f, alto] = FORMANTE[vocal], ini = audio.currentTime + cuando;
-    const o = audio.createOscillator(), filtro = audio.createBiquadFilter(), g = audio.createGain();
-    o.type = v.onda; o.frequency.setValueAtTime(v.tono * alto * (0.9 + Math.random() * 0.2), ini);
-    o.frequency.linearRampToValueAtTime(v.tono * alto * (0.85 + Math.random() * 0.35), ini + v.paso);
-    filtro.type = 'bandpass'; filtro.frequency.value = f; filtro.Q.value = 2.2;
-    g.gain.setValueAtTime(0.0001, ini); g.gain.exponentialRampToValueAtTime(0.22, ini + 0.012); g.gain.exponentialRampToValueAtTime(0.001, ini + v.paso);
-    o.connect(filtro).connect(g).connect(audio.destination); o.start(ini); o.stop(ini + v.paso + 0.02);
-    cuando += v.paso;
-  }
-  hablando = t + Math.max(0.5, letras.length * v.paso * 0.8);
+  const dura = !mudo && audio?.state === 'running' ? Voces.decir(audio, s, emocion) : 0;
+  hablando = t + (conGlobo ? Math.max(0.6, dura, Math.min(1.6, frase.length * 0.07)) : dura);
   if (conGlobo) {
     globo?.remove(); globo = Object.assign(document.createElement('div'), { className: 'globo', textContent: frase });
-    caja.append(globo); const mio = globo; setTimeout(() => mio.remove(), 1900);
+    caja.append(globo); const mio = globo; setTimeout(() => mio.remove(), Math.max(1900, frase.length * 95));
   }
 }
 const elegir = l => l[Math.floor(Math.random() * l.length)];
@@ -65,6 +49,7 @@ function frase(motivo) {
   const s = Juego.s;
   if (s.muerta) return elegir(['buuu…', 'uuuh…', 'sigo aquí…', 'a pelear…']);
   if (Juego.fase(s) === 'viejo' && motivo === 'feliz') return elegir(['en mis tiempos…', 'ay, mi espalda', 'ven, te cuento']);
+  sentida = SIENTE[motivo] || 'feliz';
   if (Juego.fase(s) === 'bebé') return elegir(['gugu!', 'aba ba', 'mmm!', 'bu bu', 'ta ta!']);
   const F = {
     mimo: ['jiji!', 'otra vez!', 'ay, cosquillas!', 'te quiero', 'holaaa', 'que rico'], comer: ['ñam ñam', 'que rico!', 'más más', 'mmm!'],
@@ -72,6 +57,7 @@ function frase(motivo) {
     sueno: ['tengo sueño', 'aaaum...'], sucio: ['huele feo', 'báñame'], triste: ['juega conmigo', 'te extrañé'], malo: ['me duele...', 'no me siento bien'],
     feliz: { dormilon: ['una siestita?', 'qué cómodo'], tragon: ['y la botana?', 'huele a comida'], jugueton: ['juguemos!', 'mírame!'], tranquilo: ['qué bonito día', 'aquí estoy'] }[Juego.perso(s)]
   };
+  sentida = SIENTE[motivo] || 'feliz'; if (motivo === 'feliz' && s.cari >= 70) F.feliz = [...F.feliz, 'qué bueno que estás', 'eres mi favorito']; if (motivo === 'feliz' && s.n.animo > 85 && s.cari >= 70 && Math.random() < 0.3) sentida = 'euforia';
   return elegir(F[motivo]);
 }
 function motivo() {
@@ -127,7 +113,7 @@ function cuadroAnima() {
   const s = Juego.s;
   if (ocupado()) globo?.remove();
   mariposa.visible = false;
-  if (lucha || mapa || pueblo) return;
+  if (lucha || mapa || pueblo || window.asomado?.()) return;
   const otros = pelea ? pelea.modelos : partida ? partida.modelos : lluvia ? [lluvia.m] : null;
   if (otros) { // en peleas y juegos: respiran y mueven la cabeza
     otros.forEach((m, i) => { const p = pose(); p.ladea = Math.sin(t * 2 + i * 2) * 0.08; p.pasos = lluvia ? 1 : 0; articula(m, p); });
@@ -138,16 +124,16 @@ function cuadroAnima() {
   if (accion && accion !== antesAccion && ['comer', 'jugar', 'banar'].includes(accion.id)) { const id = accion.id; setTimeout(() => decirVoz(frase(id)), 700); }
   antesAccion = accion;
   if (!s.durmiendo) {
-    if (porFestejar && !accion) { porFestejar = false; hacerGesto('festejo'); decirVoz('¡ganamos!'); }
+    if (porFestejar && !accion) { porFestejar = false; hacerGesto('festejo'); decirVoz('¡ganamos!', true, 'euforia'); }
     if (!gesto && !accion && t > proximoGesto) {
       const m = motivo();
       const ignorado = t - ultimoMimo > 75 && s.n.animo < 55;
       hacerGesto(m === 'malo' ? 'sentarse' : m === 'sueno' ? 'bostezo' : m === 'sucio' ? 'rascarse' : ignorado ? 'berrinche' : m === 'hambre' || m === 'triste' ? elegir(['enojo', 'sentarse']) : s.dulces > 1.5 ? 'hipo' : elegir(Juego.fase(s) === 'bebé' ? DE_BEBE : DE_CARACTER[Juego.perso(s)]));
-      if (gesto.n === 'berrinche') decirVoz('¡hazme caso!');
+      if (gesto.n === 'berrinche') decirVoz('¡hazme caso!', true, 'enojo');
       proximoGesto = t + 4 + Math.random() * 5;
     }
-    if (t > proximaVoz) { proximaVoz = t + 11 + Math.random() * 14; decirVoz(frase(motivo())); }
-  } else if (t > proximaVoz) { proximaVoz = t + 9 + Math.random() * 8; decirVoz('mm nn mm', false); }
+    if (t > proximaVoz) { proximaVoz = t + 11 + Math.random() * 14; s.sent ? decirVoz(elegir(['hmpf', 'sigo sentido', '…', 'ni me hables']), true, 'decepcion') : decirVoz(frase(motivo())); }
+  } else if (t > proximaVoz) { proximaVoz = t + 9 + Math.random() * 8; decirVoz('zzz', false, 'dormido'); }
   if (gesto) {
     const [dura, hace] = GESTOS[gesto.n], k = (t - gesto.t0) / dura;
     if (k >= 1 || s.durmiendo) gesto = null; else {

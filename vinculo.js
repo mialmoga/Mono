@@ -1,0 +1,197 @@
+// El vínculo: se asoma a buscarte cuando vuelves, se pone sentido si lo dejaste, te cuenta su día y se acuerda de lo que hacen juntos.
+(() => {
+  const RATO = 0.5, IDA = 'mono-ida'; // horas fuera para que salga a buscarte
+  const alguno = l => l[Math.floor(Math.random() * l.length)];
+  let toque = Date.now(), asomo = null, regreso = null, cola = [];
+  addEventListener('pointerdown', () => { toque = Date.now(); if (!pedido) { pedido = true; try { navigator.storage?.persist?.(); } catch {} } }, true);
+  let pedido = false;
+  window.atento = () => !document.hidden && (ocupado() || !!asomo || Date.now() - toque < 180000);
+  window.asomado = () => !!asomo;
+
+  // --- Cariño ---
+  const NIVEL = [[90, 'uña y mugre'], [70, 'te adora'], [45, 'te quiere'], [20, 'te conoce'], [0, 'te desconfía']];
+  window.nivelCarino = e => { const v = e.cari ?? 40; return '♥'.repeat(Math.max(1, Math.ceil(v / 20))) + ' ' + (e.sent ? 'está sentido' : NIVEL.find(n => v >= n[0])[1]); };
+  const VALE = { mimo: 1.2, comer: 1, dulce: 0.8, jugar: 2, banar: 1, entrenar: 1, explorar: 2.5, pescar: 1.5, favor: 1, ganar: 2, torneo: 2, cosechar: 0.5, lluvia: 1, practicar: 1 };
+  const ultimos = {}; // repetir lo mismo muchas veces seguidas ya no suma
+  const RECUERDO = { explorar: 'fuimos a explorar', pescar: 'pescamos juntos', cosechar: 'cosechamos el huerto', favor: 'ayudamos a un vecino', torneo: 'ganamos en la arena', ganar: 'ganamos', cria: 'nació mi bebé', lluvia: 'jugamos en la lluvia', flor: 'dejamos una flor' };
+  const eventoAntes = window.evento;
+  window.evento = (nombre, ...x) => {
+    eventoAntes?.(nombre, ...x);
+    const s = Juego.s; if (!s?.nacida || s.muerta) return;
+    if (RECUERDO[nombre]) { const l = (s.rec ??= []), i = l.findIndex(r => r[1] === nombre); if (i >= 0) l.splice(i, 1); l.push([Date.now(), nombre]); if (l.length > 8) l.shift(); }
+    const k = s.id + nombre; if (!VALE[nombre] || Date.now() - (ultimos[k] || 0) < (nombre === 'mimo' ? 20000 : 90000)) return;
+    ultimos[k] = Date.now(); Juego.querer(VALE[nombre]);
+    if (s.sent) { s.sent--; if (!s.sent) { delete s.sent; Juego.querer(4); setTimeout(perdona, 900); } else if (nombre === 'mimo') setTimeout(() => decirVoz(alguno(['hmpf…', 'todavía no', 'bueno… sigue']), true, 'decepcion'), 500); }
+  };
+  function perdona() { if (ocupado() || Juego.s.durmiendo) return; corazones(5); hacerGesto('saludar'); decirVoz(alguno(['ya, te perdono', 'ven acá, tonto', 'no te vuelvas a ir']), true, 'euforia'); }
+
+  // --- Qué siente cuando vuelves ---
+  const PACIENCIA = { jugueton: 14, tragon: 18, dormilon: 24, tranquilo: 26 };
+  function sentir(e, despierto) {
+    if (e.durmiendo) return 'dormido';
+    const p = Juego.perso(e), bebe = Juego.fase(e) === 'bebé', falta = despierto / (bebe ? 12 : PACIENCIA[p]) + (Math.min(...Object.values(e.n)) <= 0 ? 0.7 : 0);
+    if (falta < 1 && e.enfermo) return 'malo';
+    if (falta < 1 || e.muerta) return e.cari >= 60 && !e.sent ? 'euforia' : 'feliz';
+    if (falta < 2.2) return 'decepcion';
+    return bebe || e.cari >= 80 ? 'triste' : e.cari < 40 || p === 'jugueton' || p === 'tragon' ? 'enojo' : 'triste';
+  }
+  const DICE = {
+    euforia: ['¡VOLVISTE!', '¡eres tú, eres tú!', '¡te estaba esperando!'], feliz: ['¿hola? ¿hay alguien?', '¡ahí estás!', '¡ábreme, soy yo!'],
+    decepcion: ['ah… ya te acordaste', 'creí que ya no venías', 'mmm… hola, supongo'], enojo: ['¡¿DÓNDE ANDABAS?!', '¡YA ERA HORA!', '¡¿Y YO QUÉ?!'],
+    triste: ['pensé que me dejaste', 'te extrañé mucho…'], malo: ['no me siento bien…', 'ayúdame…'], bebe: ['¿gugu?', '¡aba ba!'], fantasma: ['buuu… te vi primero', 'sigo aquí…']
+  };
+  const TRAS = { euforia: ['¡te quiero!', '¡abrazo!'], feliz: ['¡qué bueno que viniste!', '¡vamos a jugar!'], decepcion: ['bueno… pero quédate', 'está bien…'], enojo: ['¡hmpf!', 'no te hablo'], triste: ['no te vayas otra vez'], malo: ['cúrame, porfa'] };
+
+  // Lo que hizo mientras no estabas: de lo que de verdad pasó, y de su carácter
+  function relato(e, horas, despierto) {
+    const l = [], n = e.n, p = Juego.perso(e), otros = Juego.todas.filter(x => x !== e && x.nacida && !x.muerta);
+    if (horas - despierto > 5) l.push(alguno(['dormí bien rico', 'soñé contigo', 'ronqué toda la noche']));
+    if (e.enfermo) l.push('y me siento mal…'); else if (n.comida < 20) l.push('me gruñe la panza'); else if ((e.popos || 0) >= 2) l.push('no mires el piso…'); else if (n.limpieza < 25) l.push('ya huelo feo');
+    if (despierto > 1) {
+      if (otros.length && Math.random() < 0.6) { const o = nombreDe(alguno(otros)); l.push(alguno([`jugué con ${o}`, `${o} me contó un chisme`, `le gané a ${o} a las carreritas`])); }
+      else l.push(alguno({ dormilon: ['me eché tres siestas', 'conté tus pasos y me dormí'], tragon: ['busqué migajas', 'olí la despensa toda la tarde'], jugueton: ['practiqué mis maromas', 'perseguí una mariposa'], tranquilo: ['vi pasar las nubes', 'escuché el viento'] }[p]));
+    }
+    const r = (e.rec || []).filter(x => RECUERDO[x[1]] && Date.now() - x[0] < 12 * 864e5).at(-1 - (Math.random() < 0.35 && e.rec?.length > 1 ? 1 : 0));
+    if (r && Math.random() < 0.75) { const d = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(r[0]).setHours(0, 0, 0, 0)) / 864e5); l.push(`¿te acuerdas? ${d < 1 ? 'hoy' : d < 2 ? 'ayer' : `hace ${d} días`} ${RECUERDO[r[1]]}`); }
+    return l.slice(0, 3);
+  }
+
+  // --- La salida y el regreso ---
+  const irse = () => { try { localStorage.setItem(IDA, Date.now()); } catch {} };
+  function llegar() {
+    let ida = 0; try { ida = +localStorage.getItem(IDA) || 0; } catch {} irse();
+    const horas = ida ? (Date.now() - ida) / 3.6e6 : 0, s = Juego.s;
+    if (!s.nacida || horas < 0.05 || ocupado()) return;
+    regreso = { horas, despierto: Juego.despiertas(s, ida, Date.now()), de: t + 0.7 };
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { irse(); terminar(); } else llegar(); });
+  addEventListener('pagehide', irse); setInterval(() => { if (!document.hidden) irse(); }, 5000);
+
+  // --- Asomarse ---
+  const mano = new THREE.Group(); mano.visible = false; escena.add(mano);
+  const cejas = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 0.2, 0.2), new THREE.MeshBasicMaterial({ color: 0x1a1420 })); m.visible = false; return m; });
+  const vaho = Object.assign(document.createElement('div'), { id: 'vaho' }); caja.append(vaho);
+  const v3 = new THREE.Vector3(), dir = new THREE.Vector3(), CASA = new THREE.Vector3(0, 2.1, 6.4), HACIA = new THREE.Vector3(0, 1, 0);
+  function empezar(ex, r = { horas: 1, despierto: 1 }) {
+    const s = Juego.s; if (!c || !s.nacida) return;
+    const g = c.grupo; g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.setScalar(1); c.testa?.rotation.set(0, 0, 0); g.updateMatrixWorld(true);
+    // dónde trae la cara y qué tan ancha es
+    const b = new THREE.Box3(), cara = new THREE.Vector3(); let n = 0, x0 = 9, x1 = -9;
+    c.ojos.forEach(o => { o.getWorldPosition(v3); cara.add(v3); n++; const r = o.userData.r || 0.15; x0 = Math.min(x0, v3.x - r); x1 = Math.max(x1, v3.x + r); });
+    if (n) cara.divideScalar(n); else cara.set(0, 0.9, 0.5);
+    b.setFromObject(c.testa || g); const ancho = Math.min(1.75, Math.max(0.95, (x1 - x0) * 1.5, Math.min(b.max.x - b.min.x, 1.6) * 0.86));
+    mano.clear(); const M = new Set(Object.values(Facciones.MANO)); let pieza = null; c.brazos[c.brazos.length - 1]?.g.traverse(o => { if (o.isMesh && M.has(o.geometry)) pieza ??= o; });
+    if (pieza) { const k = pieza.clone(); k.position.set(0, 0, 0); k.rotation.set(0, 0, 0); mano.scale.setScalar(1); mano.position.set(0, 0, 0); mano.rotation.set(0, 0, 0); mano.add(k); mano.updateMatrixWorld(true); const q = new THREE.Box3().setFromObject(k), m = Math.max(q.max.x - q.min.x, (q.max.y - q.min.y) * 0.8); q.getCenter(v3); k.scale.multiplyScalar(0.2 / m); k.position.copy(v3).multiplyScalar(-0.2 / m); }
+    cejas.forEach((m, i) => { m.removeFromParent(); const o = c.ojos[i]; if (!o || !['enojo', 'decepcion', 'triste'].includes(ex)) return; const r = o.userData.r || 0.15; o.parent.add(m); m.scale.set(r * 1.9, r * 1.4, r * 1.4); m.position.copy(o.position).add(v3.set(0, r * (ex === 'enojo' ? 1.25 : 1.5), r * 0.55)); const lado = o.position.x < -0.02 ? 1 : o.position.x > 0.02 ? -1 : 0; m.rotation.z = lado * (ex === 'enojo' ? -0.42 : 0.38); m.visible = true; });
+    paseo.x = paseo.meta = 0; paseo.espera = 6; accion = null; gesto = null;
+    asomo = { ex, r, t0: t, cara, lejos: ancho / 0.63 / 0.94, hecho: {}, golpe: -9, ultimo: 0, sale: 0, toques: 0 }; caja.classList.add('asomado');
+    try { audio ??= new AudioContext(); audio.resume?.(); } catch {}
+    window.quitarGlobo?.();
+  }
+  const voz = (e, f = 1) => { if (!mudo && audio?.state === 'running') Voces.decir(audio, Juego.s, e, f); };
+  function toc(duro) {
+    const A = asomo; A.golpe = t; if (!mudo && audio?.state === 'running') Voces.toc(audio, duro);
+    if (navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.(duro ? 45 : 18); } catch {}
+    const e = document.createElement('div'); e.className = 'toc' + (duro ? ' duro' : ''); e.textContent = duro ? '¡TOC!' : 'toc'; e.style.left = 78 + Math.random() * 9 + '%'; e.style.top = 34 + (A.toques++ % 3) * 8 + '%'; caja.append(e); setTimeout(() => e.remove(), 800);
+    if (duro) { caja.classList.remove('zangoloteo'); void caja.offsetWidth; caja.classList.add('zangoloteo'); }
+  }
+  function terminar() { if (!asomo) return; asomo = null; mano.visible = false; cejas.forEach(m => { m.visible = false; m.removeFromParent(); }); vaho.style.opacity = 0; caja.classList.remove('asomado', 'zangoloteo'); if (c) c.grupo.position.z = 0; }
+  function atender() { // tocaste el vidrio
+    const A = asomo, s = Juego.s; if (!A || A.sale) return;
+    A.sale = t + 1.5; A.toco = true; globito();
+    if (!mudo && audio) audio.resume().then(() => { if (audio.state === 'running') Voces.toc(audio, false); }).catch(() => {});
+    if (A.ex === 'dormido') { Juego.despertar(); A.ex = s.cari >= 30 ? 'feliz' : 'decepcion'; A.desperto = t; A.sale = t + 2.6; setTimeout(() => decirVoz(alguno(['¿mmm? ¡eres tú!', 'aaaum… hola', '¿ya es de día?']), true, 'sueno'), 250); }
+    else setTimeout(() => decirVoz(s.muerta ? 'buuu…' : Juego.fase(s) === 'bebé' ? 'gugu!' : alguno(TRAS[A.ex] || TRAS.feliz), true, A.ex), 250);
+    if (s.muerta) return;
+    if (['feliz', 'euforia'].includes(A.ex)) { setTimeout(() => corazones(A.ex === 'euforia' ? 6 : 3), 1500); Juego.querer(3); }
+    else if (A.ex === 'triste') Juego.querer(2);
+    if (A.r.horas > 1 && !A.desperto && ['enojo', 'decepcion'].includes(A.ex)) s.sent = A.ex === 'enojo' ? 4 : 2;
+    cola = Juego.fase(s) === 'bebé' ? [] : relato(s, A.r.horas, A.r.despierto);
+    const hoy = new Date().toDateString();
+    if (s.cari >= 70 && A.r.despierto > 3 && ['feliz', 'euforia'].includes(A.ex) && bolsa.guardadito !== hoy) { bolsa.guardadito = hoy; bolsa.monedas += 5; guardarBolsa(); cola.push('¡te guardé 5 monedas!'); }
+    A.cuento = true; Juego.guardar();
+  }
+  const globito = () => document.querySelectorAll('#pantalla .globo').forEach(e => e.remove());
+  // mientras se asoma, el dedo toca el vidrio; dormido, hacen falta dos toques para despertarlo
+  let medio = 0;
+  addEventListener('click', e => {
+    if (!caja.contains(e.target) || ocupado()) return; const s = Juego.s;
+    if (asomo) { e.stopImmediatePropagation(); e.preventDefault(); atender(); return; }
+    if (!s.nacida || !s.durmiendo || s.muerta) return;
+    e.stopImmediatePropagation();
+    if (Date.now() - medio < 5000) { medio = 0; Juego.despertar(); hacerGesto('bostezo'); decirVoz(alguno(['¿mmm? ¿qué pasó?', 'aaaum… ya voy']), true, 'sueno'); lcd(); }
+    else { medio = Date.now(); emitir('z', 0.4, 2); voz('dormido'); decir('Shhh… toca otra vez para despertarlo.'); lcd(); }
+  }, true);
+
+  const suave = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  let proximo = 0;
+  window.cuadroVinculo = () => {
+    const s = Juego.s;
+    if (asomo && (ocupado() || !c || !s.nacida || !$('panel').hidden || accion && accion.id !== 'mimo')) terminar();
+    if (regreso && t > regreso.de && c && !ocupado() && $('panel').hidden) {
+      const r = regreso; regreso = null;
+      if (r.horas >= RATO) empezar(sentir(s, r.despierto), r); else if (!s.durmiendo && !s.muerta) { hacerGesto('saludar'); decirVoz('¡volviste!', true, 'curioso'); }
+    }
+    if (!asomo) {
+      if (cola.length && t > proximo && !ocupado() && !s.durmiendo) { proximo = t + 2.7; decirVoz(cola.shift(), true, s.sent ? 'decepcion' : 'curioso'); if (!cola.length) setTimeout(pedirRespaldo, 3200); }
+      if (s.sent && c && s.nacida && !s.muerta && !s.durmiendo && !ocupado() && !accion && paseo.brio < 0.2) { // te da la espalda y se asoma de reojo
+        const k = t % 9; c.grupo.rotation.y = k < 5.5 ? 2.55 * suave(k / 0.7) : 2.55 - 1.7 * suave((k - 5.5) / 0.6) + 1.7 * suave((k - 8.3) / 0.6);
+      }
+      return;
+    }
+    const A = asomo, d = t - A.t0, g = c.grupo, ex = A.ex, dormido = ex === 'dormido', una = (k, cuando, f) => { if (d > cuando && !A.hecho[k]) { A.hecho[k] = 1; f(); } };
+    const p = pose(), callado = ex === 'decepcion' || ex === 'triste' || ex === 'malo', furia = ex === 'enojo';
+    // entra desde abajo: primero los ojos, luego toda la cara
+    let sube = dormido ? suave(d / 1.2) : furia ? suave(d / 0.45) : 0.72 * suave(d / 0.8) + 0.28 * suave((d - (callado ? 2.2 : 2)) / 0.5);
+    let gira = 0, cerca = 0;
+    if (!dormido && !furia) gira = d < 0.9 ? 0 : d < 1.45 ? -0.5 * suave((d - 0.9) / 0.25) : d < 2 ? -0.5 + suave((d - 1.45) / 0.3) : 0.5 - 0.5 * suave((d - 2) / 0.4);
+    const llega = furia ? 0.6 : 2.7;
+    if (d > llega && !dormido && !A.sale) { gira += Math.sin((d - llega) * 0.9) * (callado ? 0.1 : 0.2); p.ladea = callado ? 0.2 : Math.sin((d - llega) * 1.3) * 0.12; }
+    if (!dormido && !furia) una('eh', 1.0, () => voz(callado ? ex : 'curioso', 0.8));
+    if (furia) una('grr', 0.35, () => voz('enojo'));
+    if (!dormido) { // toc toc toc
+      const vez = callado ? [[0, 1]] : furia ? [[0, 1], [0.2, 1], [0.4, 1], [0.6, 1]] : [[0, 1], [0.24, 1], [0.48, 1]], ciclo = callado ? 7 : furia ? 3.2 : 4.6, q = Math.floor((d - llega) / ciclo);
+      if (d > llega && !A.sale) vez.forEach(([x], i) => una(`t${q}-${i}`, llega + q * ciclo + x, () => toc(furia)));
+      if (d > llega && !A.sale) una('h' + q, llega + q * ciclo + (furia ? 1.1 : 0.95), () => { const l = s.muerta ? DICE.fantasma : Juego.fase(s) === 'bebé' ? DICE.bebe : q % 2 && !furia ? ['¿hola?', '¿me oyes?', 'aquí estoy'] : DICE[ex]; decirVoz(alguno(l), true, ex); });
+    } else una('ron' + Math.floor(d / 3.4), Math.floor(d / 3.4) * 3.4 + 0.6, () => { voz('dormido', 1.4); emitir('z', 0.8, 2.2); });
+    const pega = Math.exp(-(t - A.golpe) * 13) * (t >= A.golpe ? 1 : 0);
+    if (!mano.children.length && !callado) cerca += pega * 0.14; // sin manos, toca con la frente
+    if (d > (dormido ? 9 : 26) && !A.sale) A.sale = t + 0.1; // si no contestas, se regresa a lo suyo
+    const vuelve = A.sale ? suave((t - A.sale) / 0.8) : 0;
+    if (A.sale && !A.toco && vuelve > 0 && ['enojo', 'decepcion'].includes(ex) && A.r.horas > 1) s.sent = ex === 'enojo' ? 4 : 2;
+    // la cara queda justo frente a la cámara
+    sombra.visible = vuelve > 0.6; camara.position.copy(CASA); camara.lookAt(HACIA); dir.copy(HACIA).sub(CASA).normalize();
+    const L = A.lejos * (1 + (dormido ? 0.12 : 0)) - cerca, baja = (1 - sube) * L * 0.62 - 0.1 * L, resp = Math.sin(t * (dormido ? 1.3 : furia ? 6 : 2.6)) * 0.015;
+    v3.copy(CASA).addScaledVector(dir, L + Math.max(0.25, A.cara.z) * 0.55); const giro = 0.17, y = v3.y - A.cara.y * Math.cos(giro) - baja - 0.06 * L, z = v3.z - A.cara.z - A.cara.y * Math.sin(giro);
+    p.x = 0; g.rotation.set(giro * (1 - vuelve) + (A.toco && ex === 'enojo' ? 0 : 0), gira * (1 - vuelve) + (A.toco && furia ? 2.4 * suave((t - A.sale + 0.7) / 0.5) * (1 - vuelve) : 0), (dormido ? 0.16 : callado ? 0.07 : 0) * (1 - vuelve));
+    const px = furia ? Math.sin(t * 45) * 0.008 : 0;
+    g.position.set(px * (1 - vuelve) - A.cara.x * (1 - vuelve), (y + resp) * (1 - vuelve) + Math.sin(vuelve * Math.PI) * 0.5, z * (1 - vuelve)); g.scale.set(1 - resp, 1 + resp, 1 - resp);
+    const feliz = A.toco && !furia && !callado, despierta = A.desperto ? suave((t - A.desperto - 0.4) / 0.8) : 1, ojos = dormido ? 0.1 : A.desperto && despierta < 1 ? 0.1 + 0.9 * despierta : t % 3.1 < 0.12 ? 0.1 : furia ? 0.72 : callado ? 0.62 : feliz ? 1.05 : d < llega ? 1.15 : 1;
+    c.ojos.forEach(o => o.scale.y = ojos);
+    const boca = window.hablaMono?.() ? (Math.sin(t * 28) > 0 ? 'open' : furia || callado ? 'sad' : 'smile') : dormido ? 'flat' : furia || callado ? 'sad' : d < llega ? 'flat' : 'smile'; for (const k in c.boca) c.boca[k].visible = k === boca;
+    articula(c, p, false); if (c.testa) c.testa.rotation.y = gira * 0.4;
+    mano.visible = !!mano.children.length && !dormido && vuelve < 0.05 && !A.sale && d > llega - 0.35;
+    if (mano.visible) { const entra = suave((d - llega + 0.35) / 0.3), alto = Math.sin(0.55) * 0.2, cz = 1.05 + (1 - pega) * 0.28; v3.copy(CASA).addScaledVector(dir, cz); mano.position.set(v3.x + 0.225, v3.y - 0.105 - (1 - entra) * 0.35, v3.z); mano.rotation.set(0.17 - (1 - pega) * 0.35, -0.12, -0.1); mano.scale.setScalar(0.85 + pega * 0.06); }
+    if (dormido || callado || d > llega) { const q = dormido ? 0.5 + 0.5 * Math.sin(t * 1.3) : 0.35 + 0.35 * Math.sin(t * 2.6); vaho.style.opacity = (dormido ? 0.75 : 0.4) * q * (1 - vuelve) * sube; } else vaho.style.opacity = 0;
+    if (vuelve >= 1) { const cuento = A.cuento; terminar(); paseo.espera = 5; proximo = t + 0.8; if (cuento) toque = Date.now(); if (ex === 'euforia' || ex === 'feliz' && A.toco) hacerGesto('saludar'); if (cuento && !cola.length) setTimeout(pedirRespaldo, 2500); lcd(); }
+  };
+
+  // --- Que no se pierda la partida ---
+  const DIA = 864e5, tira = Object.assign(document.createElement('div'), { id: 'guardame', hidden: true }); $('pantalla').after(tira);
+  bolsa.respDesde ??= Date.now();
+  const hace = ms => { const d = Math.floor((Date.now() - ms) / DIA); return d < 1 ? 'hoy' : d < 2 ? 'ayer' : `hace ${d} días`; };
+  const cuando = Object.assign(document.createElement('p'), { id: 'ultimorespaldo' }); $('cuales').after(cuando);
+  const pintarRespaldo = () => cuando.textContent = bolsa.respaldo ? `Último respaldo: ${hace(bolsa.respaldo)}.` : 'Todavía no hay respaldo.';
+  const descargarAntes = descargar; descargar = tipo => { descargarAntes(tipo); if (tipo === 'respaldo') { bolsa.respaldo = Date.now(); guardarBolsa(); pintarRespaldo(); } };
+  function pedirRespaldo() {
+    const hoy = new Date().toDateString(); pintarRespaldo();
+    if (ocupado() || !$('panel').hidden || bolsa.respAviso === hoy || !Juego.todas.some(e => e.nacida && e.edad > 48) || Date.now() - (bolsa.respaldo || bolsa.respDesde) < 7 * DIA) return;
+    bolsa.respAviso = hoy; guardarBolsa();
+    tira.innerHTML = `<p>${bolsa.respaldo ? `Tu último respaldo fue ${hace(bolsa.respaldo)}.` : 'Aún no tienes respaldo.'} Si borras los datos del navegador, me pierdes.</p>`;
+    for (const [txt, f] of [['Guardar', () => descargar('respaldo')], ['Luego', () => {}]]) { const b = document.createElement('button'); b.textContent = txt; b.onclick = () => { tira.hidden = true; f(); }; tira.append(b); }
+    tira.hidden = false; setTimeout(() => tira.hidden = true, 20000);
+  }
+  pintarRespaldo();
+  Object.assign(window, { probarAsomo: empezar, sentirMono: sentir, relatoMono: relato, pedirRespaldo });
+  llegar();
+})();

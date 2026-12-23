@@ -74,7 +74,7 @@ function cuadroClima() {
   if (clima !== 'tormenta' || cielo.hidden || t < trueno) return;
   trueno = t + 7 + Math.random() * 10;
   cielo.classList.add('rayo'); setTimeout(() => cielo.classList.remove('rayo'), 350); nota(120, 40, 0.5, 0.25);
-  if (enCasa && Juego.s.nacida && !Juego.s.muerta && !Juego.s.durmiendo) { hacerGesto('sorpresa'); setTimeout(() => decirVoz(['¡ay!', 'un trueno!', 'abrázame'][Math.floor(Math.random() * 3)]), 500); }
+  if (enCasa && Juego.s.nacida && !Juego.s.muerta && !Juego.s.durmiendo) { hacerGesto('sorpresa'); setTimeout(() => decirVoz(['¡ay!', 'un trueno!', 'abrázame'][Math.floor(Math.random() * 3)], true, 'sorpresa'), 500); }
 }
 window.cuadroClima = cuadroClima;
 window.lloviendo = lloviendo;

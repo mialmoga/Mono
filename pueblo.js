@@ -96,7 +96,7 @@ function habitante(e) {
 function empezarPueblo() {
   Juego.avanzar(); const s = Juego.s;
   $('labsel').hidden = true; // para no reabrir ese menú al volver de la arena
-  const no = !s.nacida ? 'Primero tiene que nacer.' : !s.muerta && s.durmiendo ? 'Shh, está durmiendo.' : null;
+  const no = !s.nacida ? 'Primero tiene que nacer.' : !s.muerta && s.durmiendo ? 'Está dormido. Tócalo dos veces para despertarlo.' : null;
   if (no) { decir(no); sonar('no'); return lcd(); }
   irA(null); cerrar(); accion = null;
   const V = window.visitaDatos || null;

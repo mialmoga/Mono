@@ -422,3 +422,16 @@ body:has(#device[data-material=elemento]) #pedal{text-shadow:0 1px 3px #000,0 0 
 #lcd.conEscenario #pantalla::after{display:none}
 #lcd.techado #nieve{display:none!important}
 .minifondo{display:block;width:72px;height:47px;margin:0 auto 5px;border:2px solid var(--tinta)}
+
+/* cuando se asoma al vidrio */
+#vaho{position:absolute;left:50%;top:78%;width:64%;aspect-ratio:1.5;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.85),rgba(255,255,255,.35) 60%,transparent);opacity:0;pointer-events:none}
+.toc{position:absolute;transform:translate(-50%,-50%);font-size:15px;color:#fff;-webkit-text-stroke:5px #2a3519;paint-order:stroke fill;pointer-events:none;z-index:3;animation:toc .8s ease-out both}
+.toc.duro{font-size:21px;color:#ffd23f;-webkit-text-stroke-color:#7a1420}
+.toc::before{content:'';position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border:3px solid #fff;border-radius:50%;animation:onda .5s ease-out both}
+@keyframes toc{0%{scale:.3;opacity:0}18%{scale:1.25;opacity:1}35%{scale:1}100%{opacity:0;translate:0 -16px}}
+@keyframes onda{from{transform:scale(.2);opacity:1}to{transform:scale(2.4);opacity:0}}
+.zangoloteo canvas{animation:zango .16s linear}
+@keyframes zango{25%{translate:4px -3px}50%{translate:-4px 2px}75%{translate:2px 3px}}
+.asomado .globo{top:13%;font-size:10px;z-index:4}
+#guardame{position:absolute;left:5%;right:5%;bottom:22%;z-index:6;background:#fffbe8;color:#2a3519;border:3px solid #2a3519;border-radius:12px;padding:10px;font-size:9px;line-height:1.7}
+#guardame p{margin:0 0 8px}#guardame button{margin:0 5px}#ultimorespaldo{font-size:8px;margin:4px 0}
