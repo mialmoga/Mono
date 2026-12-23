@@ -31,7 +31,7 @@ async function armarFoto() {
   }
   g.restore();
   // botones
-  const piezaBoton = window.cascoBoton?.();
+  const piezaBoton = await window.cascoBoton?.();
   for (const [x, y] of [[420, 1140], [540, 1185], [660, 1140]]) {
     g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.arc(x, y + 9, 42, 0, 7); g.fill();
     if (piezaBoton) { g.drawImage(piezaBoton, x - 46, y - 46, 92, 92); continue; }

@@ -63,6 +63,7 @@
     soltar(m.grupo);
     return { nombre, el, forma, estrellas, tipo: e.nacida ? m.tipo : 'Sorpresa',
       linea: e.nacida ? [m.tipo, e.muerta ? 'fantasma' : Juego.fase(e), forma].filter(Boolean).join(' · ') : 'Todavía no nace',
+      hecho: e.nacida ? 'Hecho de ' + Criaturas.deQue(e, true) : '',
       rasgos: [e.nacida && esVolador(e) && 'Vuela', e.nacida && esAcuatico(e) && 'Nada', e.rango && `Veterano ${e.rango}`, e.modo === 'sobreviviente' ? 'Sobreviviente' : 'Compañero eterno'].filter(Boolean).join(' · '),
       frase: e.diario?.at(-1)?.[2] || (e.nacida ? 'Su historia apenas empieza.' : '¿Quién saldrá de aquí?') };
   }
@@ -119,7 +120,8 @@
       x.fillStyle = '#e4d8bd'; x.fillRect(270, y - 11, 330, 22); x.fillStyle = color; x.fillRect(270, y - 11, Math.max(8, 330 * Math.min(99, val) / 99), 22);
       texto(x, String(val), 690, y, 22, '#2a1b3e', 70, 'right');
     });
-    texto(x, F.rasgos, AN / 2, 858, 15, '#2a1b3e', 630, 'center');
+    if (F.hecho) texto(x, F.hecho, AN / 2, 846, 15, '#a8326e', 630, 'center');
+    texto(x, F.rasgos, AN / 2, F.hecho ? 873 : 858, 15, '#2a1b3e', 630, 'center');
     x.font = "16px 'Press Start 2P', monospace"; x.fillStyle = '#6a4f8a'; x.textAlign = 'center';
     renglones(x, `«${F.frase}»`, 600, 2).forEach((t, i) => x.fillText(t, AN / 2, 906 + i * 28));
     for (let i = 0; i < F.estrellas; i++) estrella(x, 76 + i * 40, 990, 18, '#ffb81a');

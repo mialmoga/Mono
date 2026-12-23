@@ -297,6 +297,7 @@ const Criaturas = (() => {
     inner.scale.setScalar(Math.min(1, 1.75 / bb.max.y, 0.9 / Math.max(bb.max.x, -bb.min.x)));
     const grupo = new THREE.Group(); grupo.add(inner);
     articular(inner, piezas, forma);
+    const mats = materiales(semilla, genes); forrar(inner, piezas.testa, col.piel, mats); col.material = mats.m1;
     for (const k in piezas.boca) piezas.boca[k].visible = k === 'smile';
     return { grupo, ...piezas, ponerAcc: id => accesorio(inner, piezas, cabeza, id), forma, semilla, tipo: tipo.nombre, tipoId: tipo.id, col, nombre: nombre[0].toUpperCase() + nombre.slice(1),
       brotar() { // alas que salen al evolucionar
@@ -326,8 +327,8 @@ const Criaturas = (() => {
       fantasma() { // translúcido, azulado y con colita
         inner.traverse(o => {
           if (!o.material) return;
-          if (o.material === borde) return void (o.visible = false);
-          const m = o.material = o.material.clone();
+          if (o.material === borde || o.material.userData.borde) return void (o.visible = false);
+          const de = o.material.defines, m = o.material = o.material.clone(); if (de && m.isMeshToonMaterial) { m.defines = { ...de }; m.flatShading = true; }
           if (m.gradientMap) { m.gradientMap = tonos; m.color.lerp(new THREE.Color('#cfe4ff'), 0.7); }
           m.transparent = true; m.opacity = m.gradientMap ? 0.6 : 0.85;
         });
@@ -336,7 +337,37 @@ const Criaturas = (() => {
       } };
   }
 
-  function genesDe(semilla, tipoId, genes) {
+  // --- De qué está hecho: cuerpo (m1), cabeza (m2) y detalles (m3). Sale de la semilla, o de sus papás ---
+  const NOMBRE_MAT = { plastico: 'plástico', mate: 'plastilina', peluche: 'peluche', gomita: 'gomita', metal: 'metal', cristal: 'cristal', perla: 'perla' };
+  const RAREZA = [['plastico', 22], ['mate', 20], ['peluche', 19], ['gomita', 16], ['metal', 11], ['cristal', 8], ['perla', 4]];
+  const sortearMat = r => { let n = r() * 100; for (const [m, p] of RAREZA) if ((n -= p) < 0) return m; return 'plastico'; };
+  function materiales(semilla, genes) {
+    const r = azar(semilla ^ 0x6d617465), uno = sortearMat(r), solo = r() < 0.5, cabeza = r() < 0.65 ? sortearMat(r) : uno, detalle = r() < 0.65 ? sortearMat(r) : uno;
+    const M = { m1: uno, m2: solo ? uno : cabeza, m3: solo ? uno : detalle };
+    for (const k in M) if (genes?.[k] in NOMBRE_MAT) M[k] = genes[k];
+    return M;
+  }
+  // «metal» o «cabeza de metal, cuerpo de gomita»
+  function deQue(e, corto) {
+    const g = genesDe(e.semilla, e.tipo, e.genes), n = k => NOMBRE_MAT[g[k]], dos = ['peludo', 'dino', 'pear'].includes(g.forma);
+    if (corto) return [...new Set([dos && n('m2'), n('m1'), n('m3')].filter(Boolean))].join(' + ');
+    const l = [dos && g.m2 !== g.m1 ? `cabeza de ${n('m2')}, cuerpo de ${n('m1')}` : `cuerpo de ${n('m1')}`, g.m3 !== g.m1 && `detalles de ${n('m3')}`].filter(Boolean);
+    return l.length === 1 && l[0].startsWith('cuerpo') ? n('m1') : l.join(', ');
+  }
+  function forrar(inner, testa, piel, M) {
+    const tinta = new THREE.Color(piel).getHex(), piezas = [];
+    inner.traverse(o => { if (o.material?.isMeshToonMaterial) piezas.push(o); });
+    for (const o of piezas) {
+      let enCabeza = false; for (let p = o.parent; p; p = p.parent) if (p === testa) enCabeza = true;
+      const grande = o.scale.x > 0.5 && o.scale.y > 0.45 && o.scale.z > 0.4, m = grande || o.material.color.getHex() === tinta ? enCabeza ? M.m2 : M.m1 : M.m3;
+      Brillos.hacerDe(o, m);
+      const linea = o.children.find(x => x.material === borde);
+      if (m === 'peluche' && linea) { linea.material = Brillos.contornoPeludo(o.material.color); linea.scale.multiplyScalar(1.035); }
+    }
+  }
+
+  const genesDe = (semilla, tipoId, genes) => { const g = genesBase(semilla, tipoId, genes); return { ...g, ...materiales(semilla, g) }; };
+  function genesBase(semilla, tipoId, genes) {
     if (genes) return genes;
     if (!esClasica(semilla)) return genesNuevos(semilla);
     const r = azar(semilla), al = (a, b) => a + r() * (b - a), uno = l => l[Math.floor(r() * l.length)];
@@ -349,13 +380,15 @@ const Criaturas = (() => {
   // Hijo: cada gen viene de un padre; a veces muta
   function cruzar(a, b, semilla) {
     const r = azar(semilla), uno = l => l[Math.floor(r() * l.length)], h = {};
-    for (const k of Object.keys(a)) h[k] = r() < 0.5 ? a[k] : b[k];
+    for (const k of Object.keys(a)) if (!/^m[123]$/.test(k)) h[k] = r() < 0.5 ? a[k] : b[k];
     for (const k of ['c1', 'c2', 'c3']) if (r() < 0.25) h[k] = '#' + new THREE.Color(a[k]).lerp(new THREE.Color(b[k]), 0.5).getHexString();
     if (r() < 0.2) {
       const [k, l] = uno([['orejas', ['cone', 'ball', 'bunny', 'fin']], ['cuernos', ['one', 'two']], ['cola', ['ball', 'cone', 'curl']],
         ['antena', ['one', 'two']], ['manchas', ['dots', 'belly']], ['alas', ['small']], ['ojos', [1, 3]]]);
       h[k] = uno(l);
     }
+    // el material de cada parte viene de un papá; de vez en cuando sale uno nuevo
+    const rm = azar(semilla ^ 0x68696a6f); for (const k of ['m1', 'm2', 'm3']) h[k] = rm() < 0.1 ? sortearMat(rm) : (rm() < 0.5 ? a : b)[k] || 'plastico';
     h.raro = null;
     if (r() < 0.1) {
       h.raro = uno(['dorado', 'sombra', 'brillante']);
@@ -371,10 +404,10 @@ const Criaturas = (() => {
     part(g, G.sph, base, { p: [0, 0.9, 0], s: [0.7, 0.9, 0.7] });
     for (let i = 0; i < 8; i++) {
       const e = sobre(f, (r() * 2 - 1) * 1.6, 0.5 + r() * 1.8), m = part(g, G.sph, mancha, { p: e.p.toArray(), s: [0.12, 0.12, 0.05], o: 0 });
-      m.lookAt(e.p.clone().add(e.n));
+      m.lookAt(e.p.clone().add(e.n)); Brillos.hacerDe(m, col.material); // las manchas dan una pista de lo que viene
     }
     return g;
   }
 
-  return { tipo: t => tipos.push(t), crear, genesDe, cruzar, huevo, toon };
+  return { tipo: t => tipos.push(t), crear, genesDe, deQue, cruzar, huevo, toon };
 })();

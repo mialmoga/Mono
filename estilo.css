@@ -372,3 +372,4 @@ html.esculpida body #pedal{border:0;opacity:1;background:var(--pedal) center/100
 html.esculpida body #pedal.pisado{box-shadow:0 3px 4px rgba(0,0,0,.5)}
 html.esculpida #kobjeto{border:0;background:var(--domo) center/100% 100% no-repeat;box-shadow:0 10px 10px rgba(0,0,0,.45)}
 html.esculpida #kobjeto.lista{background-image:var(--domol);box-shadow:0 10px 10px rgba(0,0,0,.45),0 0 26px rgba(255,70,140,.65)}
+#carcasa[data-avance]::after{content:' (' attr(data-avance) ')';opacity:.75}

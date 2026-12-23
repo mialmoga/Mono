@@ -8,7 +8,8 @@ const Casco = (() => {
 precision highp float;
 varying vec2 vUv;
 uniform vec2 uTam, uEsq2, uB[3];   // medidas en px, con 460 de ancho como base
-uniform float uEsqX, uMat, uBocina;
+uniform float uEsqX, uBocina;
+#define uMat float(MAT)
 uniform vec4 uBisel;               // centro y mitades del marco de la pantalla
 uniform vec3 uC, uCd, uCl;
 uniform sampler2D uPlaca;
@@ -153,72 +154,128 @@ void main(){
   col = max(col, 0.0); col = mix(col, 1.0 - exp(-col*1.35), smoothstep(0.75, 1.6, fibra(col))); col += (az(P*3.7) - 0.5)*0.008;
   gl_FragColor = vec4(clamp(col, 0.0, 1.0)*al, al);
 }`;
-  let gl = null, malla, escenaC, camC, placa = null, placaT, rota = false;
-  const mats = {}, urls = {}, hechas = {}, raiz = document.documentElement;
-  async function preparar() {
-    gl = new THREE.WebGLRenderer({ alpha: true, antialias: false, depth: false, preserveDrawingBuffer: true }); gl.setPixelRatio(1);
-    gl.debug.checkShaderErrors = true;
-    escenaC = new THREE.Scene(); camC = new THREE.Camera(); malla = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); malla.frustumCulled = false; escenaC.add(malla);
-    const im = new Image(); im.src = PLACA; await im.decode();
-    const c = Object.assign(document.createElement('canvas'), { width: 920, height: 1336 }); c.getContext('2d').drawImage(im, 0, 0, 920, 1336);
-    placaT = new THREE.CanvasTexture(c); placaT.minFilter = THREE.LinearFilter; placaT.generateMipmaps = false;
+  // --- El taller: dibuja por rebanadas y sin prisa, para que un teléfono modesto no se trabe ni se rinda ---
+  const VERSION = 2, raiz = document.documentElement, urls = {}, puestas = {};
+  let gl = null, lienzoGL, rapido, programas = {}, placaT, calidad = 1, avance = '';
+  const pausa = (ms = 0) => new Promise(ok => setTimeout(ok, ms));
+  const CAMBIO = new Error('cambio'); // el Mono o el material cambiaron a medio dibujo
+  function soltarTaller() { try { gl?.getExtension('WEBGL_lose_context')?.loseContext(); } catch {} gl = null; programas = {}; }
+  async function abrirTaller() {
+    if (gl && !gl.isContextLost()) return;
+    programas = {}; lienzoGL = document.createElement('canvas');
+    gl = lienzoGL.getContext('webgl', { alpha: true, antialias: false, depth: false, preserveDrawingBuffer: true, powerPreference: 'low-power' });
+    if (!gl) throw new Error('sin WebGL');
+    rapido = gl.getExtension('KHR_parallel_shader_compile');
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const im = new Image(); im.src = PLACA; await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('placa')); });
+    const c = Object.assign(document.createElement('canvas'), { width: 460, height: 668 }); c.getContext('2d').drawImage(im, 0, 0, 460, 668);
+    placaT = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, placaT); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   }
-  const rgb = (el, v) => { const c = Object.assign(document.createElement('i'), { style: `color:var(${v})` }); el.append(c); const l = getComputedStyle(c).color.match(/[\d.]+/g).map(Number); c.remove(); return new THREE.Vector3(l[0] / 255, l[1] / 255, l[2] / 255); };
+  // un programa chiquito por pieza y material: el teléfono solo prepara lo que va a usar
+  async function programa(pieza, mat) {
+    const k = pieza + mat;
+    if (!programas[k]) {
+      const p = gl.createProgram();
+      for (const [t, f] of [[gl.VERTEX_SHADER, 'attribute vec2 p; varying vec2 vUv; void main(){ vUv = p*0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }'], [gl.FRAGMENT_SHADER, `#define PIEZA ${PIEZAS[pieza]}\n#define MAT ${mat}\n${FRAG}`]]) { const x = gl.createShader(t); gl.shaderSource(x, f); gl.compileShader(x); gl.attachShader(p, x); p.x = x; }
+      gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); programas[k] = p;
+    }
+    const p = programas[k];
+    if (!p.listo) {
+      while (rapido && !gl.isContextLost() && !gl.getProgramParameter(p, rapido.COMPLETION_STATUS_KHR)) await pausa(40);
+      if (gl.isContextLost()) throw new Error('se perdió la gráfica');
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { const e = gl.getShaderInfoLog(p.x) || gl.getProgramInfoLog(p) || 'shader'; delete programas[k]; throw new Error(pieza + ': ' + e.slice(0, 120)); }
+      p.listo = true;
+    }
+    return p;
+  }
+  const rgb = v => { const dev = $('device'), c = Object.assign(document.createElement('i'), { style: `color:var(${v})` }); dev.append(c); const l = getComputedStyle(c).color.match(/[\d.]+/g).map(Number); c.remove(); return l.slice(0, 3).map(x => x / 255); };
+  const claveDe = () => [getComputedStyle($('device')).getPropertyValue('--shell').trim(), material].join();
   // o: tam, esq [x, arriba, abajo], bisel [cx, cy, mitad, mitad], botones, bocina, escala (puntos por px)
-  function dibujar(pieza, o) {
-    const V = v => ({ value: v }), dev = $('device');
-    const m = mats[pieza] ??= new THREE.ShaderMaterial({ defines: { PIEZA: PIEZAS[pieza] }, fragmentShader: FRAG, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', blending: THREE.NoBlending, depthTest: false,
-      uniforms: { uTam: V(new THREE.Vector2()), uEsq2: V(new THREE.Vector2(1, 1)), uB: V([0, 1, 2].map(() => new THREE.Vector2(-999, -999))), uEsqX: V(1), uMat: V(0), uBocina: V(0), uBisel: V(new THREE.Vector4()), uC: V(null), uCd: V(null), uCl: V(null), uPlaca: V(placaT) } });
-    const u = m.uniforms, e = o.escala || 2;
-    u.uTam.value.set(...o.tam); u.uMat.value = MATS[material]; u.uC.value = rgb(dev, '--shell'); u.uCd.value = rgb(dev, '--shell-d'); u.uCl.value = rgb(dev, '--shell-l');
-    if (o.esq) { u.uEsqX.value = o.esq[0]; u.uEsq2.value.set(o.esq[1], o.esq[2]); u.uBisel.value.set(...o.bisel); u.uBocina.value = o.bocina ? 1 : 0; (o.botones || []).forEach((b, i) => u.uB.value[i].set(...b)); }
-    gl.setSize(Math.round(o.tam[0] * e), Math.round(o.tam[1] * e), false); malla.material = m; gl.render(escenaC, camC);
-    const c = Object.assign(document.createElement('canvas'), { width: gl.domElement.width, height: gl.domElement.height }); c.getContext('2d').drawImage(gl.domElement, 0, 0);
+  let filas = 32;
+  async function dibujar(pieza, o, clave) {
+    const colores = ['--shell', '--shell-d', '--shell-l'].map(rgb), mat = MATS[material];
+    await abrirTaller(); const p = await programa(pieza, mat), U = n => gl.getUniformLocation(p, n);
+    const w = Math.round(o.tam[0] * (o.escala || 2) * calidad), h = Math.round(o.tam[1] * (o.escala || 2) * calidad);
+    lienzoGL.width = w; lienzoGL.height = h; gl.viewport(0, 0, w, h); gl.useProgram(p); gl.clearColor(0, 0, 0, 0); gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform2f(U('uTam'), ...o.tam); ['uC', 'uCd', 'uCl'].forEach((n, i) => gl.uniform3f(U(n), ...colores[i])); gl.uniform1i(U('uPlaca'), 0);
+    const esq = o.esq || [1, 1, 1]; gl.uniform1f(U('uEsqX'), esq[0]); gl.uniform2f(U('uEsq2'), esq[1], esq[2]); gl.uniform4f(U('uBisel'), ...(o.bisel || [0, 0, 1, 1])); gl.uniform1f(U('uBocina'), o.bocina ? 1 : 0);
+    gl.uniform2fv(U('uB[0]'), new Float32Array((o.botones || [[-999, -999], [-999, -999], [-999, -999]]).flat()));
+    gl.enable(gl.SCISSOR_TEST); const px = new Uint8Array(4);
+    for (let y = 0; y < h;) {
+      const n = Math.min(filas, h - y), t0 = performance.now(); gl.scissor(0, y, w, n); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); // espera a que de verdad acabe
+      const ms = performance.now() - t0; y += n; filas = ms < 7 ? Math.min(256, filas * 2) : ms > 20 ? Math.max(8, filas >> 1) : filas;
+      await pausa(ms > 12 ? 16 : 0);
+      if (gl.isContextLost()) throw new Error('se perdió la gráfica');
+      if (clave && clave !== claveDe()) throw CAMBIO;
+    }
+    const c = Object.assign(document.createElement('canvas'), { width: w, height: h }); c.getContext('2d').drawImage(lienzoGL, 0, 0);
+    const chico = Object.assign(document.createElement('canvas'), { width: 12, height: 12 }).getContext('2d'); chico.drawImage(c, 0, 0, 12, 12);
+    if (!chico.getImageData(0, 0, 12, 12).data.some((v, i) => i % 4 === 3 && v > 60)) throw new Error('salió vacía');
     return c;
   }
-  const poner = (v, c) => new Promise(ok => c.toBlob(async b => {
-    const url = URL.createObjectURL(b), im = new Image(); im.src = url; await im.decode().catch(() => {}); // ya lista antes de cambiarla, para que no parpadee
-    raiz.style.setProperty('--' + v, `url("${url}")`); if (urls[v]) setTimeout(URL.revokeObjectURL, 1500, urls[v]); urls[v] = url; ok();
-  }));
+  // lo ya dibujado se guarda en el teléfono: la próxima vez sale luego luego
+  const guardadas = () => window.caches?.open('mono-carcasas').catch(() => null);
+  const direccion = k => './carcasa-guardada/' + encodeURIComponent(VERSION + '|' + k);
+  async function pieza(nombre, o, clave) {
+    const k = [nombre, clave, o.tam].join('|'); if (puestas[nombre] === k) return;
+    const caja_ = await guardadas(); let b = await caja_?.match(direccion(k)).then(r => r?.blob()).catch(() => null);
+    if (!b) {
+      const c = await dibujar(nombre === 'cascok' ? 'casco' : nombre, o, clave);
+      b = await new Promise((ok, no) => c.toBlob(x => x ? ok(x) : no(new Error('imagen')), 'image/png'));
+      try { await caja_?.put(direccion(k), new Response(b)); const l = await caja_?.keys() || []; for (const r of l.slice(0, Math.max(0, l.length - 120))) await caja_.delete(r); } catch { /* sin espacio: no pasa nada, se vuelve a dibujar */ }
+    }
+    if (clave !== claveDe()) throw CAMBIO;
+    const url = URL.createObjectURL(b), im = new Image(); im.src = url; await im.decode?.().catch(() => {});
+    raiz.style.setProperty('--' + nombre, `url("${url}")`); if (urls[nombre]) setTimeout(URL.revokeObjectURL, 2000, urls[nombre]); urls[nombre] = url; puestas[nombre] = k;
+  }
   const donde = el => { let x = 0, y = 0, e = el; while (e && e !== $('device')) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } return [x, y, el.offsetWidth, el.offsetHeight]; };
+  const decirAvance = v => { avance = v; v ? $('carcasa').dataset.avance = v : delete $('carcasa').dataset.avance; };
 
-  let ocupada = false, otra = false;
+  // todo pasa por una sola fila, para que nadie dibuje encima de otro
+  let cola = Promise.resolve(); const formar = f => cola = cola.then(f, f);
+  let hechaDe = '', trabajando = false, fallas = 0;
+  const falta = () => { const c = claveDe(); return hechaDe !== c || !document.body.classList.contains('corriendo') && !puestas.casco?.startsWith('casco|' + c); };
+  async function tanda() {
+    const clave = claveDe(), corre = document.body.classList.contains('corriendo'), dev = $('device'), bez = $('bezel'), bw = bez.offsetWidth, bh = bez.offsetHeight, e = Math.min(2, Math.max(1, devicePixelRatio * 0.9)), lista = [];
+    if (!corre) {
+      const w = dev.offsetWidth, h = dev.offsetHeight, [bx, by] = donde(bez), botones = ['bA', 'bB', 'bC'].map(id => { const [x, y, a, b] = donde($(id)); return [x + a / 2, y + b / 2 + 2]; });
+      lista.push(['boton', { tam: [60, 60], escala: 3 }], ['casco', { tam: [w, h], esq: [w * 0.44, h * 0.26, h * 0.36], bisel: [bx + bw / 2, by + bh / 2, bw / 2, bh / 2], botones, bocina: true, escala: e }]);
+    }
+    // y de una vez lo de las carreras, para que ya esté cuando entres
+    lista.push(['cascok', { tam: [460, bh + 60], esq: [40, 40, 40], bisel: [230, 34 + bh / 2, bw / 2, bh / 2], bocina: false, escala: e }], ...['aro', 'radios', 'marcas'].map(p => [p, { tam: [240, 240] }]), ['pedal', { tam: [128, 168] }], ...['domo', 'domol'].map(p => [p, { tam: [112, 112] }]));
+    for (let i = 0; i < lista.length; i++) {
+      decirAvance(Math.round(i / lista.length * 100) + '%'); await pieza(...lista[i], clave);
+      if (puestas.boton && puestas.casco) raiz.classList.add('esculpido'); // cada cambio entra solo cuando su imagen ya está
+    }
+    raiz.classList.add('esculpida'); hechaDe = clave;
+  }
   async function pintar() {
-    if (rota) return;
-    if (ocupada) { otra = true; return; }
-    ocupada = true;
-    try {
-      if (!gl) await preparar();
-      const dev = $('device'), corre = document.body.classList.contains('corriendo'), w = dev.offsetWidth, h = dev.offsetHeight, clave = [getComputedStyle(dev).getPropertyValue('--shell'), material].join();
-      const nueva = (k, extra = '') => { const c = clave + extra; if (hechas[k] === c) return false; hechas[k] = c; return true; };
-const e = Math.min(2, Math.max(1, devicePixelRatio * 0.9)), bw = $('bezel').offsetWidth, bh = $('bezel').offsetHeight;
-      const hacer = async (p, o, extra = '') => { const c = clave + extra; if (hechas[p] === c || otra) return; /* si ya cambió de color, no termina esta tanda */ hechas[p] = c; await poner(p, dibujar(p.replace('cascok', 'casco'), o)); };
-      if (!corre) {
-        const [bx, by] = donde($('bezel')), botones = ['bA', 'bB', 'bC'].map(id => { const [x, y, a, b] = donde($(id)); return [x + a / 2, y + b / 2 + 2]; });
-        await hacer('boton', { tam: [60, 60], escala: 3 });
-        await hacer('casco', { tam: [w, h], esq: [w * 0.44, h * 0.26, h * 0.36], bisel: [bx + bw / 2, by + bh / 2, bw / 2, bh / 2], botones, bocina: true, escala: e }, [w, h]);
-        raiz.classList.add('esculpido');
+    if (trabajando || fallas > 4 || !falta()) return;
+    trabajando = true;
+    await formar(async () => {
+      while (falta() && fallas <= 4) {
+        try { await tanda(); fallas = 0; }
+        catch (err) {
+          if (err === CAMBIO) continue;
+          console.log('CASCO', err.message); fallas++; calidad = Math.max(0.5, calidad * 0.8); filas = 8; soltarTaller(); // otra vez, con menos detalle y más calma
+          decirAvance('reintento ' + fallas); await pausa(600 * fallas);
+          if (fallas > 4) return decirAvance('sencilla: ' + err.message.slice(0, 40));
+        }
       }
-      // y de una vez lo de las carreras, para que ya esté cuando entres
-      await hacer('cascok', { tam: [460, bh + 60], esq: [40, 40, 40], bisel: [230, 34 + bh / 2, bw / 2, bh / 2], bocina: false, escala: e });
-      for (const p of ['aro', 'radios', 'marcas']) await hacer(p, { tam: [240, 240], escala: 2 });
-      await hacer('pedal', { tam: [128, 168], escala: 2 });
-      for (const p of ['domo', 'domol']) await hacer(p, { tam: [112, 112], escala: 2 });
-      raiz.classList.add('esculpido', 'esculpida');
-    } catch (err) { console.log('CASCO', err); rota = true; raiz.classList.remove('esculpido', 'esculpida'); }
-    ocupada = false; if (otra) { otra = false; pintar(); }
+      decirAvance('');
+    });
+    trabajando = false;
   }
   // la foto lleva su propia carcasa, más redonda
-  async function paraFoto() {
-    if (rota) return null;
-    try { if (!gl) await preparar(); return dibujar('casco', { tam: [460, 578], esq: [230, 289, 289], bisel: [230, 271.6, 161.2, 161.2], botones: [[177.4, 492.8], [230, 512.5], [282.6, 492.8]], bocina: false, escala: 1050 / 460 }); } catch { return null; }
-  }
+  const suelta = (p, o) => formar(() => dibujar(p, o)).catch(() => null);
+  const paraFoto = () => fallas > 4 ? null : suelta('casco', { tam: [460, 578], esq: [230, 289, 289], bisel: [230, 271.6, 161.2, 161.2], botones: [[177.4, 492.8], [230, 512.5], [282.6, 492.8]], bocina: false, escala: 1050 / 460 });
   let espera = 0;
-  const pronto = () => { clearTimeout(espera); espera = setTimeout(pintar, 30); };
+  const pronto = () => { clearTimeout(espera); espera = setTimeout(pintar, 60); };
   new MutationObserver(pronto).observe(raiz, { attributes: true, attributeFilter: ['style'] });
   new MutationObserver(pronto).observe($('device'), { attributes: true, attributeFilter: ['data-material'] });
   new MutationObserver(pronto).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   document.fonts?.ready.then(pronto); pronto();
-  window.cascoFoto = paraFoto; window.cascoBoton = () => rota || !gl ? null : dibujar('boton', { tam: [60, 60], escala: 2 });
-  return { pintar, paraFoto, get ocupada() { return ocupada; } };
+  window.cascoFoto = paraFoto; window.cascoBoton = () => fallas > 4 ? null : suelta('boton', { tam: [60, 60], escala: 2 });
+  return { pintar, paraFoto, get avance() { return avance; }, get trabajando() { return trabajando; } };
 })();
