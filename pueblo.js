@@ -60,9 +60,10 @@ function hacerPueblo() {
   const g = new THREE.Group(), muros = [];
   const caja = (w, h, d, c, x, y, z) => poner(g, new THREE.BoxGeometry(w, h, d), c, x, y, z);
   const solido = (x, z, w, d) => muros.push([x - w / 2, z - d / 2, x + w / 2, z + d / 2]);
-  caja(30, 0.2, 26, '#a8c878', 0, -0.11, 0);
-  caja(20, 0.02, 1.3, '#d8c49a', -0.5, 0, -2.6); caja(1.3, 0.02, 5.2, '#d8c49a', -7, 0.015, -0.3); // caminos (un pelo arriba del pasto; el del parque llega a su orilla)
-  caja(PARQUE[2] - PARQUE[0], 0.01, PARQUE[3] - PARQUE[1], '#8fbb66', (PARQUE[0] + PARQUE[2]) / 2, 0.005, (PARQUE[1] + PARQUE[3]) / 2);
+  const { piso } = Brillos;
+  piso(caja(30, 0.2, 26, '#a8c878', 0, -0.11, 0), 'pasto');
+  piso(caja(20, 0.02, 1.3, '#d8c49a', -0.5, 0, -2.6), 'tierra'); piso(caja(1.3, 0.02, 5.2, '#d8c49a', -7, 0.015, -0.3), 'tierra'); // caminos (un pelo arriba del pasto; el del parque llega a su orilla)
+  piso(caja(PARQUE[2] - PARQUE[0], 0.01, PARQUE[3] - PARQUE[1], '#8fbb66', (PARQUE[0] + PARQUE[2]) / 2, 0.005, (PARQUE[1] + PARQUE[3]) / 2), 'pasto');
   const casa = (x, z, pared, techo, puerta) => {
     caja(3.6, 1.8, 2.6, pared, x, 0.9, z);
     poner(g, new THREE.ConeGeometry(2.8, 1.4, 4), techo, x, 2.5, z).rotation.y = Math.PI / 4;
@@ -75,7 +76,7 @@ function hacerPueblo() {
   for (let i = 0; i < 6; i++) caja(0.55, 0.12, 0.7, i % 2 ? '#ffffff' : '#e8432e', 5.1 + i * 0.55, 1.5, -5.2);
   poner(g, new THREE.CylinderGeometry(0.4, 0.4, 0.12, 12), '#ffcc22', 6.5, 2.15, -5.1).rotation.x = Math.PI / 2;
   // fuente
-  poner(g, new THREE.CylinderGeometry(1.2, 1.3, 0.35, 12), '#c9c6d8', 6, 0.17, 0); poner(g, new THREE.CylinderGeometry(1, 1, 0.06, 12), '#5bb7e8', 6, 0.36, 0);
+  poner(g, new THREE.CylinderGeometry(1.2, 1.3, 0.35, 12), '#c9c6d8', 6, 0.17, 0); piso(poner(g, new THREE.CylinderGeometry(1, 1, 0.06, 12), '#5bb7e8', 6, 0.36, 0), 'agua');
   poner(g, new THREE.CylinderGeometry(0.18, 0.22, 0.9, 8), '#c9c6d8', 6, 0.75, 0); poner(g, new THREE.IcosahedronGeometry(0.25, 1), '#bfe9ff', 6, 1.3, 0);
   solido(6, 0, 2.3, 2.3);
   const arbol = (x, z, k = 1) => { poner(g, new THREE.CylinderGeometry(0.14 * k, 0.18 * k, 0.6 * k, 6), '#8a5a2b', x, 0.3 * k, z); poner(g, new THREE.ConeGeometry(0.7 * k, 1.3 * k, 7), '#3f8f52', x, 1.2 * k, z); solido(x, z, 0.5 * k, 0.5 * k); };
@@ -83,13 +84,13 @@ function hacerPueblo() {
   for (let i = 0; i < 40; i++) { const x = (i * 7.31) % 27 - 13.5, z = (i * 4.77) % 23 - 11.5; if (x > 9 && z < -6 || x < -10 && z > -7.2 && z < -4.4) continue; poner(g, new THREE.IcosahedronGeometry(0.08, 0), ['#ff8ab0', '#fff27a', '#ffffff'][i % 3], x, 0.07, z); }
   for (const x of [-9.5, -4.5]) caja(1.2, 0.3, 0.45, '#b98252', x, 0.25, 8.5); // bancas
   // arena
-  poner(g, new THREE.CylinderGeometry(2.1, 2.2, 0.25, 14), '#c9c6d8', 9, 0.12, 8); poner(g, new THREE.CylinderGeometry(1.85, 1.85, 0.06, 14), '#e8c98a', 9, 0.27, 8);
+  poner(g, new THREE.CylinderGeometry(2.1, 2.2, 0.25, 14), '#c9c6d8', 9, 0.12, 8); piso(poner(g, new THREE.CylinderGeometry(1.85, 1.85, 0.06, 14), '#e8c98a', 9, 0.27, 8), 'arena');
   for (const x of [-1.9, 1.9]) { caja(0.14, 2.2, 0.14, '#8a5a3b', 9 + x, 1.1, 8); poner(g, new THREE.ConeGeometry(0.35, 0.6, 4), '#e8432e', 9 + x, 2.4, 8); }
   solido(9, 8.2, 3.8, 2.8);
   // bosque al norte y playa al este
-  caja(30, 0.2, 15, '#7ca85a', 0, -0.12, -20.5);
+  piso(caja(30, 0.2, 15, '#7ca85a', 0, -0.12, -20.5), 'pasto');
   for (let i = 0; i < 24; i++) { const x = -12.5 + (i % 8) * 3.5 + (i % 3) * 0.6, z = -15 - (i / 8 | 0) * 4.2 - (i % 2) * 1.4; if (Math.abs(x + 2) > 1.6) arbol(x, z, 0.72); }
-  caja(12, 0.2, 26, '#f1d999', 21, -0.12, 0); caja(6, 0.06, 26, '#5bb7e8', 29.5, -0.04, 0);
+  piso(caja(12, 0.2, 26, '#f1d999', 21, -0.12, 0), 'arena'); piso(caja(6, 0.06, 26, '#5bb7e8', 29.5, -0.04, 0), 'agua', 26.5);
   for (const [x, z] of [[17, -8], [23, -2], [18, 8], [24, 7]]) { poner(g, new THREE.CylinderGeometry(0.12, 0.2, 1.8, 6), '#8a5a2b', x, 0.9, z); for (let i = 0; i < 5; i++) { const a = i * 1.26; poner(g, new THREE.ConeGeometry(0.3, 1.1, 4), '#3f9b45', x + Math.sin(a) * 0.45, 1.85, z + Math.cos(a) * 0.45).rotation.set(Math.cos(a) * 1.4, 0, -Math.sin(a) * 1.4); } solido(x, z, 0.4, 0.4); }
   // cercas con una entrada en cada zona
   const cercas = {};

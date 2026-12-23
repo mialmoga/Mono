@@ -35,7 +35,7 @@
     pts.forEach((p, i) => { const l = lados[i]; v.push(p.x + l.x * desde, y, p.z + l.z * desde, p.x + l.x * hasta, y, p.z + l.z * hasta); });
     for (let i = 0; i < N; i++) { const a = i * 2, b = (i + 1) % N * 2; idx.push(a, a + 1, b, a + 1, b + 1, b); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setIndex(idx);
-    g.add(new THREE.Mesh(geo, liso(color)));
+    const o = new THREE.Mesh(geo, liso(color)); g.add(o); return o;
   }
   function adorno(g, id, i, x, z) {
     if (id === 'pueblo') {
@@ -59,8 +59,9 @@
     const curva = new THREE.CatmullRomCurve3(P.pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal');
     const pts = Array.from({ length: N }, (_, i) => curva.getPointAt(i / N)), tan = Array.from({ length: N }, (_, i) => curva.getTangentAt(i / N));
     const lados = tan.map(t_ => new THREE.Vector3(-t_.z, 0, t_.x)); // a la derecha de quien avanza
-    pon(g, new THREE.PlaneGeometry(220, 220), liso(P.pasto), 0, -0.05, 0).rotation.x = -Math.PI / 2;
-    cinta(g, pts, lados, -ANCHO / 2, ANCHO / 2, 0.01, P.camino);
+    Brillos.piso(pon(g, new THREE.PlaneGeometry(220, 220), liso(P.pasto), 0, -0.05, 0), { playa: 'arena', mar: 'fondo' }[id] || 'pasto').rotation.x = -Math.PI / 2;
+    g.add(Brillos.cielo(id, P.cielo));
+    Brillos.piso(cinta(g, pts, lados, -ANCHO / 2, ANCHO / 2, 0.01, P.camino), { pueblo: 'pavimento', mar: 'fondo' }[id] || 'tierra');
     // bordillos a rayas y línea del centro
     for (let i = 0; i < N; i += 4) for (const s of [-1, 1]) {
       const a = pts[i], b = pts[(i + 3) % N], l = lados[i];
@@ -107,7 +108,7 @@
     const ruedas = [];
     for (const x of [-0.66, 0.66]) for (const z of [-0.55, 0.62]) { const r = pon(cuerpo, new THREE.CylinderGeometry(0.27, 0.27, 0.24, 9), toon('#2a1b3e'), x, 0.27, z); r.rotation.z = Math.PI / 2; ruedas.push(r); }
     m.grupo.position.set(0, 0.46, -0.1); cuerpo.add(m.grupo);
-    const burbuja = pon(cuerpo, new THREE.IcosahedronGeometry(1.25, 1), new THREE.MeshBasicMaterial({ color: '#bfefff', transparent: true, opacity: 0.3, depthWrite: false }), 0, 0.85, 0);
+    const burbuja = pon(cuerpo, new THREE.IcosahedronGeometry(1.25, 1), Brillos.burbuja('#bfefff', 0.18), 0, 0.85, 0);
     burbuja.visible = false;
     const sombrita = pon(g, new THREE.CircleGeometry(0.95, 10), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.22 }), 0, 0.04, 0); sombrita.rotation.x = -Math.PI / 2;
     return { m, g, cuerpo, ruedas, burbuja, sombrita };
@@ -152,7 +153,7 @@
       return k;
     });
     carrera = { id, pista, k, red: red && { ...red, envio: 0, n: 0, metas: {} }, cosas: [], intro: 3.4, cuenta: 4, reloj: 0, fin: null, antes: performance.now(), cam: null };
-    camara.fov = 55; camara.far = 160; camara.updateProjectionMatrix(); suelo.visible = false;
+    camara.fov = 55; camara.far = 160; escena.fog = new THREE.Fog(id === 'mar' ? pista.P.cielo[0] : pista.P.cielo[1], 30, id === 'mar' ? 95 : 135); escena.fog.color.convertLinearToSRGB(); camara.updateProjectionMatrix(); suelo.visible = false;
     $('lcd').classList.add('corriendo'); $('lcd').classList.toggle('carrera-mar', id === 'mar'); $('lcd').style.setProperty('--cielo', `linear-gradient(${pista.P.cielo[0]},${pista.P.cielo[1]} 55%)`);
     document.body.classList.add('corriendo', 'peleando'); cabina.hidden = $('salida').hidden = false; $('salir').textContent = 'Salir de la carrera';
     girar(0); pisar(false); ajustar(); SONIDOS.entrada();
@@ -160,7 +161,7 @@
   function salir() {
     const C = carrera; if (!C) return;
     C.k.forEach(k => soltar(k.g)); C.cosas.forEach(o => soltar(o.o)); soltar(C.pista.g); carrera = null; limpiarEfectos();
-    camara.fov = 35; camara.far = 50; camara.position.set(0, 2.1, 6.4); camara.lookAt(0, 1, 0); camara.updateProjectionMatrix(); suelo.visible = true;
+    escena.fog = null; camara.fov = 35; camara.far = 50; camara.position.set(0, 2.1, 6.4); camara.lookAt(0, 1, 0); camara.updateProjectionMatrix(); suelo.visible = true;
     $('lcd').classList.remove('corriendo', 'carrera-mar'); document.body.classList.remove('corriendo', 'peleando');
     cabina.hidden = $('salida').hidden = podio.hidden = true; $('salir').textContent = 'Salir de la arena'; ajustar();
     cambiar();

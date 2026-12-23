@@ -36,7 +36,7 @@ const PUESTOS_TUMBA = Array.from({ length: 12 }, (_, i) => [10 + (i % 4) * 1.15,
 const PARCELAS = Array.from({ length: 6 }, (_, i) => [-12.8 + (i % 3) * 1.1, -6.4 + (i / 3 | 0) * 1.2]);
 function armarFinca(g, muros) {
   const caja = (w, h, d, c, x, y, z) => poner(g, new THREE.BoxGeometry(w, h, d), c, x, y, z);
-  for (const [x, z] of PARCELAS) caja(0.9, 0.06, 0.95, '#8a5a3b', x, 0.02, z);
+  for (const [x, z] of PARCELAS) Brillos.piso(caja(0.9, 0.06, 0.95, '#8a5a3b', x, 0.02, z), 'tierra');
   // panteón: piso, reja morada y arco
   caja(5, 0.02, 5, '#9a93ad', 11.7, 0.01, -9.1);
   for (let x = 9.3; x <= 14; x += 0.55) caja(0.1, 0.55, 0.1, '#5a4a7a', x, 0.27, -11.6);

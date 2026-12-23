@@ -5,10 +5,19 @@ let limpio = false, material = 'brillante';
 try { limpio = localStorage.getItem('mono-limpio') === '1'; const m = localStorage.getItem('mono-carcasa'); if (m in MATERIALES) material = m; } catch {}
 const guardaLook = () => { try { localStorage.setItem('mono-limpio', limpio ? '1' : '0'); localStorage.setItem('mono-carcasa', material); } catch {} };
 
+let finura = 1; // el dibujo limpio baja solito si el teléfono no alcanza
+{ let antes = 0, lentos = 0, vistos = 0;
+  const mirar = ya => {
+    requestAnimationFrame(mirar); const dt = ya - antes; antes = ya;
+    if (!limpio || finura <= 0.5 || dt > 300 || $('lcd').classList.contains('hechizo')) { lentos = vistos = 0; return; }
+    if (dt > 30) lentos++;
+    if (++vistos >= 90) { if (lentos > 50) { finura = finura > 0.8 ? 0.72 : 0.5; pintarLook(); } lentos = vistos = 0; }
+  };
+  requestAnimationFrame(mirar); }
 function pintarLook() {
   $('lcd').classList.toggle('limpio', limpio);
   // limpio: se dibuja con más puntos de los que caben y el teléfono lo suaviza
-  const n = limpio ? Math.max(768, Math.min(1280, Math.round(($('lcd').clientWidth || 384) * devicePixelRatio * 1.5))) : 192;
+  const n = limpio ? Math.round(Math.max(768, Math.min(1280, ($('lcd').clientWidth || 384) * devicePixelRatio * 1.5)) * finura) : 192;
   render.setSize(n, n, false);
   $('device').dataset.material = material;
   $('device').style.setProperty('--placa', `url("${PLACA}")`);

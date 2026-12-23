@@ -103,8 +103,8 @@ const Criaturas = (() => {
     for (const [nx, ny] of ep) {
       const x = nx * f.W, y = f.cy + ny * f.H, g = new THREE.Group();
       g.position.set(x, y, zde(f, x, y) + er * 0.1); inner.add(g);
-      if (T.eyeStyle === 'big') { part(g, G.sph, BL, { s: [er * 1.5, er * 1.7, er * 0.6], o: 0.015 }); part(g, G.sph, NE, { p: [0, 0, er * 0.3], s: [er * 0.85, er, er * 0.4], o: 0 }); }
-      else part(g, G.sph, NE, { s: [er, er * 1.1, er * 0.7], o: 0 });
+      if (T.eyeStyle === 'big') { part(g, G.sph, BL, { s: [er * 1.5, er * 1.7, er * 0.6], o: 0.015 }); part(g, G.sph, Brillos.ojo, { p: [0, 0, er * 0.3], s: [er * 0.85, er, er * 0.4], o: 0 }); }
+      else part(g, G.sph, Brillos.ojo, { s: [er, er * 1.1, er * 0.7], o: 0 });
       part(g, G.sph, BL, { p: [er * 0.28, er * 0.34, er * 0.75], s: S3(er * 0.24), o: 0 });
       g.userData.r = er * (T.eyeStyle === 'big' ? 1.6 : 1.15);
       piezas.ojos.push(g);
@@ -175,7 +175,7 @@ const Criaturas = (() => {
         for (const x of [-1, 1]) {
           const g = new THREE.Group(); g.position.set(x * sep, y, z); inner.add(g);
           part(g, bolaG, BL, { s: [t, t * 1.2, t * 0.6], o: 0.025 });
-          part(g, bolaG, NE, { p: [0, 0, t * 0.52], s: [t * 0.6, t * 0.75, t * 0.3], o: 0 });
+          part(g, bolaG, Brillos.ojo, { p: [0, 0, t * 0.52], s: [t * 0.6, t * 0.75, t * 0.3], o: 0 });
           part(g, bolaG, BL, { p: [t * 0.22, t * 0.3, t * 0.83], s: [t * 0.18, t * 0.18, t * 0.1], o: 0 });
           g.userData.r = t * 1.2; ojos.push(g);
         }

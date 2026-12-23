@@ -27,13 +27,13 @@ $('forma').addEventListener('change', llenarPoderes);
 function marcarPoder(grupo, poder) {
   if (!poder) return;
   const color = { escudo: '#7ad1ff', fuerza: '#ff5a2b', corazon: '#ff6f9f', turbo: '#ffe14d' }[poder];
-  const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1.05, 1), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.28, wireframe: poder !== 'escudo', depthWrite: false }));
+  const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1.05, 1), poder === 'escudo' ? Brillos.burbuja(color, 0.16, 0.7) : new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.28, wireframe: true, depthWrite: false }));
   m.position.y = 0.85; grupo.add(m);
 }
 
 function ponerFondo() {
   const f = FONDOS.find(x => x[0] === bolsa.fondo) || FONDOS[0];
-  $('lcd').dataset.fondo = f[0]; suelo.material.color.set(f[3]);
+  $('lcd').dataset.fondo = f[0]; suelo.material.color.set(f[3]); suelo.userData.piso = { playa: 'arena', nieve: 'arena', espacio: 'tierra' }[f[0]] || 'pasto';
 }
 // Lo que la tienda ofrece además de accesorios
 function extrasTienda() {

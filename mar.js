@@ -31,7 +31,7 @@
     for (const [dx, h, giro] of [[0, 0.7, 0], [-0.2, 0.45, 0.6], [0.2, 0.5, -0.6]]) malla(g, new THREE.CylinderGeometry(0.05, 0.09, h, 6), color, x + dx, h / 2, z).rotation.z = giro;
     malla(g, new THREE.IcosahedronGeometry(0.1, 0), color, x, 0.74, z);
   }
-  const burbujaMat = new THREE.MeshBasicMaterial({ color: '#e6fbff', transparent: true, opacity: 0.55 }), burbujaGeo = new THREE.IcosahedronGeometry(0.06, 1);
+  const burbujaMat = Brillos.burbuja('#e6fbff', 0.35), burbujaGeo = new THREE.IcosahedronGeometry(0.06, 1);
   const burbujas = (g, n) => Array.from({ length: n }, () => { const b = new THREE.Mesh(burbujaGeo, burbujaMat); b.position.y = Math.random() * 3; g.add(b); b.userData = { x: Math.random(), z: Math.random(), v: 0.3 + Math.random() * 0.5 }; return b; });
   const subir = (l, dt, cx, cz, ancho) => l.forEach(b => {
     b.position.y += b.userData.v * dt; if (b.position.y > 3.2) b.position.y = 0;
@@ -51,6 +51,7 @@
     pelea?.agua && pelea.modelos.forEach((m, i) => m.grupo.position.y += 0.2 + Math.sin(t * 2.4 + i * 2) * 0.1);
     casa.visible = aqui;
     suelo.material.color.set(aqui ? '#d9c28a' : '#aec582');
+    const tipo = aqui ? 'fondo' : suelo.userData.piso || 'pasto'; if (suelo.userData.puesto !== tipo) Brillos.piso(suelo, suelo.userData.puesto = tipo);
     if (!pueblo?.enMar) $('lcd').classList.toggle('bajoagua', aqui);
     if (!aqui) return;
     algasCasa.forEach((a, i) => a.rotation.z = Math.sin(t * 1.3 + i * 2) * 0.12);
@@ -147,7 +148,7 @@
   const PERLAS = 8;
   function armarZona() {
     const g = new THREE.Group(); g.visible = false; escena.add(g);
-    malla(g, new THREE.BoxGeometry(24, 0.2, 20), '#a9bfa0', 0, -0.11, 0);
+    Brillos.piso(malla(g, new THREE.BoxGeometry(24, 0.2, 20), '#a9bfa0', 0, -0.11, 0), 'fondo');
     const algas = [];
     for (let i = 0; i < 26; i++) { const x = (i * 5.9) % 19 - 9.5, z = (i * 3.7) % 15 - 7.5; if (Math.abs(x) < 1.6 && z > 3) continue; algas.push(alga(g, x, z, 0.7 + (i % 4) * 0.35, i % 3 ? '#2f9e62' : '#7fbf3f')); }
     for (let i = 0; i < 16; i++) coral(g, (i * 7.7) % 18 - 9, (i * 4.3) % 14 - 7, ['#ff6f91', '#ffa23e', '#c08bff', '#ff4d4d'][i % 4]);
@@ -183,12 +184,12 @@
     g.position.copy(p); g.rotation.copy(r); g.scale.setScalar(e);
     if (k === 'escafandra') {
       const radio = Math.max(alto * 0.45, ancho * 0.95);
-      o.add(new THREE.Mesh(new THREE.IcosahedronGeometry(radio, 2), new THREE.MeshBasicMaterial({ color: '#dff6ff', transparent: true, opacity: 0.28, depthWrite: false })));
+      o.add(new THREE.Mesh(new THREE.IcosahedronGeometry(radio, 2), Brillos.burbuja('#dff6ff', 0.14)));
       malla(o, new THREE.TorusGeometry(radio * 0.72, 0.09, 6, 20), '#d8a23a', 0, -radio * 0.68, 0).rotation.x = Math.PI / 2;
       o.position.y = alto * 0.62;
     } else if (k === 'pecera') { // la escafandra al revés: llena de agua, para los que nadan
       const radio = Math.max(alto * 0.44, ancho * 0.95);
-      o.add(new THREE.Mesh(new THREE.IcosahedronGeometry(radio, 2), new THREE.MeshBasicMaterial({ color: '#4fc3f7', transparent: true, opacity: 0.33, depthWrite: false })));
+      o.add(new THREE.Mesh(new THREE.IcosahedronGeometry(radio, 2), Brillos.burbuja('#4fc3f7', 0.26, 0.6)));
       malla(o, new THREE.TorusGeometry(radio * 0.72, 0.09, 6, 20), '#c9ced9', 0, -radio * 0.68, 0).rotation.x = Math.PI / 2;
       for (const [x, y, r] of [[-0.55, 0.45, 0.09], [-0.68, 0.18, 0.055], [0.5, 0.62, 0.065]]) malla(o, new THREE.IcosahedronGeometry(r, 1), '#ffffff', x * radio, y * radio, radio * 0.72);
       o.position.y = alto * 0.62;

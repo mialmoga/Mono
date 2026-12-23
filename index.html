@@ -68,7 +68,7 @@
 </div>
 <div id="grande"><p id="redaviso"></p><canvas id="qr" hidden></canvas><video id="video" playsinline muted hidden></video>
   <button id="leer" hidden>Escanear respuesta</button><button id="cerrargrande">Cancelar</button></div>
-<script src="three.min.js"></script>
+<script src="three.min.js"></script><script src="brillos.js"></script>
 <script src="criatura.js"></script>
 <script src="tipos.js"></script>
 <script src="evoluciones.js"></script>
@@ -95,7 +95,7 @@ function poner(padre, geo, color, x, y, z) {
 }
 const bola = (p, r, color, x, y, z) => poner(p, new THREE.SphereGeometry(r, 16, 12), color, x, y, z);
 const suelo = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 0.12, 20), new THREE.MeshBasicMaterial({ color: '#aec582' }));
-suelo.position.y = -0.07;
+suelo.position.y = -0.07; Brillos.piso(suelo, 'pasto');
 suelo.add(new THREE.Mesh(suelo.geometry, new THREE.MeshBasicMaterial({ color: '#1d2614', side: THREE.BackSide })));
 suelo.children[0].scale.set(1.035, 1.2, 1.035);
 const sombra = new THREE.Mesh(new THREE.CircleGeometry(1, 16), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.2 }));
@@ -108,7 +108,7 @@ for (let i = 0; i < 12; i++) bola(burbujas, 0.07 + (i % 3) * 0.04, '#dff6ff', Ma
 for (let i = 0; i < 3; i++) bola(moscas, 0.05, '#33261f', 0, 0, 0);
 poner(piedra, new THREE.CylinderGeometry(0.45, 0.55, 1.1, 20), '#b8b6c8', 0, 0.55, 0);
 bola(piedra, 0.45, '#b8b6c8', 0, 1.1, 0); bola(piedra, 0.13, '#ff7aa2', 0.65, 0.15, 0.4);
-escena.add(burbujas, moscas, piedra);
+burbujas.children.forEach(b => b.material = Brillos.burbuja('#dff6ff', 0.3)); escena.add(burbujas, moscas, piedra);
 
 var NOMBRE_PERSO = {};
 const fasesVistas = new Map();

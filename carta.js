@@ -145,8 +145,20 @@
   // --- El brillo ---
   const VERT = `varying vec2 vUv; varying vec3 vN, vP;
     void main() { vUv = uv; vN = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position, 1.0); vP = p.xyz; gl_Position = projectionMatrix * p; }`;
-  const FRAG = `uniform sampler2D mapa; uniform float holo, tiempo; varying vec2 vUv; varying vec3 vN, vP;
+// cada elemento trae su propio grabado en el foil: x = qué tanto brilla, y = de qué color
+  const FRAG = `uniform sampler2D mapa; uniform float holo, tiempo, tipo; varying vec2 vUv; varying vec3 vN, vP;
     float azar(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.55); }
+    vec2 grabado(vec2 p) {
+      if (tipo < 0.5) { vec2 q = p * vec2(9.0, 7.0); float c = floor(q.x), x = fract(q.x) - 0.5, y = fract(q.y + azar(vec2(c, 1.0))); float w = 0.42 * sin(3.14 * sqrt(y)) * (1.0 - y * 0.4); float l = abs(x + 0.13 * sin(y * 7.0)); return vec2(1.0 - smoothstep(w - 0.1, w, l) * 0.9 - (1.0 - smoothstep(0.0, w * 0.5, l)) * 0.4, y * 0.6 + c * 0.17); } // llamas
+      if (tipo < 1.5) { vec2 q = p * 8.0; float r0 = floor((q.y - 0.5) * 4.0) + 1.0; for (int k = 0; k < 5; k++) { float r = r0 + float(k), d = length(vec2(fract(q.x - 0.5 * mod(r, 2.0)) - 0.5, q.y - r * 0.25)); if (d < 0.5) return vec2(0.5 + 0.5 * cos(d * 37.7), r * 0.09 + d); } return vec2(0.0); } // olas japonesas
+      if (tipo < 2.5) { float y = p.y * 7.0, z = abs(fract(y) - 0.5) * 2.0, c = p.x * 9.0 + z * 0.9; float i = floor(c); return vec2(1.0 - smoothstep(0.05, 0.3, abs(fract(c) - 0.5)), i * 0.21 + step(0.5, fract(y)) * 0.2); } // relámpagos
+      if (tipo < 3.5) { vec2 q = p * 6.0, h = vec2(1.0, 1.732), a = mod(q, h) - h * 0.5, b = mod(q - h * 0.5, h) - h * 0.5, g = dot(a, a) < dot(b, b) ? a : b; float an = atan(g.y, g.x), d = length(g), s = abs(mod(an + 0.5236, 1.0472) - 0.5236), y = d * sin(s), x = d * cos(s);
+        float m = 1.0 - smoothstep(0.015, 0.045, y); m = max(m, (1.0 - smoothstep(0.02, 0.05, abs(y - (x - 0.2) * 0.7))) * step(0.2, x) * step(x, 0.33)); m = max(m, (1.0 - smoothstep(0.02, 0.05, abs(y - (x - 0.08) * 0.7))) * step(0.08, x) * step(x, 0.2)); return vec2(m * step(x, 0.47) + 0.12, dot(q - g, vec2(0.23, 0.37)) + d); } // copos
+      if (tipo < 4.5) { vec2 q = p * 6.0; vec2 c = floor(q); q = fract(q) - 0.5; if (mod(c.x + c.y, 2.0) > 0.5) q.x = -q.x; float u = (q.x + q.y) * 0.707, v = (q.y - q.x) * 0.707, w = 0.24 * (1.0 - u * u * 2.6), m = 1.0 - smoothstep(w - 0.03, w, abs(v)); m *= 0.45 + 0.55 * smoothstep(0.02, 0.04, abs(v)) * smoothstep(0.1, 0.3, abs(fract(u * 7.0 - abs(v) * 5.0) - 0.5)); return vec2(m, dot(c, vec2(0.13, 0.29))); } // hojas
+      if (tipo < 5.5) { vec2 q = p - vec2(0.5, 0.76); float d = length(q), a = atan(q.y, q.x) / 6.2832; float s = fract(a * 5.0 + log(d + 0.03) * 1.7); return vec2((smoothstep(0.5, 0.6, abs(s - 0.5) * 2.0) * 0.55 + 0.75 * (1.0 - smoothstep(0.03, 0.09, abs(abs(s - 0.5) * 2.0 - 0.55)))) * smoothstep(0.02, 0.2, d), d * 1.5 + a); } // remolino
+      if (tipo < 6.5) { vec2 q = p * 9.0, c = floor(q); float h = azar(c); q = fract(q) - 0.5 - (vec2(azar(c + 1.0), azar(c + 2.0)) - 0.5) * 0.4; q = abs(q); float r = 0.1 + 0.25 * h; float m = clamp(r * r * 0.05 / (q.x * q.y * 6.0 + dot(q, q) * 0.5 + 0.0008) - 0.12, 0.0, 1.0); float o = length(p - vec2(0.2, 1.1)) * 6.0; return vec2(max(m * 1.2, 0.35 * (1.0 - smoothstep(0.03, 0.07, abs(fract(o) - 0.5)))), h + o * 0.1); } // estrellas y órbitas
+      vec2 q = p * 6.0; q.x += q.y * 0.5; vec2 c = floor(q), f = fract(q); float t = step(f.x + f.y, 1.0), h = azar(c + t * 7.0); vec3 b = t > 0.5 ? vec3(f, 1.0 - f.x - f.y) : vec3(1.0 - f, f.x + f.y - 1.0); float o = min(b.x, min(b.y, b.z)); return vec2(0.25 + 0.6 * h + 0.4 * (1.0 - smoothstep(0.02, 0.06, o)), h); // facetas
+    }
     void main() {
       vec4 base = texture2D(mapa, vUv);
       if (base.a < 0.5) discard;
@@ -154,17 +166,26 @@
       vec3 r = reflect(-v, n);
       float inclina = smoothstep(0.02, 0.45, length(r.xy));
       vec2 b = min(vUv, 1.0 - vUv) * vec2(1.0, 1.4);
-      float borde = 1.0 - smoothstep(0.045, 0.06, min(b.x, b.y));
+      float borde = 1.0 - smoothstep(0.036, 0.04, min(b.x, b.y));
+      vec2 w = max(abs(vUv - vec2(0.5, 0.619)) - vec2(0.42, 0.233), 0.0); // la ventana donde va el Mono
+      float ventana = 1.0 - smoothstep(0.0, 0.006, max(w.x, w.y));
       float banda = vUv.x * 1.3 + vUv.y * 0.9 + r.x * 1.9 + r.y * 1.4;
-      vec3 arco = 0.5 + 0.5 * cos(6.2832 * (banda + vec3(0.0, 0.33, 0.67)));
-      float fuerza = borde * 0.55 + holo * (0.16 + 0.16 * sin(banda * 19.0));
-      vec3 col = mix(base.rgb, 1.0 - (1.0 - base.rgb) * (1.0 - arco), fuerza * (0.2 + inclina));
+      vec2 p = vUv * vec2(1.0, 1.4);
+      vec2 g1 = grabado(p - r.xy * 0.045), g2 = grabado(p * 0.55 + 0.37 - r.xy * 0.13); // dos capas a distinta hondura
+      float ola = 0.5 + 0.5 * sin(banda * 7.0 + g1.y * 5.0);
+      vec3 arco = 0.5 + 0.5 * cos(6.2832 * (banda + g1.y * 0.45 + vec3(0.0, 0.33, 0.67)));
+      vec3 arco2 = 0.5 + 0.5 * cos(6.2832 * (banda * 0.7 + g2.y * 0.3 + 0.4 + vec3(0.0, 0.33, 0.67)));
+      float nivel = 0.35 + 0.65 * holo, zona = max(borde, ventana * 0.9);
+      vec3 brillo = arco * g1.x * (0.3 + 0.7 * ola) * 0.62 + arco2 * g2.x * 0.26;
+      brillo = brillo * zona * nivel * (0.4 + 0.75 * inclina) + arco * (borde * 0.16 + holo * 0.07 * (0.5 + 0.5 * sin(banda * 19.0))) * (0.2 + inclina);
+      vec3 col = 1.0 - (1.0 - base.rgb) * (1.0 - clamp(brillo, 0.0, 1.0));
+      float relieve = (g1.x - grabado(p - r.xy * 0.045 - vec2(0.004, -0.004)).x) * zona * nivel; col += relieve * 0.2; // el grabado agarra luz
       float luz = pow(max(0.0, 1.0 - abs(vUv.x + vUv.y - 1.0 - r.x * 1.6 + r.y * 1.2) * 2.6), 3.0);
-      col += luz * (0.12 + holo * 0.12) * inclina;
-      vec2 celda = floor(vUv * vec2(34.0, 48.0));
-      float chispa = step(0.965, azar(celda)) * pow(max(0.0, sin(azar(celda + 3.0) * 6.28 + banda * 7.0 + tiempo * 0.7)), 10.0);
-      chispa *= 1.0 - smoothstep(0.12, 0.34, length(fract(vUv * vec2(34.0, 48.0)) - 0.5));
-      col += chispa * step(0.9, holo) * arco * 1.4;
+      col += luz * (0.14 + holo * 0.14) * inclina;
+      vec2 q = vUv - r.xy * 0.07, celda = floor(q * vec2(34.0, 48.0));
+      float chispa = step(0.955, azar(celda)) * pow(max(0.0, sin(azar(celda + 3.0) * 6.28 + banda * 7.0 + tiempo * 0.7)), 10.0);
+      chispa *= 1.0 - smoothstep(0.1, 0.34, length(fract(q * vec2(34.0, 48.0)) - 0.5));
+      col += chispa * step(0.4, holo) * (0.35 + 0.65 * arco) * 1.3 * max(zona, holo * 0.5);
       col *= 0.9 + 0.1 * abs(dot(n, v));
       gl_FragColor = vec4(col, 1.0);
     }`;
@@ -185,7 +206,7 @@
     const r = dibujante(), tela = r.domElement, escenario = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, 0.1, 50);
     const carta = new THREE.Group(); escenario.add(carta); luces(escenario);
     const W = 1.5, H = 2.1, hecho = frente(e, true), holo = [0, 0.15, 0.45, 1][hecho.F.estrellas];
-    const cara = c => new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { mapa: { value: new THREE.CanvasTexture(c) }, holo: { value: holo }, tiempo: { value: 0 } } }));
+    const cara = c => new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { mapa: { value: new THREE.CanvasTexture(c) }, holo: { value: holo }, tiempo: { value: 0 }, tipo: { value: c === hecho.c ? hecho.F.el.n : 6 } } }));
     const a = cara(hecho.c), b = cara(reverso()); a.position.z = 0.021; b.position.z = -0.021; b.rotation.y = Math.PI;
     const forma = new THREE.Shape(), radio = 38 / AN * W, x0 = -W / 2, y0 = -H / 2;
     forma.moveTo(x0 + radio, y0); forma.lineTo(-x0 - radio, y0); forma.quadraticCurveTo(-x0, y0, -x0, y0 + radio); forma.lineTo(-x0, -y0 - radio); forma.quadraticCurveTo(-x0, -y0, -x0 - radio, -y0);
