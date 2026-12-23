@@ -1,9 +1,9 @@
 // Retos entre dos teléfonos: arcade en vivo o automática, por nada, por apuesta o a muerte.
 let miReto = null, suReto = null, seguro = '';
 
-const nombrePuesta = p => !p ? '' : p[0] === 'm' ? `$${p.slice(1)}` : ARTICULOS.find(a => a[0] === p.slice(2))[1];
+const nombrePuesta = p => !p ? '' : p[0] === 'c' ? Ridiculo.nombre(p.slice(2)) : p[0] === 'm' ? `$${p.slice(1)}` : ARTICULOS.find(a => a[0] === p.slice(2))[1];
 const puestaValida = p => ['m10', 'm25', 'm50'].includes(p) || ARTICULOS.some(a => 'a:' + a[0] === p);
-const puedoPoner = p => p[0] === 'm' ? bolsa.monedas >= +p.slice(1) : bolsa.comprados.includes(p.slice(2));
+const puedoPoner = p => p[0] === 'c' ? true : p[0] === 'm' ? bolsa.monedas >= +p.slice(1) : bolsa.comprados.includes(p.slice(2));
 
 // --- Ligas: lo que se juega «a muerte» depende de la edad ---
 const EDAD_VETERANO = 240; // horas: 10 días
@@ -22,15 +22,17 @@ function sinDuelo(mio, suyo) {
   return null;
 }
 
-function llenarPuestas() {
+function llenarPuestas(riesgo) {
   const antes = $('puesta').value;
-  $('puesta').replaceChildren(...['m10', 'm25', 'm50', ...bolsa.comprados.map(id => 'a:' + id)].filter(puedoPoner).map(p => new Option(nombrePuesta(p), p)));
+  if (riesgo === 'favor') $('puesta').replaceChildren(...Ridiculo.IDS.map(id => new Option(`Si gano: ${Ridiculo.nombre(id)}`, 'c:' + id)));
+  else $('puesta').replaceChildren(...['m10', 'm25', 'm50', ...bolsa.comprados.map(id => 'a:' + id)].filter(puedoPoner).map(p => new Option(nombrePuesta(p), p)));
   if ([...$('puesta').options].some(o => o.value === antes)) $('puesta').value = antes;
 }
 function pintarReto() {
   const riesgo = suReto ? suReto.riesgo : $('riesgo').value;
-  $('puesta').hidden = riesgo !== 'apuesta';
-  if (riesgo === 'apuesta') llenarPuestas();
+  const pone = riesgo === 'apuesta' || riesgo === 'favor';
+  $('puesta').hidden = !pone;
+  if (pone) llenarPuestas(riesgo);
   $('retarred').hidden = !!suReto; $('forma').hidden = $('riesgo').hidden = !!suReto;
   $('aceptarreto').hidden = $('norreto').hidden = !suReto;
   llenarPoderes();
@@ -50,6 +52,7 @@ function misDatos(riesgo) {
     puesta = $('puesta').value;
     if (!puesta || !puedoPoner(puesta)) return void redDice('No tienes qué apostar. Junta monedas en la lluvia.');
   }
+  if (riesgo === 'favor') puesta = $('puesta').value; // lo que le toca al otro si gano yo
   llenarPoderes();
   return { criatura: JSON.parse(JSON.stringify(e)), puesta, estrategia: $('miest').value, poder: tengo($('pred').value) ? $('pred').value : '' };
 }
@@ -58,7 +61,7 @@ function confirmado(boton, riesgo) {
   if (riesgo === 'nada' || seguro === boton.id) { seguro = ''; return true; }
   seguro = boton.id; boton.textContent = '¿Seguro?'; sonar('no');
   const mono = Juego.todas.find(x => String(x.id) === $('mia').value);
-  redDice(riesgo === 'muerte' ? `${mono && veterano(mono) ? 'Duelo de honor: si pierdes, cedes 2 de fuerza y 2 de defensa.' : 'A muerte: si pierdes, tu Mono queda como fantasma para siempre.'} Respalda tu Mono antes (Guardería, Exportar). Toca otra vez.` : `Si pierdes, se va tu ${nombrePuesta($('puesta').value)}. Toca otra vez.`);
+  redDice(riesgo === 'favor' ? `Si pierdes, tu Mono trae 24 horas ${suReto ? `esto: ${nombrePuesta(suReto.puesta)}` : 'el ridículo que tu rival escoja'}. Toca otra vez.` : riesgo === 'muerte' ? `${mono && veterano(mono) ? 'Duelo de honor: si pierdes, cedes 2 de fuerza y 2 de defensa.' : 'A muerte: si pierdes, tu Mono queda como fantasma para siempre.'} Respalda tu Mono antes (Guardería, Exportar). Toca otra vez.` : `Si pierdes, se va tu ${nombrePuesta($('puesta').value)}. Toca otra vez.`);
   return false;
 }
 
@@ -82,9 +85,9 @@ $('norreto').onclick = () => { suReto = null; Red.enviar({ t: 'noreto' }); pinta
 
 function leerRival(m) {
   const [criatura] = Juego.leer(JSON.stringify({ app: 'mono', v: 1, criaturas: [m.criatura] }));
-  if (!['arcade', 'auto', 'laberinto', 'gato', 'ppt'].includes(m.forma) || !['nada', 'apuesta', 'muerte'].includes(m.riesgo) || !Peleas.ESTRATEGIAS[m.estrategia]) return;
-  if (m.riesgo === 'apuesta' && !puestaValida(m.puesta) || m.riesgo === 'muerte' && criatura.muerta) return;
-  return { criatura, puesta: m.riesgo === 'apuesta' ? m.puesta : null, estrategia: m.estrategia, poder: PODERES.some(p => p[0] === m.poder) ? m.poder : '', forma: m.forma, riesgo: m.riesgo, semilla: m.semilla >>> 0 };
+  if (!['arcade', 'auto', 'laberinto', 'gato', 'ppt'].includes(m.forma) || !['nada', 'apuesta', 'muerte', 'favor'].includes(m.riesgo) || !Peleas.ESTRATEGIAS[m.estrategia]) return;
+  if (m.riesgo === 'apuesta' && !puestaValida(m.puesta) || m.riesgo === 'favor' && !Ridiculo.IDS.some(id => 'c:' + id === m.puesta) || m.riesgo === 'muerte' && criatura.muerta) return;
+  return { criatura, puesta: m.riesgo === 'apuesta' || m.riesgo === 'favor' ? m.puesta : null, estrategia: m.estrategia, poder: PODERES.some(p => p[0] === m.poder) ? m.poder : '', forma: m.forma, riesgo: m.riesgo, semilla: m.semilla >>> 0 };
 }
 
 function mensajeReto(m) {
@@ -95,7 +98,7 @@ function mensajeReto(m) {
   if (m.t === 'reto') {
     if (ocupado() || window.hayMesa?.()) return Red.enviar({ t: 'noreto' });
     suReto = el; miReto = null; irA('pelear'); $('red').hidden = false; llenar(); pintarReto();
-    const que = el.riesgo === 'muerte' ? `${veterano(el.criatura) ? 'DE HONOR, Veteranos' : 'A MUERTE, Novatos'}, solo ${el.criatura.modo === 'eterno' ? 'eternos' : 'sobrevivientes'}` : el.riesgo === 'apuesta' ? `por ${nombrePuesta(el.puesta)}` : 'amistoso';
+    const que = el.riesgo === 'muerte' ? `${veterano(el.criatura) ? 'DE HONOR, Veteranos' : 'A MUERTE, Novatos'}, solo ${el.criatura.modo === 'eterno' ? 'eternos' : 'sobrevivientes'}` : el.riesgo === 'apuesta' ? `por ${nombrePuesta(el.puesta)}` : el.riesgo === 'favor' ? `por un favor: si pierdes, tu Mono trae ${nombrePuesta(el.puesta)} 24 horas` : 'amistoso';
     redDice(`${nombreDe(el.criatura)} te reta (${{ arcade: 'arcade', auto: 'automática', laberinto: 'laberinto', gato: 'gato', ppt: 'piedra, papel o tijera' }[el.forma]}, ${que}). Elige tu Mono.`);
     sonar('nace');
   } else if (miReto && el.riesgo === miReto.riesgo && el.forma === miReto.forma) { // 'acepto'
@@ -124,6 +127,7 @@ function saldar(gane, yo, el) {
     }
     guardarBolsa(); texto = gane ? `Te llevas ${nombrePuesta(p)}.` : `Perdiste ${nombrePuesta(p)}.`;
   }
+  if (yo.riesgo === 'favor' && real) texto = gane ? `${nombreDe(el.criatura)} va a traer 24 horas: ${nombrePuesta(yo.puesta)}.` : Ridiculo.castigar(real, el.puesta.slice(2), nombreDe(el.criatura));
   if (yo.riesgo === 'muerte' && real) {
     const suyo = el.criatura;
     if (veterano(yo.criatura)) { // duelo de honor: se cede poder, nadie muere
@@ -163,7 +167,7 @@ function pelearReto(yo, el, semilla) {
   const quienes = host ? [real, el.criatura] : [el.criatura, real];
   if (yo.forma === 'gato' || yo.forma === 'ppt') {
     const serie = Mente.simular(yo.forma, par.map(x => x.criatura), semilla);
-    const nota = saldar(serie.ganador === lugar, yo, el); Juego.registrarPelea(quienes[serie.ganador], quienes[1 - serie.ganador]);
+    const nota = saldar(serie.ganador === lugar, yo, el) + Rivales.fin(real, el.criatura, serie.ganador === lugar); Juego.registrarPelea(quienes[serie.ganador], quienes[1 - serie.ganador]);
     mostrarSerie(yo.forma, par.map(x => x.criatura), serie, () => nota);
     return;
   }
@@ -171,7 +175,7 @@ function pelearReto(yo, el, semilla) {
     $('labsel').hidden = true;
     let nota = '';
     const g = carreraLab(par.map(x => x.criatura), semilla, () => nota, lugar);
-    nota = saldar(g === lugar, yo, el); Juego.registrarPelea(quienes[g], quienes[1 - g]);
+    nota = saldar(g === lugar, yo, el) + Rivales.fin(real, el.criatura, g === lugar); Juego.registrarPelea(quienes[g], quienes[1 - g]);
     return;
   }
   const datos = JSON.parse(JSON.stringify(par.map(x => x.criatura)));

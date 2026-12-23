@@ -259,6 +259,7 @@ body:not(.peleando) #lcd.sleeping:not(.mono) #pantalla canvas{z-index:1;filter:b
 #vidas .delJefe{color:#b0122c;font-weight:bold}
 #jefe.lista{animation:late .5s infinite alternate}
 #lcd #diario p{margin:6px 4px;font-size:8px;text-align:left;line-height:1.6;border-bottom:1px dashed var(--tinta);padding-bottom:4px}
+#lcd #diario p.rivs{white-space:pre-line;border:1px dashed var(--tinta);padding:5px}
 #diario b{font-size:7.5px;opacity:.7}
 #pasalo{position:absolute;left:6px;right:6px;top:6px;z-index:6;background:var(--tinta);color:var(--lcd);font-size:8px;line-height:1.6;padding:6px;text-align:center;pointer-events:none;animation:asoma .35s ease-out}
 @keyframes asoma{from{transform:translateY(-130%)}}
@@ -567,3 +568,19 @@ body.explorando #lcd #pueblomenu .rival{font-size:9px;padding:9px 8px}
 .cromos .delujo{grid-column:1/-1;margin:8px 0 2px;padding:6px;border-radius:8px;background:linear-gradient(90deg,#ff5d8f,#ffb52e,#5ac8ff);color:#fff;font-size:9px;text-shadow:0 1px 0 #0008}
 @keyframes revolotea{0%{transform:rotate3d(1,.6,.3,0deg)}25%{margin-left:calc(var(--giro)*14px)}50%{margin-left:calc(var(--giro)*-8px)}75%{margin-left:calc(var(--giro)*12px)}to{top:108%;transform:rotate3d(1,.6,.3,1080deg)}}
 @keyframes mece{0%{transform:rotate(-18deg)}25%{margin-left:12px;transform:rotate(16deg)}50%{margin-left:-8px;transform:rotate(-16deg)}75%{margin-left:10px;transform:rotate(16deg)}to{top:108%;transform:rotate(-18deg)}}
+#chisme{position:absolute;z-index:6;max-width:62%;padding:6px 9px;background:#fffdf4;color:#2a1b3e;border:2px solid #2a1b3e;border-radius:12px;font-size:9px;line-height:1.5;text-align:left;pointer-events:none}
+#chisme[hidden]{display:none}
+#chisme b{display:block;font-size:7px;color:#c23a6b;margin-bottom:2px}
+#chisme::after{content:'';position:absolute;left:var(--pico,50%);bottom:-8px;width:10px;height:10px;margin-left:-5px;background:#fffdf4;border:solid #2a1b3e;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#visor p{margin:0;padding:0 18px;color:#cfc0ff;font-size:9px;line-height:1.7;text-align:center;max-width:420px}
+#retohoja{position:fixed;inset:0;z-index:55;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:18px;background:radial-gradient(circle at 50% 35%,#7a2f6e,#160b2c);font-family:'Press Start 2P',monospace;color:#fff;text-align:center}
+#retohoja[hidden]{display:none}
+#retohoja h3{margin:0;font-size:18px;color:#fff3b0;line-height:1.5}
+#retohoja canvas{width:min(86vw,360px)}
+#retohoja p{margin:0;font-size:10px;line-height:1.8;max-width:380px}
+#retohoja select,#retohoja button{font:11px 'Press Start 2P',monospace;padding:11px 14px;border:0;border-radius:10px;background:#fdf6e3;color:#2a1b3e}
+#retohoja div{display:flex;gap:10px}
+#retohoja button{background:#ffcf3a}
+#retohoja button+button{background:#56549a;color:#fff}
+#retolista p{font-size:8px;margin:7px 4px;line-height:1.6}
+#retolista button{font-size:8px;padding:5px 7px}

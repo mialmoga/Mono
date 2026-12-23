@@ -46,8 +46,8 @@ function competir(i) {
   if (!mio.muerta) Juego.cansar(6);
   const semilla = crypto.getRandomValues(new Uint32Array(1))[0];
   alSalirJuego = volver;
-  if (disciplina === 'laberinto') carreraLab([mio, rival], semilla, g => resultadoTorneo(i, g === 0));
-  else { const serie = Mente.simular('gato', [mio, rival], semilla); mostrarSerie('gato', [mio, rival], serie, () => resultadoTorneo(i, serie.ganador === 0)); }
+  if (disciplina === 'laberinto') carreraLab([mio, rival], semilla, g => resultadoTorneo(i, g === 0) + Rivales.fin(mio, rival, g === 0));
+  else { const serie = Mente.simular('gato', [mio, rival], semilla); mostrarSerie('gato', [mio, rival], serie, () => resultadoTorneo(i, serie.ganador === 0) + Rivales.fin(mio, rival, serie.ganador === 0)); }
 }
 function abrirArena() {
   const lista = document.createElement('div');

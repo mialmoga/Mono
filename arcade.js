@@ -4,7 +4,8 @@ const ESPECIALES = { fuego: ['fuego', 0.95], agua: ['rayo', 0.8], rayo: ['rayo',
 const GOLPES = { golpe: { dur: 0.28, pega: 0.1, alcance: 1.05, dano: 5, espera: 0.34 }, patada: { dur: 0.5, pega: 0.24, alcance: 1.3, dano: 9, espera: 0.75 } };
 const palanca = { x: 0, y: 0 }, teclas = {};
 
-const salvaje = () => { const semilla = crypto.getRandomValues(new Uint32Array(1))[0];
+const salvaje = (mio = Juego.s) => Rivales.vuelve(mio) || salvaje.nuevo(crypto.getRandomValues(new Uint32Array(1))[0]); // a veces regresa uno que ya te ganó
+salvaje.nuevo = semilla => {
   return { id: semilla, semilla, tipo: null, nacida: true, edad: 150, fuerza: 5 + semilla % 14, velocidad: 5 + (semilla >>> 5) % 14, defensa: 5 + (semilla >>> 9) % 14, forma: null, salvaje: true }; };
 
 function peleador(e, lado) {
@@ -168,7 +169,7 @@ function cuadroLucha() {
   const [a, b] = L.p;
   if (L.fin === null && L.red === 'visita') dibujarRemoto(dt);
   else if (L.fin === null) {
-    if (L.intro > 0) { L.intro -= dt; $('info').textContent = L.intro > 0.5 ? '¿Listos?' : '¡PELEA!'; }
+    if (L.intro > 0) { L.intro -= dt; $('info').textContent = L.intro > 0.5 ? L.previa || '¿Listos?' : '¡PELEA!'; }
     else {
       L.queda -= dt; if (!L.red) cerebro(dt);
       const mio = { x: palanca.x + (teclas.ArrowRight ? 1 : 0) - (teclas.ArrowLeft ? 1 : 0), y: teclas.ArrowDown ? 1 : teclas.ArrowUp ? -1 : palanca.y };
@@ -296,7 +297,7 @@ function dibujarRemoto(dt) {
   if (L.enviado !== x + ',' + y) { L.enviado = x + ',' + y; Red.enviar({ t: 'in', x, y }); }
   for (const f of L.p) { if (f.meta !== undefined) f.x += (f.meta - f.x) * Math.min(1, dt * 20); if (f.acto) f.t += dt; }
   for (const s of L.tiros) if (!s.cohete) s.o.rotation.y += dt * 10;
-  if (L.intro > 0) $('info').textContent = L.intro > 0.5 ? '¿Listos?' : '¡PELEA!'; else marcador();
+  if (L.intro > 0) $('info').textContent = L.intro > 0.5 ? L.previa || '¿Listos?' : '¡PELEA!'; else marcador();
 }
 function cortarLucha() {
   if (lucha?.jefe) return Jefe.cortar();
@@ -314,9 +315,9 @@ $('arcade').onclick = () => {
 };
 $('aya').onclick = () => {
   const mio = Juego.todas.find(e => String(e.id) === $('a0').value);
-  const rival = $('a1').value === 'salvaje' ? salvaje() : [...Juego.todas, ...Juego.caja].find(e => String(e.id) === $('a1').value);
+  const rival = $('a1').value === 'salvaje' ? salvaje(mio) : Rivales.elegido(mio, $('a1').value) || [...Juego.todas, ...Juego.caja].find(e => String(e.id) === $('a1').value);
   if (!mio || !rival || mio === rival || !Juego.puedePelear(mio)) { decir('Elige dos distintos.'); return lcd(); }
-  $('arcadesel').hidden = true; empezarLucha({ ...mio, poder: usarPoder($('parcade').value) }, rival);
+  $('arcadesel').hidden = true; empezarLucha({ ...mio, poder: usarPoder($('parcade').value) }, rival); lucha.alTerminar = Ridiculo.local(mio, rival);
 };
 for (const x of document.querySelectorAll('nav button, #pelear, #otrotel')) x.addEventListener('click', () => $('arcadesel').hidden = true);
 

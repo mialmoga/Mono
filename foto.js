@@ -64,15 +64,16 @@ const visor = Object.assign(document.createElement('div'), { id: 'visor', hidden
 document.body.append(visor);
 async function tomarFoto() {
   const lienzo = await armarFoto(); sonar('nace');
-  const blob = await new Promise(ok => lienzo.toBlob(ok, 'image/png'));
-  const nombre = `mono-${Juego.s.nacida ? nombreDe(Juego.s).toLowerCase() : 'huevo'}.png`;
+  mostrarImagen(await new Promise(ok => lienzo.toBlob(ok, 'image/png')), `mono-${Juego.s.nacida ? nombreDe(Juego.s).toLowerCase() : 'huevo'}.png`, 'Foto de tu Mono');
+}
+function mostrarImagen(blob, nombre, alt, texto, nota) {
   fotoLista = new File([blob], nombre, { type: 'image/png' });
-  const url = URL.createObjectURL(blob), img = Object.assign(document.createElement('img'), { src: url, alt: 'Foto de tu Mono' });
+  const url = URL.createObjectURL(blob), img = Object.assign(document.createElement('img'), { src: url, alt });
   const boton = (t, f) => Object.assign(document.createElement('button'), { textContent: t, onclick: f });
   const cerrarVisor = () => { visor.hidden = true; visor.replaceChildren(); URL.revokeObjectURL(url); };
   const fila = document.createElement('div');
-  if (navigator.canShare?.({ files: [fotoLista] })) fila.append(boton('Compartir', () => navigator.share({ files: [fotoLista] }).catch(() => {})));
+  if (navigator.canShare?.({ files: [fotoLista] })) fila.append(boton('Compartir', () => navigator.share({ files: [fotoLista], ...(texto && { text: texto }) }).catch(() => {})));
   fila.append(boton('Guardar', () => Object.assign(document.createElement('a'), { href: url, download: nombre }).click()), boton('Cerrar', cerrarVisor));
-  visor.replaceChildren(img, fila); visor.hidden = false;
+  visor.replaceChildren(img, ...(nota ? [Object.assign(document.createElement('p'), { textContent: nota })] : []), fila); visor.hidden = false;
 }
 $('foto').onclick = tomarFoto;

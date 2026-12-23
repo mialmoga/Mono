@@ -179,7 +179,7 @@ function cuadroPelea() {
     l.grupo.rotation.z = g ? -1.3 : 1.3; l.grupo.position.y = 0.45; l.ojos.forEach(o => o.scale.y = 0.1);
     if (!pelea.fin) {
       pelea.fin = true; Juego.registrarPelea(quienes[g], quienes[1 - g]);
-      $('info').textContent = `¡Gana ${modelos[g].nombre}! ${pelea.nota || ''}`; $('salida').hidden = false; SONIDOS.gana(); if (!mudo && audio) Voces.decir(audio, quienes[g], 'euforia', 0.8, 0.9);
+      $('info').textContent = `¡Gana ${modelos[g].nombre}! ${pelea.nota || ''}${Rivales.finAuto(quienes, g)}`; $('salida').hidden = false; SONIDOS.gana(); if (!mudo && audio) Voces.decir(audio, quienes[g], 'euforia', 0.8, 0.9);
     }
     if (Math.random() < 0.12) explotar(w.position.x, 2.3, 0.3, ['#ff5d8f', '#ffd93d', '#6ee7ff', '#9dff7a'], 5, 1.8);
   }

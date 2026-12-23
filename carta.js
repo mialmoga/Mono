@@ -275,7 +275,7 @@
     mostrar(e, botones, i === undefined ? 'Gírala con el dedo.' : `Tarjeta ${i + 1} de ${l.length}`);
   }
   async function importar(archivo) {
-    const datos = await desempacar(archivo);
+    const datos = await desempacar(archivo); if (!datos) { const u = await Reto.deImagen(archivo); if (u && await Reto.abrir(u)) return; }
     await listas();
     try { if (!datos) throw 0; const e = leer(datos); guardarAlbum([datos, ...album().filter(d => { try { return leer(d).id !== e.id; } catch { return false; } })]); ver(datos); }
     catch (err) { console.log('CARTA', err.stack || err, datos?.length); decir(datos ? 'Esa tarjeta está dañada.' : 'Esa imagen no trae un Mono. Pide que la manden como documento.'); sonar('no'); lcd(); }
@@ -289,5 +289,5 @@
   }
   $('tarjetas').onclick = abrirAlbum;
 
-  window.Carta = { exportar, importar, ver: abrirAlbum, cerrar: cerrarVisor, girar: (x, y) => vivo?.gira(x, y), empacar, desempacar, frente };
+  window.Carta = { exportar, importar, ver: abrirAlbum, cerrar: cerrarVisor, girar: (x, y) => vivo?.gira(x, y), empacar, desempacar, frente, luces, dibujante: () => { const r = dibujante(); vivo?.medir(); return r; } };
 })();

@@ -25,12 +25,12 @@
         cambio = true; continue;
       }
       const a = e.marca, antes = e.diario?.length || 0;
-      if (ahora.f !== a.f && ETAPA[ahora.f]) { const forma = EVOLUCIONES.find(x => x.id === e.forma)?.nombre; anotar(e, `Creció: ahora es ${ETAPA[ahora.f]}${forma && ahora.f !== 'viejo' ? ` (${forma})` : ''}.`); }
+      if (ahora.f !== a.f && ETAPA[ahora.f]) { const forma = EVOLUCIONES.find(x => x.id === e.forma)?.nombre; window.Chismes?.anotar('crecio', e); anotar(e, `Creció: ahora es ${ETAPA[ahora.f]}${forma && ahora.f !== 'viejo' ? ` (${forma})` : ''}.`); }
       for (const n of [1, 5, 10, 25, 50, 100]) if (a.v < n && ahora.v >= n) anotar(e, n === 1 ? '¡Ganó su primera competencia!' : `Ya lleva ${n} victorias.`);
       if (ahora.cr !== a.cr && ahora.cr !== null) anotar(e, 'Tuvo una cría.');
       if (ahora.r > a.r) anotar(e, `Subió a veterano de rango ${ahora.r}.`);
       if (ahora.al > a.al) anotar(e, 'Ganó un duelo a muerte y absorbió un alma.');
-      if (ahora.m && !a.m) anotar(e, `Se volvió fantasma. Vivió ${(e.edad / 24).toFixed(1)} días.`);
+      if (ahora.m && !a.m) window.Chismes?.anotar('alma', e); if (ahora.m && !a.m) anotar(e, `Se volvió fantasma. Vivió ${(e.edad / 24).toFixed(1)} días.`);
       Juego.STATS.forEach((k, i) => { for (const n of [25, 50, 99]) if (a.st[i] < n && ahora.st[i] >= n) anotar(e, `¡Llegó a ${n} de ${k}!`); });
       if (e.enfermo) una(e, 'enfermo', 'Se enfermó por primera vez. Lo superará.');
       const nuevo = JSON.stringify({ ...ahora, u: a.u });
@@ -71,7 +71,7 @@
       p.append(Object.assign(document.createElement('b'), { textContent: `Día ${Math.floor(r[1] / 24) + 1} · ${fecha(r[0])}` }), document.createElement('br'), String(r[2]));
       return p;
     });
-    const T = el[3] || vive(el[0]); hoja.replaceChildren(cual, ...(T?.carta?.length ? [Object.assign(document.createElement('button'), { textContent: 'Leer su carta', onclick: () => Final.mostrarCarta(el[3] || Final.datosDe(T)) })] : []), ...renglones);
+    const T = el[3] || vive(el[0]); hoja.replaceChildren(cual, ...(T?.carta?.length ? [Object.assign(document.createElement('button'), { textContent: 'Leer su carta', onclick: () => Final.mostrarCarta(el[3] || Final.datosDe(T)) })] : []), ...(T?.riv?.length ? [Object.assign(document.createElement('p'), { className: 'rivs', textContent: 'Rivales\n' + Rivales.lista(T).join('\n') })] : []), ...renglones);
   }
   $('verdiario').onclick = () => {
     if (!hoja.hidden) { hoja.hidden = true; return; }

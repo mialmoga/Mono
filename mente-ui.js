@@ -134,9 +134,10 @@ $('menteduelo').onclick = () => {
   Juego.aprender(null, null, 4);
   const serie = Mente.simular(juego, [s, rival], crypto.getRandomValues(new Uint32Array(1))[0]);
   mostrarSerie(juego, [s, rival], serie, () => {
-    if (serie.ganador !== 0 || !rival.salvaje) return '';
+    const pleito = Rivales.fin(s, rival, serie.ganador === 0);
+    if (serie.ganador !== 0 || !rival.salvaje) return pleito;
     window.evento?.('ganar');
-    bolsa.monedas += 5; guardarBolsa(); return '+5 monedas';
+    bolsa.monedas += 5; guardarBolsa(); return '+5 monedas.' + pleito;
   }, true);
 };
 for (const x of document.querySelectorAll('nav button, #explorar, #abrirjuegos, #lluviaya, #laberinto')) x.addEventListener('click', () => $('mentesel').hidden = true);

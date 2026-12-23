@@ -52,6 +52,8 @@
       if (otros.length && Math.random() < 0.6) { const o = nombreDe(alguno(otros)); l.push(alguno([`jugué con ${o}`, `${o} me contó un chisme`, `le gané a ${o} a las carreritas`])); }
       else l.push(alguno({ dormilon: ['me eché tres siestas', 'conté tus pasos y me dormí'], tragon: ['busqué migajas', 'olí la despensa toda la tarde'], jugueton: ['practiqué mis maromas', 'perseguí una mariposa'], tranquilo: ['vi pasar las nubes', 'escuché el viento'] }[p]));
     }
+    const K = Ridiculo.activo(e); if (K) l.push(alguno(['todos se rieron de mí', `odio a ${K.de || 'ese'}`, `me faltan ${Ridiculo.falta(e)} con esto`]));
+    const R = Rivales.peor(e); if (R && Math.random() < 0.45) l.push(alguno([`soñé que le ganaba a ${R.n}`, `estoy entrenando para ${R.n}`, `${R.n} me las va a pagar`]));
     const r = (e.rec || []).filter(x => RECUERDO[x[1]] && Date.now() - x[0] < 12 * 864e5).at(-1 - (Math.random() < 0.35 && e.rec?.length > 1 ? 1 : 0));
     if (r && Math.random() < 0.75) { const d = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(r[0]).setHours(0, 0, 0, 0)) / 864e5); l.push(`¿te acuerdas? ${d < 1 ? 'hoy' : d < 2 ? 'ayer' : `hace ${d} días`} ${RECUERDO[r[1]]}`); }
     return l.slice(0, 3);
@@ -134,6 +136,7 @@
       if (r.horas >= RATO) empezar(sentir(s, r.despierto), r); else if (!s.durmiendo && !s.muerta) { hacerGesto('saludar'); decirVoz('¡volviste!', true, 'curioso'); }
     }
     if (!asomo) {
+      Ridiculo.cuadro(c, s);
       if (cola.length && t > proximo && !ocupado() && !s.durmiendo) { proximo = t + 2.7; decirVoz(cola.shift(), true, s.sent ? 'decepcion' : 'curioso'); if (!cola.length) setTimeout(pedirRespaldo, 3200); }
       if (s.sent && c && s.nacida && !s.muerta && !s.durmiendo && !ocupado() && !accion && paseo.brio < 0.2) { // te da la espalda y se asoma de reojo
         const k = t % 9; c.grupo.rotation.y = k < 5.5 ? 2.55 * suave(k / 0.7) : 2.55 - 1.7 * suave((k - 5.5) / 0.6) + 1.7 * suave((k - 8.3) / 0.6);

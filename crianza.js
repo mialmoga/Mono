@@ -24,10 +24,10 @@ function descubrir() {
 const retratos = new Map();
 function retrato(d) {
   const lienzo = document.createElement('canvas'); lienzo.width = lienzo.height = 80;
-  const clave = JSON.stringify([d.semilla, d.tipo, d.genes, d.forma, d.edad, d.acc, d.muerta, d.rango, d.brote, d.aletas]);
+  const clave = JSON.stringify([d.semilla, d.tipo, d.genes, d.forma, d.edad, Ridiculo.trae(d), d.muerta, d.rango, d.brote, d.aletas]);
   if (retratos.has(clave)) { lienzo.getContext('2d').drawImage(retratos.get(clave), 0, 0); return lienzo; }
   const m = Criaturas.crear(d.semilla, d.tipo, d.genes), otra = new THREE.Scene();
-  vestir(m, { ...d, edad: d.edad ?? 200 });
+  vestir(m, { ...d, edad: d.edad ?? 200 }); if (Ridiculo.trae(d) === 'letrero') m.grupo.rotation.y = 2.75; // que se vea el dibujo
   const a = new THREE.AmbientLight(0xffffff, 0.38), b = new THREE.DirectionalLight(0xffffff, 0.7); b.position.set(2.5, 5, 4);
   otra.add(a, b, m.grupo);
   const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50); cam.position.set(0, 1.6, 4.8); cam.lookAt(0, 0.95, 0);

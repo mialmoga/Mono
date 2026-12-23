@@ -122,6 +122,7 @@ function empezarPueblo() {
   pueblo = P; pintarMuebles(); mostrarPueblo(true);
 }
 function mostrarPueblo(si) {
+  if (!si) $('chisme').hidden = true;
   document.body.classList.toggle('peleando', si); document.body.classList.toggle('explorando', si);
   $('mando').hidden = !si; $('pueblobar').hidden = !si;
   $('btns').style.visibility = si ? 'hidden' : ''; suelo.visible = !si;
@@ -317,6 +318,7 @@ function opcionesCerca() {
     if (P.x > 25) return { texto: 'El mar', l: [['Bucear', Mar.bucear]] };
     if (P.dentro) return { texto: 'Su casa', l: a(0, 3.2, 0.9) ? [['Salir de casa', () => entrarCasa(false)]] : [] };
     if (a(...PUERTA_CASA, 1)) return { texto: 'Su casa', l: [['Entrar', () => entrarCasa(true)]] };
+    const v = P.vecinos.find(v => a(v.x, v.z, 1.3)); if (v) return { texto: v.nombre, l: [Chismes.boton(v)] };
     return { texto: 'El pueblo de tu amigo', l: [] };
   }
   if (P.dentro) {
@@ -342,7 +344,7 @@ function opcionesCerca() {
   if (P.z < -12.4) return { texto: 'El bosque', l: [] };
   if (P.x > 14.6) return { texto: 'La playa', l: [] };
   const v = P.vecinos.find(v => a(v.x, v.z, 1.3));
-  if (v) return { texto: v.nombre, l: [['Hablar', () => hablar(v)]] };
+  if (v) return { texto: v.nombre, l: [['Hablar', () => hablar(v)], Chismes.boton(v)] };
   const h = P.monos.find(h => a(h.x, h.z, 1.3));
   if (h) return { texto: nombreDe(h.e), l: [['Jugar', () => jugarCon(h)], ['Pelear', () => retarEnParque(h)]] };
   const enParque = P.x > PARQUE[0] && P.x < PARQUE[2] && P.z > PARQUE[1] && P.z < PARQUE[3];
@@ -403,6 +405,7 @@ function cuadroEnMar(P, dx, dz, dt) {
   Mar.cuadro(P, dx, dz, dt); moverChispas(dt); botonesPueblo(P);
 }
 function botonesPueblo(P) {
+  Chismes.cuadro(P);
   let cerca = opcionesCerca();
   if (!cerca.l.length) cerca = window.amigoCerca?.(P) || cerca;
   [$('pa'), $('pb')].forEach((b, i) => { const o = cerca.l[i]; b.hidden = !o || !menu.hidden; if (o) { if (b.textContent !== o[0]) b.textContent = o[0]; b.accion = o[1]; } });

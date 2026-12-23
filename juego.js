@@ -240,6 +240,8 @@ const Juego = (() => {
     (e.adios === undefined || ['vejez', 'descuido', 'duelo'].includes(e.adios)) && (e.abuelo === undefined || typeof e.abuelo === 'string' && e.abuelo.length <= 40) &&
     (e.carta === undefined || Array.isArray(e.carta) && e.carta.length <= 12 && e.carta.every(x => typeof x === 'string' && x.length <= 160)) &&
     (e.rec === undefined || Array.isArray(e.rec) && e.rec.length <= 8 && e.rec.every(r => Array.isArray(r) && num(r[0]) && typeof r[1] === 'string' && r[1].length <= 20)) &&
+    (e.riv === undefined || Array.isArray(e.riv) && e.riv.length <= 8 && e.riv.every(r => ['i', 's', 'g', 'p', 'd', 't'].every(k => num(r?.[k])) && typeof r.n === 'string' && r.n.length <= 40 && (r.de === undefined || typeof r.de === 'string' && r.de.length <= 40))) &&
+    (e.cast === undefined || typeof e.cast?.a === 'string' && e.cast.a.length <= 20 && num(e.cast.h) && typeof e.cast.de === 'string' && e.cast.de.length <= 40) &&
     (e.vencidos === undefined || Array.isArray(e.vencidos) && e.vencidos.length <= 60 && e.vencidos.every(num)) &&
     (e.honor === undefined || typeof e.honor === 'object' && e.honor && Object.values(e.honor).every(x => typeof x === 'string')) &&
     (e.almas === undefined || Array.isArray(e.almas) && e.almas.length <= 5 && e.almas.every(k => /^#[0-9a-f]{6}$/i.test(k))) &&

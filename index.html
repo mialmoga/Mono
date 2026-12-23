@@ -40,7 +40,7 @@
   
   <div id="duelo" hidden><div class="fila"><select id="mia" aria-label="Tu criatura"></select><select id="miest" aria-label="Tu estrategia"></select></div>
     <div class="fila"><button id="listo" hidden>¡Listo para pelear!</button></div>
-    <div class="fila"><select id="forma" aria-label="Tipo de pelea"><option value="arcade">Arcade en vivo</option><option value="auto">Automática</option><option value="laberinto">Laberinto</option><option value="gato">Gato listo</option><option value="ppt">Piedra papel tijera</option></select><select id="riesgo" aria-label="Qué se juega"><option value="nada">Amistoso</option><option value="apuesta">Apuesta</option><option value="muerte">A muerte / honor</option></select></div>
+    <div class="fila"><select id="forma" aria-label="Tipo de pelea"><option value="arcade">Arcade en vivo</option><option value="auto">Automática</option><option value="laberinto">Laberinto</option><option value="gato">Gato listo</option><option value="ppt">Piedra papel tijera</option></select><select id="riesgo" aria-label="Qué se juega"><option value="nada">Amistoso</option><option value="apuesta">Apuesta</option><option value="favor">Un favor (24 h de ridículo)</option><option value="muerte">A muerte / honor</option></select></div>
     <div class="fila"><select id="pred" class="poder" data-para="red" aria-label="Power-up" hidden></select></div>
     <div class="fila"><select id="puesta" aria-label="Tu apuesta" hidden></select><button id="retarred">Retar</button><button id="aceptarreto" hidden>Aceptar reto</button><button id="norreto" hidden>No</button></div>
     <div class="fila"><select id="juegored" aria-label="Juego"></select><button id="invitar">Invitar a jugar</button><button id="aceptar" hidden>Aceptar</button></div>
@@ -70,7 +70,7 @@
   <button id="leer" hidden>Escanear respuesta</button><button id="cerrargrande">Cancelar</button></div>
 <script src="three.min.js"></script><script src="brillos.js"></script>
 <script src="facciones.js"></script><script src="huevo.js"></script>
-<script src="pro.js"></script><script src="criatura.js"></script>
+<script src="pro.js"></script><script src="ridiculo.js"></script><script src="criatura.js"></script>
 <script src="tipos.js"></script>
 <script src="evoluciones.js"></script>
 <script src="juego.js"></script><script src="cerebro.js"></script><script src="mente.js"></script>
@@ -119,7 +119,7 @@ function soltar(o) { if (o) { escena.remove(o); o.traverse(m => m.geometry?.disp
 
 // Reconstruye el modelo solo cuando cambia algo visible
 function armar() {
-  const s = Juego.s, nueva = [s.id, s.semilla, s.nacida, Juego.fase(), s.forma, s.acc, s.rango].join();
+  const s = Juego.s, nueva = [s.id, s.semilla, s.nacida, Juego.fase(), s.forma, Ridiculo.trae(s), s.rango].join();
   if (nueva === clave) return;
   clave = nueva; soltar(c?.grupo); soltar(huevo); huevo = null;
   c = Criaturas.crear(s.semilla, s.tipo, s.genes); s.tipo = c.tipoId;
@@ -157,7 +157,7 @@ function vestir(m, e) {
   if (conAletas(e) && !m.aleteado) { m.aletear(); m.aleteado = true; }
   const cuerpo = new THREE.Group(); cuerpo.add(...m.grupo.children);
   EVOLUCIONES.find(x => x.id === e.forma)?.vestir(cuerpo, { alto: tam.y, ancho: tam.x, banda: m.banda, poner: (g, col, x, y, z) => poner(cuerpo, g, col, x, y, z) });
-  m.ponerAcc(e.acc);
+  m.ponerAcc(Ridiculo.trae(e));
   if (e.rango) for (let i = 0; i < e.rango * 2; i++) { // aura de veterano
     const a = i / (e.rango * 2) * 6.283;
     poner(cuerpo, new THREE.OctahedronGeometry(0.1), '#ffe14d', Math.sin(a) * tam.x * 0.72, tam.y * (0.35 + 0.5 * (i % 2)), Math.cos(a) * 0.6);
@@ -417,9 +417,9 @@ function arrancar(datos, quienes, estrategias, semilla) {
 }
 $('salir').onclick = () => {
   if (!pelea) return; // en la arcade lo atiende arcade.js
-  pelea.modelos.forEach(m => soltar(m.grupo)); pelea = null; limpiarEfectos();
+  const seguir = pelea.alSalir; pelea.modelos.forEach(m => soltar(m.grupo)); pelea = null; limpiarEfectos();
   document.body.classList.remove('peleando'); $('vidas').hidden = $('salida').hidden = true;
-  cambiar(); intentar();
+  cambiar(); intentar(); seguir?.();
 };
 
 // --- Dos teléfonos ---
@@ -610,4 +610,4 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 <script src="caja.js"></script>
 <script src="arcade.js"></script><script src="duelo.js"></script><script src="mundo.js"></script><script src="laberinto.js"></script><script src="mente-ui.js"></script>
 <script src="mapa.js"></script><script src="misiones.js"></script><script src="navidad.js"></script><script src="comidas.js"></script><script src="pueblito.js"></script><script src="pueblo.js"></script><script src="torneo.js"></script><script src="huerto.js"></script><script src="inventario.js"></script><script src="mesa.js"></script><script src="minijuegos.js"></script><script src="foto.js"></script><script src="guia.js"></script><script src="fiestas.js"></script><script src="clima.js"></script><script src="amigos.js"></script><script src="trueque.js"></script>
-<script src="carcasa.js"></script><script src="look.js"></script><script src="jefe.js"></script><script src="diario.js"></script><script src="musica.js"></script><script src="evolucion.js"></script><script src="mar.js"></script><script src="carta.js"></script><script src="carreras.js"></script><script src="casco.js"></script><script src="escenario.js"></script><script src="cartas.js"></script><script src="final.js"></script><script src="guiado.js"></script><script src="vinculo.js"></script><script>window.escenarioListo = true;</script></body></html>
+<script src="carcasa.js"></script><script src="look.js"></script><script src="jefe.js"></script><script src="diario.js"></script><script src="musica.js"></script><script src="evolucion.js"></script><script src="mar.js"></script><script src="carta.js"></script><script src="carreras.js"></script><script src="casco.js"></script><script src="escenario.js"></script><script src="chismes.js"></script><script src="rivales.js"></script><script src="reto.js"></script><script src="cartas.js"></script><script src="final.js"></script><script src="guiado.js"></script><script src="vinculo.js"></script><script>window.escenarioListo = true;</script></body></html>

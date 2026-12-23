@@ -21,20 +21,23 @@ function saludo() { if (amigo) { amigo.salta = t; const x = amigo.x ?? 0.8, z = 
 // --- Lo que le cuento al otro ---
 function contarme() {
   if (!conectados()) { enviado = ''; return; }
-  const s = Juego.s, clave = [s.id, s.semilla, s.nacida, Juego.fase(), s.forma, s.acc, s.rango, s.muerta, s.brote, s.aletas].join();
+  const s = Juego.s, clave = [s.id, s.semilla, s.nacida, Juego.fase(), s.forma, Ridiculo.trae(s), s.rango, s.muerta, s.brote, s.aletas].join();
   if (clave !== enviado) { enviado = clave; alAmigo('yo', { m: s.nacida ? JSON.parse(JSON.stringify(s)) : null }); }
   if (visita && !visita.soyVisita) { // el anfitrión mantiene al día su pueblo
     const d = JSON.stringify(datosDePaseo()); if (d !== datosEnviados) { datosEnviados = d; alAmigo('pueblo', { d: JSON.parse(d) }); }
   }
 }
 setInterval(contarme, 1000);
+let chisListo = null; const chismesHoy = () => { const k = JSON.stringify([bolsa.chis, Juego.s.id]); if (chisListo?.k !== k) chisListo = { k, d: Chismes.paraVisita() }; return chisListo.d; };
 const datosDePaseo = () => ({
   zonas: Object.keys(ZONAS).filter(z => abierta_zona(z)), casa: bolsa.casa || [], panteon: (bolsa.panteon || []).slice(-12).map(({ diario, ...x }) => x), /* el diario es privado */ huerto: Array.from({ length: 6 }, (_, i) => parcela(i)),
+  chismes: chismesHoy(),
   monos: Juego.todas.filter(e => e !== Juego.s && e.nacida && !e.muerta).slice(0, 6)
 });
 function leerDatos(d) {
   const lista = x => Array.isArray(x) ? x : [];
   return {
+    chismes: Chismes.leer(d?.chismes),
     zonas: lista(d?.zonas).filter(z => z in ZONAS),
     casa: lista(d?.casa).filter(p => MUEBLES.some(m => m[0] === p?.id) && num(p.x, -5, 5) && num(p.z, -5, 5)).slice(0, 22),
     panteon: lista(d?.panteon).filter(x => Number.isFinite(x?.semilla) && Number.isFinite(x.dias) && typeof x.nombre === 'string' && (x.tipo === null || typeof x.tipo === 'string') && (x.genes === undefined || ['c1', 'c2', 'c3'].every(k => esHex(x.genes?.[k])))).slice(-12).map(x => ({ ...x, nombre: x.nombre.slice(0, 16) })),

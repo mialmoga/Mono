@@ -43,7 +43,7 @@ const Final = (() => {
     const D = despide; if (!D) return; despide = null; for (const o of [D.vivo.grupo, D.alma?.grupo, D.velo, D.luces]) if (o) { soltar(o); o.material?.dispose?.(); } document.body.classList.remove('peleando', 'despidiendo'); limpiarEfectos();
     const s = D.s; s.carta = escribir(s, D.causa); delete s.adios;
     if (D.causa === 'viaje') { window.recordar?.(s); const d = datosDe(s); Juego.liberar(); cambiar(); return mostrarCarta(d); }
-    bolsa.herencia = { id: s.id, de: nombreDe(s), st: Juego.STATS.map(k => s[k] || 5), lab: s.lab || null, gato: s.gato || null }; guardarBolsa(); window.recordar?.(s); window.anotarDiario?.(s.id, 'Se despidió, dejó una carta y se volvió fantasma.'); Juego.guardar(); cambiar(); mostrarCarta(datosDe(s));
+    bolsa.herencia = { id: s.id, de: nombreDe(s), st: Juego.STATS.map(k => s[k] || 5), lab: s.lab || null, gato: s.gato || null, riv: Rivales.legado(s) }; guardarBolsa(); window.recordar?.(s); window.anotarDiario?.(s.id, 'Se despidió, dejó una carta y se volvió fantasma.'); Juego.guardar(); cambiar(); mostrarCarta(datosDe(s));
   }
   window.cuadroAdios = () => {
     const D = despide, d = t - D.t0, dt = Math.min(0.05, t - (D.antes ?? t)), una = (k, c, f) => { if (d > c && !D.hecho[k]) { D.hecho[k] = 1; f(); } }, dice = x => $('info').textContent = x; D.antes = t; moverChispas(dt);
@@ -74,7 +74,8 @@ const Final = (() => {
     delete bolsa.herencia; guardarBolsa(); s.abuelo = String(h.de).slice(0, 40);
     Juego.STATS.forEach((k, i) => { const v = Number(h.st?.[i]) || 5; s[k] = Math.min(99, (s[k] || 5) + Math.max(1, Math.min(6, Math.round((v - 5) * 0.25)))); });
     for (const k of ['lab', 'gato']) if (h[k]?.w && !s[k]) s[k] = { w: h[k].w.map(v => +(v * 0.4).toFixed(4)), n: Math.floor(h[k].n * 0.3) };
-    Juego.guardar(); setTimeout(() => { window.anotarDiario?.(s.id, `${s.abuelo} le dejó un poco de su fuerza y de lo que aprendió.`); if (!ocupado()) { decir(`${s.abuelo} le dejó un poco de su fuerza y de lo que aprendió.`); avisoHasta = Date.now() + 7000; lcd(); corazones(4); } }, 3500);
+    const pleito = Rivales.heredar(s, h.riv, s.abuelo);
+    Juego.guardar(); setTimeout(() => { window.anotarDiario?.(s.id, `${s.abuelo} le dejó fuerza y lo que aprendió.${pleito}`.slice(0, 90)); if (!ocupado()) { decir(`${s.abuelo} le dejó un poco de su fuerza y de lo que aprendió.${pleito}`); avisoHasta = Date.now() + 7000; lcd(); corazones(4); } }, 3500);
   };
 
   // ---------- Los fantasmas se quedan cuidando ----------
