@@ -34,16 +34,9 @@ const PUESTOS_TUMBA = Array.from({ length: 12 }, (_, i) => [10 + (i % 4) * 1.15,
 
 // --- Armar ---
 const PARCELAS = Array.from({ length: 6 }, (_, i) => [-12.8 + (i % 3) * 1.1, -6.4 + (i / 3 | 0) * 1.2]);
-function armarFinca(g, muros) {
+function armarFinca(g) { // lo demás del huerto y el panteón está en pueblito.js
   const caja = (w, h, d, c, x, y, z) => poner(g, new THREE.BoxGeometry(w, h, d), c, x, y, z);
-  for (const [x, z] of PARCELAS) Brillos.piso(caja(0.9, 0.06, 0.95, '#8a5a3b', x, 0.02, z), 'tierra');
-  // panteón: piso, reja morada y arco
-  caja(5, 0.02, 5, '#9a93ad', 11.7, 0.01, -9.1);
-  for (let x = 9.3; x <= 14; x += 0.55) caja(0.1, 0.55, 0.1, '#5a4a7a', x, 0.27, -11.6);
-  for (const x of [10, 13.4]) caja(0.16, 1.5, 0.16, '#5a4a7a', x, 0.75, -6.5);
-  caja(3.6, 0.18, 0.18, '#5a4a7a', 11.7, 1.55, -6.5);
   if (diaDeMuertos()) {
-    for (let i = 0; i < 8; i++) caja(0.34, 0.26, 0.04, ['#ff4d8d', '#ffb000', '#7b4dff', '#3fd0c9'][i % 4], 10.2 + i * 0.42, 1.32, -6.5); // papel picado
     for (let k = 0; k < 2; k++) caja(1.6 - k * 0.6, 0.3, 0.6 - k * 0.2, k ? '#ff4d8d' : '#7b4dff', 13.6, 0.15 + k * 0.3, -6.9); // ofrenda
     for (const x of [13, 13.6, 14.2]) { caja(0.08, 0.24, 0.08, '#fff7e0', x, 0.42, -6.7); poner(g, new THREE.ConeGeometry(0.06, 0.12, 5), '#ffcc22', x, 0.6, -6.7); }
   }
@@ -56,7 +49,8 @@ function prepararFinca(P) {
   P.matas = PARCELAS.map(([x, z]) => { const o = new THREE.Group(); o.position.set(x, 0.05, z); P.g.add(o); return { o, clave: '' }; });
   P.tumbas = (P.visita?.panteon || bolsa.panteon || []).slice(-12).map((d, i) => {
     const [x, z] = PUESTOS_TUMBA[i], o = new THREE.Group(); o.position.set(x, 0, z); P.g.add(o);
-    poner(o, new THREE.BoxGeometry(0.5, 0.5, 0.16), '#c9c6d8', 0, 0.25, 0); poner(o, new THREE.CylinderGeometry(0.25, 0.25, 0.16, 10), '#c9c6d8', 0, 0.5, 0).rotation.x = Math.PI / 2;
+const color = ['#f7b7cf', '#a9dff0', '#ffe0a0', '#c9b8f5', '#b9e6b0'][d.semilla % 5]; poner(o, new THREE.BoxGeometry(0.62, 0.1, 0.34), '#e8dfe8', 0, 0.05, 0); poner(o, new THREE.BoxGeometry(0.5, 0.42, 0.16), color, 0, 0.3, 0); poner(o, new THREE.CylinderGeometry(0.25, 0.25, 0.16, 14), color, 0, 0.5, 0).rotation.x = Math.PI / 2;
+    poner(o, new THREE.CylinderGeometry(0.12, 0.12, 0.02, 12), '#fff6e4', 0, 0.5, 0.085).rotation.x = Math.PI / 2; for (const s of [-1, 1]) { poner(o, new THREE.CylinderGeometry(0.045, 0.045, 0.02, 8), '#fff6e4', s * 0.09, 0.6, 0.083).rotation.x = Math.PI / 2; poner(o, new THREE.IcosahedronGeometry(0.018, 0), '#5a4a7a', s * 0.045, 0.51, 0.1); } // una carita
     if (d.flor === hoy() || diaDeMuertos()) flor(o, 0, 0.09, 0.3);
     P.muros.push([x - 0.25, z - 0.1, x + 0.25, z + 0.1]);
     return { d, o, x, z, alma: null };
@@ -82,9 +76,13 @@ function pintarMata(o, p) {
   const bola = (r, c, x, y, z) => poner(o, new THREE.IcosahedronGeometry(r, 0), c, x, y, z);
   if (e === 'seca') return void bola(0.07, '#d8c49a', 0, 0.03, 0);
   const k = e === 'brote' ? 0.5 : 1;
-  for (const [x, z] of [[-0.22, -0.2], [0.22, 0], [-0.1, 0.24]]) {
-    poner(o, new THREE.ConeGeometry(0.14 * k, 0.34 * k, 5), '#3f9b45', x, 0.17 * k, z);
-    if (e === 'lista') bola(0.13, cultivo(p.c)[6], x, 0.38, z);
+  const c = p.c, lista = e === 'lista', hoja = (x, y, z, sx, sy, sz, r = [0, 0, 0], col = '#4fa84a') => { const m = poner(o, new THREE.IcosahedronGeometry(1, 0), col, x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(...r); return m; }, fruto = cultivo(c)[6];
+  if (c === 'calabaza') { for (let i = 0; i < 5; i++) hoja(Math.sin(i * 1.26) * 0.27 * k, 0.12 * k, Math.cos(i * 1.26) * 0.27 * k, 0.17 * k, 0.04, 0.15 * k, [0.3, i, 0]); if (lista) { const b = bola(0.24, fruto, 0, 0.25, 0); b.scale.y = 0.78; hoja(0, 0.47, 0, 0.03, 0.07, 0.03); } return; }
+  for (const [x, z] of [[-0.24, -0.24], [0.24, -0.1], [-0.12, 0.24], [0.24, 0.3]]) {
+    if (c === 'zanahoria') { for (let i = -1; i < 2; i++) hoja(x + i * 0.05, 0.2 * k, z, 0.03, 0.17 * k, 0.03, [0, 0, -i * 0.4], '#6cc05a'); if (lista) hoja(x, 0.08, z, 0.075, 0.08, 0.075, [0, 0, 0], fruto); }
+    else if (c === 'jitomate') { hoja(x, 0.24 * k, z, 0.14 * k, 0.2 * k, 0.14 * k, [0, x, 0]); if (lista) for (let i = 0; i < 3; i++) bola(0.06, fruto, x + Math.sin(i * 2.1) * 0.12, 0.16 + i * 0.09, z + Math.cos(i * 2.1) * 0.12); }
+    else if (c === 'fresa') { for (let i = 0; i < 4; i++) hoja(x + Math.sin(i * 1.57) * 0.09 * k, 0.1 * k, z + Math.cos(i * 1.57) * 0.09 * k, 0.1 * k, 0.03, 0.07 * k, [0, i * 1.57, 0]); if (lista) for (const s of [-1, 1]) hoja(x + s * 0.07, 0.12, z + 0.08, 0.05, 0.07, 0.05, [Math.PI, 0, 0], fruto); }
+    else { hoja(x, 0.13 * k, z, 0.11 * k, 0.13 * k, 0.11 * k); if (lista) { bola(0.12, fruto, x, 0.32, z).scale.y = 0.75; bola(0.06, '#ff8c1a', x, 0.4, z); } }
   }
 }
 function sembrar(i) {
@@ -116,7 +114,8 @@ function lanzar() {
   const hechas = bolsa.pescas?.f === hoy() ? bolsa.pescas.n : 0;
   if (hechas >= 25) return contar_aviso('Ya no pican. Vuelve mañana.');
   const P = pueblo;
-  P.pesca = { pica: t + (window.lloviendo?.() ? 1 + Math.random() * 2.5 : 2 + Math.random() * 5), z: P.z }; // con lluvia pican más P.corcho.visible = true; sonar('mimo');
+  P.pesca = { pica: t + (window.lloviendo?.() ? 1 + Math.random() * 2.5 : 2 + Math.random() * 5), z: P.z }; // con lluvia pican más
+  P.corcho.visible = true; sonar('mimo');
 }
 function recogerCana() { pueblo.pesca = null; pueblo.corcho.visible = false; }
 function jalar() {

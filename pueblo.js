@@ -66,48 +66,8 @@ function armarMueble(id) {
 
 // --- Armar el pueblo y el interior ---
 function hacerPueblo() {
-  const g = new THREE.Group(), muros = [];
-  const caja = (w, h, d, c, x, y, z) => poner(g, new THREE.BoxGeometry(w, h, d), c, x, y, z);
-  const solido = (x, z, w, d) => muros.push([x - w / 2, z - d / 2, x + w / 2, z + d / 2]);
-  const { piso } = Brillos;
-  piso(caja(30, 0.2, 26, '#a8c878', 0, -0.11, 0), 'pasto');
-  piso(caja(20, 0.02, 1.3, '#d8c49a', -0.5, 0, -2.6), 'tierra'); piso(caja(1.3, 0.02, 5.2, '#d8c49a', -7, 0.015, -0.3), 'tierra'); // caminos (un pelo arriba del pasto; el del parque llega a su orilla)
-  piso(caja(PARQUE[2] - PARQUE[0], 0.01, PARQUE[3] - PARQUE[1], '#8fbb66', (PARQUE[0] + PARQUE[2]) / 2, 0.005, (PARQUE[1] + PARQUE[3]) / 2), 'pasto');
-  const casa = (x, z, pared, techo, puerta) => {
-    caja(3.6, 1.8, 2.6, pared, x, 0.9, z);
-    poner(g, new THREE.ConeGeometry(2.8, 1.4, 4), techo, x, 2.5, z).rotation.y = Math.PI / 4;
-    caja(0.8, 1.1, 0.1, puerta, x, 0.55, z + 1.32);
-    for (const s of [-1, 1]) caja(0.6, 0.5, 0.08, '#bfe9ff', x + s * 1.15, 1.05, z + 1.32);
-    solido(x, z, 3.6, 2.6);
-  };
-  casa(-8, -5.8, '#f6e3c0', '#d8503a', '#8a5a3b');
-  casa(6.5, -6.8, '#dbe8ff', '#3d6fd8', '#2a3f70');
-  for (let i = 0; i < 6; i++) caja(0.55, 0.12, 0.7, i % 2 ? '#ffffff' : '#e8432e', 5.1 + i * 0.55, 1.5, -5.2);
-  poner(g, new THREE.CylinderGeometry(0.4, 0.4, 0.12, 12), '#ffcc22', 6.5, 2.15, -5.1).rotation.x = Math.PI / 2;
-  // fuente
-  poner(g, new THREE.CylinderGeometry(1.2, 1.3, 0.35, 12), '#c9c6d8', 6, 0.17, 0); piso(poner(g, new THREE.CylinderGeometry(1, 1, 0.06, 12), '#5bb7e8', 6, 0.36, 0), 'agua');
-  poner(g, new THREE.CylinderGeometry(0.18, 0.22, 0.9, 8), '#c9c6d8', 6, 0.75, 0); poner(g, new THREE.IcosahedronGeometry(0.25, 1), '#bfe9ff', 6, 1.3, 0);
-  solido(6, 0, 2.3, 2.3);
-  const arbol = (x, z, k = 1) => { poner(g, new THREE.CylinderGeometry(0.14 * k, 0.18 * k, 0.6 * k, 6), '#8a5a2b', x, 0.3 * k, z); poner(g, new THREE.ConeGeometry(0.7 * k, 1.3 * k, 7), '#3f8f52', x, 1.2 * k, z); solido(x, z, 0.5 * k, 0.5 * k); };
-  [[-13, -10], [-4, -9], [-1, -6.5], [8, -10.5], [12.5, -3], [12, 6], [5, 8], [-1, 9.5], [-12.5, 3], [-10, 10], [-3, 3], [1, 6]].forEach(a => arbol(...a));
-  for (let i = 0; i < 40; i++) { const x = (i * 7.31) % 27 - 13.5, z = (i * 4.77) % 23 - 11.5; if (x > 9 && z < -6 || x < -10 && z > -7.2 && z < -4.4) continue; poner(g, new THREE.IcosahedronGeometry(0.08, 0), ['#ff8ab0', '#fff27a', '#ffffff'][i % 3], x, 0.07, z); }
-  for (const x of [-9.5, -4.5]) caja(1.2, 0.3, 0.45, '#b98252', x, 0.25, 8.5); // bancas
-  // arena
-  poner(g, new THREE.CylinderGeometry(2.1, 2.2, 0.25, 14), '#c9c6d8', 9, 0.12, 8); piso(poner(g, new THREE.CylinderGeometry(1.85, 1.85, 0.06, 14), '#e8c98a', 9, 0.27, 8), 'arena');
-  for (const x of [-1.9, 1.9]) { caja(0.14, 2.2, 0.14, '#8a5a3b', 9 + x, 1.1, 8); poner(g, new THREE.ConeGeometry(0.35, 0.6, 4), '#e8432e', 9 + x, 2.4, 8); }
-  solido(9, 8.2, 3.8, 2.8);
-  // bosque al norte y playa al este
-  piso(caja(30, 0.2, 15, '#7ca85a', 0, -0.12, -20.5), 'pasto');
-  for (let i = 0; i < 24; i++) { const x = -12.5 + (i % 8) * 3.5 + (i % 3) * 0.6, z = -15 - (i / 8 | 0) * 4.2 - (i % 2) * 1.4; if (Math.abs(x + 2) > 1.6) arbol(x, z, 0.72); }
-  piso(caja(12, 0.2, 26, '#f1d999', 21, -0.12, 0), 'arena'); piso(caja(6, 0.06, 26, '#5bb7e8', 29.5, -0.04, 0), 'agua', 26.5);
-  for (const [x, z] of [[17, -8], [23, -2], [18, 8], [24, 7]]) { poner(g, new THREE.CylinderGeometry(0.12, 0.2, 1.8, 6), '#8a5a2b', x, 0.9, z); for (let i = 0; i < 5; i++) { const a = i * 1.26; poner(g, new THREE.ConeGeometry(0.3, 1.1, 4), '#3f9b45', x + Math.sin(a) * 0.45, 1.85, z + Math.cos(a) * 0.45).rotation.set(Math.cos(a) * 1.4, 0, -Math.sin(a) * 1.4); } solido(x, z, 0.4, 0.4); }
-  // cercas con una entrada en cada zona
-  const cercas = {};
-  for (let x = -14; x <= 14; x += 0.8) if (Math.abs(x + 2) > 1.2) caja(0.16, 0.6, 0.16, '#b98252', x, 0.3, -12.4);
-  for (let z = -12; z <= 12; z += 0.8) if (Math.abs(z - 2) > 1.2) caja(0.16, 0.6, 0.16, '#b98252', 14.6, 0.3, z);
-  for (const [nombre, x, z, w, d] of [['bosque', -2, -12.4, 2.4, 0.3], ['playa', 14.6, 2, 0.3, 2.4]]) if (!abierta_zona(nombre)) cercas[nombre] = caja(w, 0.8, d, '#e8432e', x, 0.4, z);
-  armarFinca(g, muros);
-  return { g, muros, cercas };
+  const P = Pueblito.hacer({ hora: $('lcd').dataset.hora, navidad: temporada(), fiesta: fiestaAhora(), muertos: diaDeMuertos(), abierta: abierta_zona });
+  armarFinca(P.g); return P;
 }
 function hacerInterior() {
   const g = new THREE.Group(), caja = (w, h, d, c, x, y, z) => poner(g, new THREE.BoxGeometry(w, h, d), c, x, y, z);
@@ -141,13 +101,14 @@ function empezarPueblo() {
   irA(null); cerrar(); accion = null;
   const V = window.visitaDatos || null;
   const P = { ...hacerPueblo(), interior: hacerInterior(), dentro: false, x: -8, z: -2.6, antes: performance.now(), cerca: null, aviso: 'Usa la palanca.', hasta: t + 3, puestos: new THREE.Group(), vecinos: [], monos: [], marcas: [], visita: V };
-  P.interior.visible = false; P.interior.add(P.puestos);
+  P.fase = P.brio = P.mira = P.gira = 0; P.interior.visible = false; P.interior.add(P.puestos);
+  { const f = bolsa.favor?.f === hoy() ? bolsa.favor : null; if (f?.tipo === 'buscar') for (let k = 0; k < 40 && P.muros.some(m => f.x > m[0] - 0.6 && f.x < m[2] + 0.6 && f.z > m[1] - 0.6 && f.z < m[3] + 0.6); k++) { f.x = Math.random() * 24 - 12; f.z = Math.random() * 20 - 10; } } // que no quede dentro de una pared
   escena.add(P.g, P.interior);
   P.m = andante();
   for (const [id, nombre, semilla, x, z] of VECINOS) {
     const m = habitante({ semilla, tipo: null, nacida: true, edad: 150, muerta: false, forma: null }); m.grupo.position.set(x, 0, z); P.g.add(m.grupo);
     const marca = poner(P.g, new THREE.OctahedronGeometry(0.18), '#ffe03d', x, 1.9, z);
-    P.vecinos.push({ id, nombre, m, x, z, marca });
+    P.vecinos.push({ id, nombre, m, x, z, marca, e: { semilla, edad: 150, nacida: true }, cx: x, cz: z, mx: x, mz: z, espera: 2 + Math.random() * 4 });
   }
   for (const e of V ? V.monos : Juego.todas.filter(e => e !== s && e.nacida && !e.muerta)) {
     const m = habitante(e), x = PARQUE[0] + 1 + Math.random() * (PARQUE[2] - PARQUE[0] - 2), z = PARQUE[1] + 1 + Math.random() * (PARQUE[3] - PARQUE[1] - 2);
@@ -171,7 +132,7 @@ function salirPueblo() {
   const P = pueblo;
   cerrarMenu(); window.alSalirPueblo?.();
   for (const o of [P.g, P.interior, P.m.grupo, ...(P.mar ? [P.mar.g] : [])]) soltar(o);
-  $('lcd').classList.remove('bajoagua');
+  P.soltar(); $('lcd').classList.remove('bajoagua');
   mostrarPueblo(false); pueblo = null; limpiarEfectos(); cambiar();
 }
 const contar_aviso = (texto, seg = 3) => { pueblo.aviso = texto; pueblo.hasta = t + seg; };
@@ -187,7 +148,7 @@ function poblar(P, zona) {
     vestir(m, datos); m.grupo.scale.multiplyScalar(0.6); Mar.pecera(m, datos);
     if (i === 0 && zona === 'bosque' && esNoche()) { datos.muerta = true; m.fantasma(); } // de noche ronda un fantasma
     const [x, z] = puntoEn(zona); m.grupo.position.set(x, 0, z); P.g.add(m.grupo);
-    P.salvajes.push({ datos, m, x, z });
+    P.salvajes.push({ datos, m, x, z, cx: x, cz: z, mx: x, mz: z, espera: Math.random() * 4 });
   }
   for (let i = 0; i < 4; i++) {
     const [x, z] = puntoEn(zona), o = new THREE.Group(); P.g.add(o); o.position.set(x, 0, z);
@@ -247,7 +208,7 @@ function cerrarMenu() {
 function abrirTienda() {
   if (Juego.s.muerta) return contar_aviso('A los fantasmas no les venden.');
   const n = $('tienda'); menuTienda = { padre: n.parentNode, sig: n.nextSibling };
-  abrirMenu('Tienda de la plaza', n); n.hidden = false; pintarTienda();
+  abrirMenu('OCSO, abierto las 24 horas', n); n.hidden = false; pintarTienda();
 }
 function pintarMuebles() {
   pueblo.puestos.clear();
@@ -304,6 +265,15 @@ function hablar(v) {
   guardarBolsa(); sonar('mimo');
 }
 
+// --- Paseos: van de un lado a otro cerca de su lugar, sin meterse en las paredes ---
+function pasear(P, v, dt, radio, e, escala = 1, quieto = false) {
+  const g = v.m.grupo; let dx = v.mx - v.x, dz = v.mz - v.z, d = Math.hypot(dx, dz); const mira = Math.hypot(P.x - v.x, P.z - v.z) < 2.6 && !P.dentro; v.brio ??= 0; v.fase ??= 0; v.gira ??= 0; v.ve ??= 0;
+  if (mira || quieto) { v.mx = v.x; v.mz = v.z; d = 0; if (mira) v.gira = Math.atan2(P.x - v.x, P.z - v.z); v.espera = Math.max(v.espera, 1.5); }
+  else if (d < 0.05) { d = 0; if ((v.espera -= dt) < 0) { v.espera = 2 + Math.random() * 5; const a = Math.random() * 6.283, r = Math.random() * radio, x = v.cx + Math.sin(a) * r, z = v.cz + Math.cos(a) * r; if (P.enMar === undefined || !P.enMar) if (![0.25, 0.5, 0.75, 1].some(k => { const X = v.x + (x - v.x) * k, Z = v.z + (z - v.z) * k; return P.muros.some(m => X > m[0] - 0.4 && X < m[2] + 0.4 && Z > m[1] - 0.4 && Z < m[3] + 0.4); })) { v.mx = x; v.mz = z; } } }
+  if (d) { const s = Math.min(d, dt * 0.9); v.x += dx / d * s; v.z += dz / d * s; v.gira = Math.atan2(dx, dz); v.fase += dt * 7; }
+  v.brio += ((d ? 1 : 0) - v.brio) * Math.min(1, dt * 7); v.ve = girar(v.ve, v.gira, Math.min(1, dt * 7));
+  if (Math.abs(v.x - P.x) < 9 && Math.abs(v.z - P.z) < 11) andarFuera(v.m, e, v.x, v.z, v.fase, v.brio, v.ve, escala); // lejos de la cámara no hace falta moverlo
+}
 // --- Parque ---
 function pasearMonos(dt) {
   const P = pueblo;
@@ -321,8 +291,8 @@ function pasearMonos(dt) {
     const dx = h.mx - h.x, dz = h.mz - h.z, d = Math.hypot(dx, dz);
     if (d < 0.1) {
       if (Math.random() < dt * 0.6) { h.mx = PARQUE[0] + 1 + Math.random() * (PARQUE[2] - PARQUE[0] - 2); h.mz = PARQUE[1] + 1 + Math.random() * (PARQUE[3] - PARQUE[1] - 2); }
-    } else { h.x += dx / d * dt * 1.3; h.z += dz / d * dt * 1.3; g.rotation.y = Math.atan2(dx, dz); }
-    g.position.set(h.x, d >= 0.1 ? Math.abs(Math.sin(t * 9)) * 0.1 : 0, h.z);
+    } else { h.x += dx / d * dt * 1.15; h.z += dz / d * dt * 1.15; h.gira = Math.atan2(dx, dz); h.fase = (h.fase || 0) + dt * 8; }
+    h.brio = (h.brio || 0) + ((d >= 0.1 ? 1 : 0) - (h.brio || 0)) * Math.min(1, dt * 7); h.ve = girar(h.ve || 0, h.gira || 0, Math.min(1, dt * 7)); andarFuera(h.m, h.e, h.x, h.z, h.fase || 0, h.brio, h.ve);
     const otro = t > h.libre && P.monos.find(o => o !== h && !o.con && t > o.libre && Math.hypot(o.x - h.x, o.z - h.z) < 1.3);
     if (otro) { const tipo = Math.random() < 0.7 ? 'juego' : 'pleito'; Object.assign(h, { con: otro, tipo, lider: true, fin: t + 3 }); Object.assign(otro, { con: h, tipo, lider: false, fin: t + 3 }); }
   }
@@ -363,7 +333,7 @@ function opcionesCerca() {
   const finca = cercaFinca(P, a);
   if (finca) return finca;
   if (a(...PUERTA_CASA, 1)) return { texto: 'Tu casa', l: [['Entrar', () => entrarCasa(true)]] };
-  if (a(...PUERTA_TIENDA, 1.2)) return { texto: 'La tienda', l: [['Comprar', abrirTienda], ['Vender', abrirVenta]] };
+  if (a(...PUERTA_TIENDA, 1.2)) return { texto: 'El OCSO', l: [['Comprar', abrirTienda], ['Vender', abrirVenta]] };
   if (a(9, 5.6, 1.6)) return { texto: 'La arena', l: [['Torneo', abrirArena]] };
   const w = P.salvajes.find(w => a(w.x, w.z, 1.4));
   if (w) return { texto: `¡Un ${w.m.nombre} salvaje!`, l: [['Retar', () => retarSalvaje(w)]] };
@@ -402,13 +372,11 @@ function cuadroPueblo() {
     const libre = (x, z) => P.dentro ? Math.abs(x) < 3.8 && z > -3.1 && z < 3.4 : enZona(x, z) && !P.muros.some(m => x > m[0] - 0.3 && x < m[2] + 0.3 && z > m[1] - 0.3 && z < m[3] + 0.3);
     if (libre(P.x + dx * v, P.z)) P.x += dx * v;
     if (libre(P.x, P.z + dz * v)) P.z += dz * v;
-    g.rotation.y = Math.atan2(dx, dz);
+    P.gira = Math.atan2(dx, dz); P.fase += dt * 11;
   }
+  P.brio += ((anda ? 1 : 0) - P.brio) * Math.min(1, dt * 9); P.mira = girar(P.mira, P.gira, Math.min(1, dt * 12));
   const vuela = Juego.s.muerta ? 0.3 + Math.sin(t * 3) * 0.1 : 0;
-  const aletea = esVolador(Juego.s);
-  g.position.set(P.x, vuela + (aletea ? 0.5 + Math.sin(t * 4) * 0.08 : anda ? Math.abs(Math.sin(t * 12)) * 0.16 : Math.sin(t * 2.5) * 0.02), P.z);
-  if (aletea) P.m.alas?.forEach(x => x.g.rotation.y = x.sx * (0.5 + Math.sin(t * (anda ? 22 : 13)) * 0.65));
-  P.m.patas?.forEach(f => f.o.position.y = f.y + (anda ? Math.max(0, Math.sin(t * 12 + (f.ph > 0 ? 0 : Math.PI))) * 0.13 : 0));
+if (Juego.s.muerta) { g.position.set(P.x, vuela, P.z); g.rotation.y = P.mira; } else { const v = { ...Juego.s, durmiendo: false }; andarFuera(P.m, v, P.x, P.z, P.fase, P.brio, P.mira); if (esVolador(v)) g.position.y += 0.25; }
 
   const f = !P.visita && bolsa.favor?.f === hoy() ? bolsa.favor : null;
   P.cosa.visible = !!f && f.tipo === 'buscar' && !f.tiene;
@@ -419,13 +387,13 @@ function cuadroPueblo() {
   for (const v of P.vecinos) {
     v.marca.visible = P.visita ? false : f ? v.id === (f.tipo === 'llevar' ? f.a : f.de) : !hechosHoy().includes(v.id);
     v.marca.rotation.y = t * 3; v.marca.position.y = 1.9 + Math.sin(t * 3) * 0.1;
-    v.m.grupo.position.y = Math.abs(Math.sin(t * 2 + v.x)) * 0.05;
-    v.m.grupo.rotation.y = Math.hypot(P.x - v.x, P.z - v.z) < 3 ? Math.atan2(P.x - v.x, P.z - v.z) : Math.sin(t * 0.5 + v.x) * 0.5;
+    v.marca.position.x = v.x; v.marca.position.z = v.z; pasear(P, v, dt, P.visita ? 0 : 1.5, v.e);
   }
   pasearMonos(dt);
   if (!P.dentro && !P.visita) recoger();
   cuadroFinca(P, anda);
-  for (const w of P.salvajes) { if (esVolador(w.datos)) w.m.alas.forEach(x => x.g.rotation.y = x.sx * (0.5 + Math.sin(t * 14) * 0.65)); w.m.grupo.position.y = (w.datos.muerta ? 0.35 : esVolador(w.datos) ? 0.4 : 0) + Math.abs(Math.sin(t * 3 + w.x)) * 0.12; w.m.grupo.rotation.y = Math.hypot(P.x - w.x, P.z - w.z) < 4 ? Math.atan2(P.x - w.x, P.z - w.z) : Math.sin(t * 0.6 + w.z); }
+  for (const w of P.salvajes) { if (w.datos.muerta) { w.m.grupo.position.y = 0.35 + Math.abs(Math.sin(t * 3 + w.x)) * 0.12; w.m.grupo.rotation.y = Math.hypot(P.x - w.x, P.z - w.z) < 3 ? Math.atan2(P.x - w.x, P.z - w.z) : Math.sin(t * 0.4 + w.z); } else pasear(P, w, dt, 2, w.datos); }
+  if (!P.dentro) { const cerca = v => Math.abs(v.x - P.x) < 7 && Math.abs(v.z - P.z) < 9; P.cuadro(t, dt, P.x, P.z, [[P.x, P.z, 0.38], ...[...P.vecinos, ...P.monos, ...P.salvajes].filter(cerca).map(v => [v.x, v.z, 0.34])].slice(0, 14)); }
   if (P.dentro) { camara.position.set(P.x * 0.3, 7, 8.2); camara.lookAt(P.x * 0.3, 0, 0); }
   else { camara.position.set(P.x, 5.2, P.z + 6.2); camara.lookAt(P.x, 0.5, P.z - 0.4); }
   moverChispas(dt);

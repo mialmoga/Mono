@@ -213,7 +213,7 @@
     const P = pueblo;
     if (!P || P.enMar) return;
     P.mar ??= armarZona();
-    P.enMar = true; P.dentro = false; P.g.visible = P.interior.visible = false; P.mar.g.visible = true;
+    P.enMar = true; P.dentro = false; P.m.grupo.rotation.set(0, 0, 0); P.g.visible = P.interior.visible = false; P.mar.g.visible = true;
     P.vuelta = [P.x, P.z]; P.x = P.visita ? 0.7 : 0; P.z = 4.6;
     traje(P.m, P.equipo || ''); // abajo se quita la pecera
     $('lcd').classList.remove('adentro'); $('lcd').classList.add('bajoagua');

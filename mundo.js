@@ -52,7 +52,8 @@ const Mundo = (() => {
     }
     geo() { const g = new THREE.BufferGeometry(), f = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); f('position', this.P, 3); f('color', this.C, 3); f('aBase', this.B, 2); g.computeVertexNormals(); return g; }
   }
-  const G = { cono: new THREE.ConeGeometry(1, 1, 7), tubo: new THREE.CylinderGeometry(0.8, 1, 1, 6), bola: new THREE.IcosahedronGeometry(1, 1), piedra: new THREE.IcosahedronGeometry(1, 0), cristal: new THREE.OctahedronGeometry(1, 0), hoja: new THREE.SphereGeometry(1, 6, 4), caja: new THREE.BoxGeometry(1, 1, 1), disco: new THREE.CylinderGeometry(1, 1, 1, 8) };
+  const G = { cono: new THREE.ConeGeometry(1, 1, 7), tubo: new THREE.CylinderGeometry(0.8, 1, 1, 6), bola: new THREE.IcosahedronGeometry(1, 1), piedra: new THREE.IcosahedronGeometry(1, 0), cristal: new THREE.OctahedronGeometry(1, 0), hoja: new THREE.SphereGeometry(1, 6, 4), caja: new THREE.BoxGeometry(1, 1, 1), disco: new THREE.CylinderGeometry(1, 1, 1, 8), dona: new THREE.TorusGeometry(1, 0.32, 5, 12),
+    teja: new THREE.CylinderGeometry(0.92, 1, 1, 5, 1, true, -Math.PI / 2, Math.PI), punta: new THREE.ExtrudeGeometry(new THREE.Shape([[-0.5, 0], [0.5, 0], [0, 1]].map(p => new THREE.Vector2(...p))), { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5).rotateY(Math.PI / 2) };
 
   // --- Lo que crece en cada lugar. L.luz junta los puntos que brillan de noche ---
   const matitas = (L, c, n = 3) => { const x = entre(-0.36, 0.36), z = entre(-0.4, -0.2) * uno([1, -1]); for (let i = 0; i < n; i++) L.pon(G.cono, uno(c), [x + (i - 1) * 0.055, 0.08, z], [0.03, entre(0.14, 0.26), 0.03], [0, 0, (1 - i) * 0.3]); };
@@ -229,5 +230,5 @@ float bRed(vec2 p, float t){ float a = bRuido(p + vec2(t*0.35, -t*0.2) + bRuido(
     acomodar();
     return { ...T, id, D, g, u, sombras, oscuro, visto, descubrir, cuadro, casilla: i => [i % LADO - M, Math.floor(i / LADO) - M], soltar() { escena.remove(g); g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); tv.dispose(); tb.dispose(); } };
   }
-  return { LADO, M, LUGARES, crear, vecinas, distancias, Pila, G };
+  return { PAISAJE, RUIDO, HORAS, LADO, M, LUGARES, crear, vecinas, distancias, Pila, G };
 })();
