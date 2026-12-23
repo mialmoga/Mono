@@ -21,11 +21,12 @@ const GESTOS = {
   festejo: [3.2, (p, k) => { p.y += Math.abs(Math.sin(k * PI2 * 3)) * 0.55; p.ry += sube(Math.min(1, k * 2)) * Math.sin(k * 20) * 0.6; p.brazo(0, 2.1, k); p.boca = 'open'; p.ojos = 0.25; }],
   mariposa: [4.5, (p, k) => { p.ry += Math.sin(k * PI2 * 2) * 0.7; p.ladea = Math.cos(k * PI2 * 2) * 0.2; p.cabeceo = -0.2; p.ojos = 1.25; if (k > 0.55 && k < 0.75) p.y += sube((k - 0.55) / 0.2) * 0.5; }],
   senton: [2.4, (p, k) => { const s = k < 0.12 ? k / 0.12 : k > 0.85 ? (1 - k) / 0.15 : 1; p.rx -= s * 0.22; p.y -= s * 0.05; p.sy -= s * 0.1 - (k > 0.12 && k < 0.22 ? 0.08 : 0); p.sx += s * 0.06; p.patasAdelante = s; p.ojos = k < 0.4 ? 1.35 : null; p.boca = k < 0.4 ? 'open' : 'smile'; p.brazo(0, k < 0.4 ? 1.3 : 0.4, k); }],
+  mirar: [2.6, (p, k) => { p.ry += Math.sin(k * PI2) * 0.8 * Math.min(1, sube(k) * 2); p.cabeceo = -0.12 * sube(k); p.ojos = k > 0.45 && k < 0.5 ? 0.1 : 1.1; p.boca = 'smile'; }],
   sentarse: [2.6, (p, k) => { const s = Math.min(1, sube(k) * 2); p.y -= s * 0.08; p.sy -= s * 0.14; p.sx += s * 0.08; p.patasAdelante = s; }]
 };
 const DE_BEBE = ['senton', 'senton', 'cosquillas', 'curioso', 'sentarse', 'bostezo', 'brinquitos'];
 const DE_CARACTER = { dormilon: ['bostezo', 'bostezo', 'sentarse', 'estirarse', 'curioso', 'mariposa', 'rascarse'], tragon: ['sentarse', 'curioso', 'saludar', 'estornudo', 'cosquillas', 'rascarse', 'hipo'],
-  jugueton: ['maroma', 'bailar', 'trompo', 'saludar', 'sorpresa', 'brinquitos', 'mariposa'], tranquilo: ['estirarse', 'curioso', 'sentarse', 'saludar', 'bostezo', 'mariposa', 'rascarse'] };
+  jugueton: ['maroma', 'bailar', 'trompo', 'saludar', 'sorpresa', 'brinquitos', 'mariposa'], tranquilo: ['mirar', 'mirar', 'estirarse', 'curioso', 'sentarse', 'saludar', 'bostezo', 'mariposa', 'rascarse'] };
 
 // --- Voz ---
 const FORMANTE = { a: [850, 1], e: [620, 1.08], i: [420, 1.2], o: [560, 0.9], u: [380, 0.82] };
@@ -92,11 +93,19 @@ function pose() {
   p.brazo = (lado, angulo, k) => { const a = angulo * Math.min(1, sube(k) * 3); if (lado >= 0) p.brazos[1] = a; if (lado <= 0) p.brazos[0] = a; };
   return p;
 }
+// Cómo camina cada carácter. w = avance del paso, b = qué tanto va caminando (0 a 1), g = con cuántas ganas
+const CAMINAR = {
+  dormilon(p, w, b) { p.alza = 0.035; p.zanca = 0.09; p.cabeceo += b * (0.24 + Math.sin(w * 0.5) * 0.13); p.ladea += b * Math.sin(w * 0.5) * 0.1; p.rz += b * Math.sin(w) * 0.05; p.sy -= b * 0.03; p.ojos ??= b > 0.4 ? 0.42 : null; p.boca ??= b > 0.4 ? 'flat' : null; p.colgar = -0.25 * b; },
+  tragon(p, w, b, g) { const cae = Math.abs(Math.cos(w)); p.alza = 0.1; p.zanca = 0.08; p.rz += b * Math.sin(w) * 0.16 * g; p.x += b * Math.sin(w) * 0.05; p.ry += b * Math.sin(w) * 0.12; p.sy -= b * cae * 0.07; p.sx += b * cae * 0.06; p.ladea -= b * Math.sin(w) * 0.1; p.colgar = 0.7 * b; },
+  jugueton(p, w, b, g) { // con swag
+    const s = Math.sin(w); p.alza = 0.2; p.zanca = 0.16; p.y += b * Math.abs(s) * 0.17 * g; p.sy += b * (Math.abs(s) - 0.5) * 0.1; p.rz += b * s * 0.13 * g; p.ry += b * s * 0.3 * g; p.ladea -= b * s * 0.24 * g; p.cabeceo += b * (Math.sin(w * 2) * 0.1 - 0.06); p.boca ??= b > 0.4 ? 'smile' : null; p.vaiven = b * 0.8; p.colgar = 0.6 * b; if (paseo.corre) p.rx += b * 0.16; },
+  tranquilo(p, w, b, g) { p.alza = 0.09; p.zanca = 0.12; p.y += b * Math.abs(Math.sin(w)) * 0.045; p.rz += b * Math.sin(w) * 0.045 * g; p.ladea += b * Math.sin(w * 0.5) * 0.11; p.cabeceo -= b * 0.06; p.vaiven = b * 0.3; }
+};
 function articula(m, p, anda) {
   if (m.testa) { m.testa.rotation.z = p.ladea; m.testa.rotation.x = p.cabeceo; m.testa.rotation.y = mx * 0.5; }
   m.patas?.forEach(f => {
-    const paso = p.pasos || anda ? Math.max(0, Math.sin(t * 11 + (f.ph > 0 ? 0 : Math.PI))) : 0;
-    f.o.position.y = f.y + paso * 0.13; f.o.position.z = f.z + p.patasAdelante * 0.22;
+    const paso = p.pasos || anda ? Math.max(0, Math.sin((p.fase ?? t * 11) + (f.ph > 0 ? 0 : Math.PI))) : 0, va = p.zanca && anda ? Math.cos(p.fase + (f.ph > 0 ? 0 : Math.PI)) * -p.zanca * paseo.brio : 0;
+    f.o.position.y = f.y + paso * (p.alza ?? 0.13); f.o.position.z = f.z + p.patasAdelante * 0.22 + va;
   });
 }
 let xAntes = 0;
@@ -111,7 +120,7 @@ function cuadroAnima() {
     return;
   }
   if (!c || !s.nacida || s.muerta) return;
-  const g = c.grupo, p = pose(), anda = Math.abs(g.position.x - xAntes) > 0.003; xAntes = g.position.x;
+  const g = c.grupo, p = pose(), bebe = Juego.fase(s) === 'bebé', anda = paseo.brio > 0.15 || Math.abs(g.position.x - xAntes) > 0.003; xAntes = g.position.x;
   if (accion && accion !== antesAccion && ['comer', 'jugar', 'banar'].includes(accion.id)) { const id = accion.id; setTimeout(() => decirVoz(frase(id)), 700); }
   antesAccion = accion;
   if (!s.durmiendo) {
@@ -135,7 +144,11 @@ function cuadroAnima() {
       }
     }
   }
-  if (anda && !gesto && Juego.fase(s) === 'bebé') { p.rz += Math.sin(t * 8) * 0.13; p.ladea = Math.sin(t * 8 + 0.9) * 0.16; p.brazo(0, 1.1, 0.5); if (Math.random() < 0.004) hacerGesto('senton'); } // apenas aprende a caminar
+  if (paseo.brio > 0.02 && !gesto && !s.durmiendo) {
+    const w = p.fase = paseo.fase, b = paseo.brio;
+    if (bebe) { p.y += b * Math.abs(Math.sin(w)) * 0.05; p.rz += b * Math.sin(w) * 0.13; p.ladea = b * Math.sin(w + 0.9) * 0.16; p.brazo(0, 1.1 * b, 0.5); if (Math.random() < 0.004) hacerGesto('senton'); } // apenas aprende a caminar
+    else CAMINAR[Juego.perso(s)](p, w, b, s.n.animo > 75 ? 1.25 : s.n.animo < 35 ? 0.5 : 1);
+  }
   // sigue tu dedo con la mirada
   mx += ((mirada ?? 0) - mx) * 0.15;
   if (mirada !== null && !s.durmiendo) { g.rotation.y = mx * 0.7; p.ojos ??= 1.15; }
@@ -148,6 +161,8 @@ function cuadroAnima() {
   const boca = t < hablando ? (Math.sin(t * 28) > 0 ? 'open' : 'smile') : p.boca;
   if (boca && c.boca[boca]) for (const k in c.boca) c.boca[k].visible = k === boca;
   c.brazos.forEach(b => { const lado = b.ph > 0 ? 1 : 0; if (p.brazos[lado]) b.g.rotation.z = b.base + b.ph * p.brazos[lado]; });
+  // al caminar los brazos cuelgan o se balancean encontrados
+  if (p.colgar || p.vaiven) c.brazos.forEach(b => { b.g.rotation.z += b.ph * (p.colgar || 0) + (p.vaiven || 0) * Math.sin(p.fase); });
   articula(c, p, anda);
 }
 

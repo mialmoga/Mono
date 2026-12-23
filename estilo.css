@@ -398,3 +398,21 @@ body:has(#device[data-material=elemento]) #pedal{text-shadow:0 1px 3px #000,0 0 
 .esculpido #golpes [data-g=especial]{--aro:#77778a;border-radius:23px;background-image:var(--especial,linear-gradient(#777,#777))}
 .esculpido #golpes [data-g=especial].lista{--aro:var(--c,#ff4d9a);background:var(--especial,linear-gradient(#777,#777)) center/100% 100% no-repeat;filter:brightness(1.18)}
 .esculpido #golpes button:active{transform:translateY(3px);filter:brightness(.88);box-shadow:0 0 0 3px var(--aro),0 1px 2px 2px rgba(0,0,0,.5)}
+
+/* Flechitas para pasar de Mono y lista de datos */
+#turno{position:sticky;top:-8px;z-index:2;display:flex;align-items:center;gap:6px;margin:-8px -8px 8px;padding:8px;background:var(--lcd);border-bottom:2px solid #2a351933}
+#turno>div:not(#retratito){flex:1;min-width:0}
+#retratito canvas{display:block;width:56px;height:56px;margin:-6px 0}
+#turno h1{margin:0;overflow-wrap:anywhere}
+#turno button{position:relative;flex:none;width:44px;height:40px;margin:0;padding:0}
+#turno button[hidden]{display:none}
+#turno button::before{content:'';position:absolute;inset:0;margin:auto;width:12px;height:16px;background:currentColor;clip-path:polygon(100% 0,100% 100%,0 50%)}
+#monosigue::before{transform:scaleX(-1)}
+#turno button.llama::after{content:'!';position:absolute;top:-7px;right:-5px;min-width:16px;font-size:11px;line-height:16px;background:#d8432f;color:#fff;text-align:center;animation:llama 1s steps(2) infinite}
+#turno #monoantes.llama::after{right:auto;left:-5px}
+@keyframes llama{50%{transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){#turno button.llama::after{animation:none}}
+#cuantos{margin:6px 0 0;font-size:9px;opacity:.75}
+#datos{margin:12px 4px;text-align:left;font-size:9px;line-height:1.5}
+#datos div{display:grid;grid-template-columns:88px 1fr;gap:8px;padding:5px 0;border-bottom:1px solid #2a351933}
+#datos dd{margin:0;text-align:right;overflow-wrap:anywhere}
