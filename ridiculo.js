@@ -69,7 +69,7 @@ const Ridiculo = (() => {
   const no = e => { const c = activo(e); if (!c) return false; decir(`Está cumpliendo su castigo. Le faltan ${falta(e)}.`); sonar('no'); lcd(); return true; };
   function revisar() {
     for (const e of [...Juego.todas, ...Juego.caja]) {
-      if (!e.cast || activo(e)) continue; const de = e.cast.de; delete e.cast; window.anotarDiario?.(e.id, `Cumplió su castigo${de ? ` contra ${de}` : ''}. ¡Libre al fin!`); Juego.guardar();
+      if (!e.cast || activo(e)) continue; const de = e.cast.de; delete e.cast; if (!e.muerta) Secretas.suma(e, 'c'); window.anotarDiario?.(e.id, `Cumplió su castigo${de ? ` contra ${de}` : ''}. ¡Libre al fin!`); Juego.guardar();
       if (e === Juego.s) { armar(); if (!ocupado() && !e.durmiendo) { hacerGesto('festejo'); corazones(5); decirVoz('¡libre al fin!', true, 'euforia'); } }
     }
   }

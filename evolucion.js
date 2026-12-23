@@ -24,6 +24,7 @@
     document.body.classList.add('peleando'); $('btns').style.visibility = 'hidden';
     Magia.calentarGala(ceremonia.el);
     $('info').textContent = `¡Algo le pasa a ${ceremonia.nombre}!`;
+    if (paso.s) { window.anotarDiario?.(s.id, `¡Despertó su forma secreta! Ahora es ${ceremonia.forma}.`); Chismes.anotar('secreta', s, '', ceremonia.forma); descubrir(); }
     fasesVistas.delete(s.id); // que no lo vuelva a anunciar después
   }
   const unaVez = (k, f) => { if (!ceremonia.hitos[k]) { ceremonia.hitos[k] = 1; f(); } };
@@ -64,10 +65,10 @@
         [523, 523, 523, 659, 784, 659, 784, 1047].forEach((f, i) => nota(f, f, i === 7 ? 0.7 : 0.13, 0.5 + [0, 0.14, 0.28, 0.42, 0.7, 0.98, 1.12, 1.26][i]));
       });
       if (d > BUM + 0.5) unaVez('grito', () => {
-        const que = E.paso.r ? `¡VETERANO ${'★'.repeat(E.paso.r)}!` : `¡AHORA ES ${E.paso.f.toUpperCase()}!`;
+        const que = E.paso.s ? '¡FORMA SECRETA!' : E.paso.r ? `¡VETERANO ${'★'.repeat(E.paso.r)}!` : `¡AHORA ES ${E.paso.f.toUpperCase()}!`;
         Magia.grito(que, el); $('info').textContent = `¡${E.nombre} evolucionó${E.forma ? ': ' + E.forma : ''}!`;
       });
-      if (d > BUM + 2.3 && E.forma) unaVez('forma', () => Magia.grito(`¡Forma ${E.forma.toUpperCase()}!`, el));
+      if (d > BUM + 2.3 && E.forma) unaVez('forma', () => { Magia.grito(E.paso.s ? `¡${E.forma.toUpperCase()}!` : `¡Forma ${E.forma.toUpperCase()}!`, el); if (E.paso.s) { SONIDOS.gana(); for (let i = 0; i < 4; i++) setTimeout(() => explotar((Math.random() - 0.5) * 3, 1.8, 0.4, ['#ffd93d', '#ff5d8f', '#6ee7ff', '#9dff7a', '#ffffff'], 18, 3.2), i * 220); } });
       if (d > BUM + (E.forma ? 3.4 : 2.3) && E.alas) unaVez('alas', () => { Magia.grito('¡LE BROTARON ALAS!', el); SONIDOS.gana(); });
       if (d > BUM + (E.forma ? 3.4 : 2.3) && E.aletas) unaVez('aletas', () => { Magia.grito('¡LE SALIERON ALETAS!', el); SONIDOS.gana(); });
       if (E.alas) b.alas.forEach(x => x.g.rotation.y = x.sx * (0.5 + Math.sin(t * 16) * 0.65));

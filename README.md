@@ -1,65 +1,108 @@
-# Mono 🐒
+<div align="center">
 
-<img src="icono-512.png" width="128" alt="Mono saliendo de su huevo">
+<img src="icono-512.png" width="120" alt="Un monstruito saliendo de su huevo">
 
-Un tamagotchi 3D con pantallita LCD retro. Cada huevo trae un Mono distinto, y en qué se convierte depende de cómo lo cuides.
+# MoNo
 
-Juega aquí: https://mialmoga.github.io/Mono/
+**Mo**nster **No**ises
 
-## Qué tiene
+Un tamagotchi 3D de monstruitos que gruñen, con pantallita LCD retro.
+Gratis, sin anuncios, sin cuentas y sin compras.
 
-**Cuidar y crecer**
-- Comer, dormir, bañar, jugar, entrenar, curar y mimos.
-- Huevo, bebé, niño, joven, adulto, viejo y fantasma. La evolución te espera para que la veas.
-- Compañero eterno o sobreviviente.
-- Crianza con herencia, guardería, caja para guardarlos, diario y panteón.
+### [▶ Jugar ahora](https://mialmoga.github.io/Mono/)
 
-**Tipos especiales**
-- Voladores: alas, doble salto y planeo.
-- Acuáticos: casa submarina, saltos flotados y pecera para andar en tierra.
+<img src="shoots/portada.jpg" alt="Cinco MoNos distintos, cada uno en su carcasa de color">
 
-**El pueblo**
-- Tu casa con muebles, tienda, vecinos con favores y parque con tus otros Monos.
-- Huerto, pesca, bosque y playa.
-- El mar: buceo, 8 peces para coleccionar, perlas, cofre y Don Pulpo.
+*Un regalo de Navidad para los niños de entre 10 y 99 años* 🎁
 
-**Juegos y peleas**
-- Pelea arcade, pelea automática y torneo.
-- Laberinto, Mente, batalla naval, lotería y guerra de cartas.
-- Explorar para hallar huevos y criaturas.
-- Carreritas en kart contra tus otros Monos, o contra un amigo con dos teléfonos y apuesta.
+</div>
 
-**Entre dos teléfonos**
-- Pelear, apostar, criar y jugar.
-- Jefe cooperativo, pueblo juntos, recaditos e intercambio.
+## Cada huevo es una sorpresa
 
-**Además**
-- Tarjetas coleccionables: cada Mono se exporta como un PNG con brillo tornasol que trae sus datos (compártelo como documento).
-- Accesorios, muebles, fondos, carcasas y álbum de cromos.
-- Misiones, medallas, clima y fiestas de temporada.
-- Música con varios sabores y modo de pantalla retro o limpio.
+Ningún MoNo se parece a otro: cambian la forma, los colores, el material (hay de peluche, de cristal, de gomita, de metal…), el carácter y **la voz**. Los gruñidos los inventa el teléfono en el momento, según quién sea y cómo se sienta.
 
-El detalle de cómo se juega está en la **Libretita**, dentro del juego (engrane, abajo de la carcasa).
+Se cuida como los de antes: comer, dormir, bañar, jugar, entrenar, curar y muchos mimos. Va de huevo a bebé, niño, joven, adulto, viejo y fantasma, y en qué se convierte depende de ti. Si lo dejas solo un rato, sale a buscarte y toca el vidrio.
 
-## Instalar
+## Formas secretas
 
-Abre la liga en el teléfono y usa "Agregar a pantalla de inicio". Después de cargar una vez, funciona sin internet.
+<img src="shoots/formas.jpg" width="640" alt="Cuatro formas secretas: luchador, nahual, alebrije y rockstar">
 
-## Jugar con un amigo
+Hay **ocho**, y salen según lo que haya vivido tu MoNo. Aquí se ven cuatro. Cómo se consiguen no lo dice nadie: el Álbum da una pista y ya.
 
-Los dos en el mismo wifi o hotspot y con la misma versión. Uno crea la sala, el otro se une y se escanean los QR (pide permiso de cámara).
+## Un mundo para salir a pasear
 
-## Tus datos
+<table>
+<tr>
+<td align="center"><img src="shoots/pueblo.jpg" width="230" alt="El pueblo"><br><b>El pueblo</b><br>Vecinos chismosos, huerto, pesca, casa con muebles y el OCSO</td>
+<td align="center"><img src="shoots/explorar.jpg" width="230" alt="Explorar"><br><b>Explorar</b><br>Bosque, playa, cueva y nieve, con cofres, huevos y salvajes</td>
+<td align="center"><img src="shoots/mar.jpg" width="230" alt="El mar"><br><b>El mar</b><br>Buceo, peces para coleccionar, perlas y Don Pulpo</td>
+</tr>
+<tr>
+<td align="center"><img src="shoots/pelea.jpg" width="230" alt="Pelea arcade"><br><b>Peleas</b><br>Arcade o automáticas, con poderes, torneo y jefe</td>
+<td align="center"><img src="shoots/carreras.jpg" width="230" alt="Carreras"><br><b>Carreritas</b><br>En kart, con derrapes y objetos</td>
+<td align="center"><img src="shoots/laberinto.jpg" width="230" alt="Laberinto"><br><b>Laberintos</b><br>Tu MoNo aprende a resolverlos practicando</td>
+</tr>
+</table>
 
-Todo se guarda en el navegador de tu teléfono. Si borras los datos del navegador, se pierde.
+También hay gato, piedra, papel o tijera, batalla naval, lotería, guerra de cartas y lluvia de comida.
 
-Haz un respaldo de vez en cuando: **Guardería → Exportar → Respaldo**. Para regalar un Mono sin tus cosas, exporta solo el personaje.
+## Rétalos por WhatsApp
 
-## Para publicarlo o modificarlo
+<img src="shoots/retos.jpg" width="640" alt="Tarjeta de reto y tarjeta del resultado, con el ganador en el podio y el perdedor tirado">
 
-Es HTML, CSS y JavaScript sin compilación: sube la carpeta completa a cualquier hosting estático, como GitHub Pages. Si cambias archivos, sube el número de versión del caché en `sw.js`.
+1. En **Pelear → Retar por tarjeta** sale una imagen con tu MoNo. Mándala como foto.
+2. Tu amigo la abre en **Pelear → Abrir tarjeta**, o escanea el cuadrito con la cámara. Si nunca ha jugado, se le presta un MoNo.
+3. Te regresa otra tarjeta y ves la misma pelea completa en tu teléfono.
 
-Usa [Three.js](https://threejs.org), jsQR y qrcode.js, incluidos en la carpeta.
+Cada persona tiene un solo intento y la tarjeta caduca en 2 días. No hace falta estar conectados al mismo tiempo ni en el mismo lugar.
+
+### El que pierda hace el ridículo
+
+<img src="shoots/ridiculo.jpg" width="640" alt="Orejas de burro, calzón de sombrero, cono de vergüenza y letrero en la espalda">
+
+Se puede pelear por un favor: el que pierde trae puestas 24 horas unas orejas de burro, un calzón de sombrero o un letrero en la espalda. Y todos se acuerdan: los MoNos guardan rencor, piden revancha y los vecinos lo comentan.
+
+## Los que se van, se quedan
+
+<img src="shoots/fantasma.jpg" width="480" alt="Un fantasma convertido en ángel guardián">
+
+Cuando a un MoNo le llega su hora, se despide, te deja una carta y se vuelve fantasma. Entre más días cuida a los demás, más progresa, hasta volverse ángel guardián.
+
+Si prefieres no pasar por eso, al nacer puedes elegir que sea **compañero eterno**.
+
+## Fiestas todo el año
+
+<img src="shoots/fiestas.jpg" width="640" alt="Navidad, Día de Muertos, fiestas patrias y Halloween">
+
+San Valentín, primavera, fiestas patrias, Halloween, Día de Muertos (con el retrato de tu MoNo en la ofrenda), posadas con piñata, Navidad, Año Nuevo y Reyes. También hay clima, día y noche.
+
+## Dos teléfonos juntos
+
+En el mismo wifi o hotspot, y los dos con la misma versión: uno crea la sala, el otro se une y se escanean los QR (pide permiso de cámara). Así pueden pelear en vivo, correr, apostar, criar, intercambiar, pasear por el pueblo del otro y enfrentar a un jefe entre los dos.
+
+Ojo: al rato de despedirse, puede que el MoNo de tu amigo te haya dejado una travesura en casa.
+
+## Instalarlo
+
+Abre [la liga](https://mialmoga.github.io/Mono/) en el teléfono y usa **Agregar a pantalla de inicio**. Después de cargar una vez, funciona sin internet.
+
+Cómo se juega cada cosa está en la **Libretita**, dentro del juego (el engrane, abajo de la carcasa).
+
+## Tus datos son tuyos
+
+Todo se guarda en el navegador de tu teléfono y no se manda a ningún servidor. Por lo mismo, si borras los datos del navegador, se pierde.
+
+**Haz un respaldo de vez en cuando:** Guardería → Exportar → Respaldo completo.
+
+Para regalar un MoNo sin tus cosas, exporta solo el personaje: sale una tarjeta coleccionable en PNG con sus datos adentro. Esa sí mándala **como documento**, porque como foto los pierde.
+
+## Para curiosos
+
+Es HTML, CSS y JavaScript, sin compilar nada. Los monstruos, los escenarios, la música y las voces se generan con código. Usa [Three.js](https://threejs.org), jsQR y qrcode.js, incluidos en la carpeta.
+
+- **Publicarlo:** sube la carpeta completa a cualquier hosting estático, como GitHub Pages.
+- **Modificarlo:** si cambias archivos, sube el número de versión del caché en `sw.js`.
+- **Asomarte:** al final de la dirección puedes poner `?clima=tormenta` o `?fiesta=muertos` para ver el clima o una fiesta sin esperar.
 
 ## Licencia
 

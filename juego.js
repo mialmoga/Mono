@@ -32,7 +32,7 @@ const Juego = (() => {
   function evolucionar() {
     if (!puedeEvolucionar()) return;
     const p = s.pend.shift();
-    if (p.forma) { s.forma = p.forma; (s.ramas ??= {})[p.f] = p.forma; }
+    if (p.forma) { s.forma = p.forma; if (p.f) (s.ramas ??= {})[p.f] = p.forma; }
     if (p.r) s.rango = p.r;
     if (!s.pend.length) delete s.pend;
     guardar(); return p;
@@ -213,6 +213,7 @@ const Juego = (() => {
     const heredada = semilla % 10 < 8 ? perso([a, b][(semilla >>> 4) % 2]) : PERSOS[(semilla >>> 6) % 4];
     Object.assign(h, Mente.heredar(a, b));
     Object.assign(h, { semilla, genes, perso: heredada, tipo: [a, b][(semilla >>> 2) % 2].tipo, padres: nombres, gen: Math.max(a.gen || 1, b.gen || 1) + 1, modo: a.modo });
+    { const [x, y] = [a, b].map(e => Criaturas.genesDe(e.semilla, e.tipo, e.genes)); h.mezcla = x.forma !== y.forma || x.m1 !== y.m1 ? 1 : 0; } // ¿papás distintos?
     for (const p of remoto ? [a] : [a, b]) p.ultimaCria = p.edad;
     g.criaturas.push(h); elegir(g.criaturas.length - 1); window.evento?.('cria'); return true;
   }
@@ -247,6 +248,7 @@ const Juego = (() => {
     (e.rec === undefined || Array.isArray(e.rec) && e.rec.length <= 8 && e.rec.every(r => Array.isArray(r) && num(r[0]) && typeof r[1] === 'string' && r[1].length <= 20)) &&
     (e.riv === undefined || Array.isArray(e.riv) && e.riv.length <= 8 && e.riv.every(r => ['i', 's', 'g', 'p', 'd', 't'].every(k => num(r?.[k])) && typeof r.n === 'string' && r.n.length <= 40 && (r.de === undefined || typeof r.de === 'string' && r.de.length <= 40))) &&
     (e.cast === undefined || typeof e.cast?.a === 'string' && e.cast.a.length <= 20 && num(e.cast.h) && typeof e.cast.de === 'string' && e.cast.de.length <= 40) &&
+    (e.sec === undefined || typeof e.sec === 'object' && e.sec && ['v', 'c', 'x', 'p', 'n', 'nc'].every(k => e.sec[k] === undefined || num(e.sec[k])) && (e.sec.nf === undefined || typeof e.sec.nf === 'string' && e.sec.nf.length <= 12)) && (e.mezcla === undefined || num(e.mezcla)) &&
     ['esp', 'espT', 'espN', 'salvo'].every(k => e[k] === undefined || num(e[k])) &&
     (e.vencidos === undefined || Array.isArray(e.vencidos) && e.vencidos.length <= 60 && e.vencidos.every(num)) &&
     (e.honor === undefined || typeof e.honor === 'object' && e.honor && Object.values(e.honor).every(x => typeof x === 'string')) &&
@@ -256,7 +258,7 @@ const Juego = (() => {
     (e.ppt === undefined || num(e.ppt?.n) && Array.isArray(e.ppt.h) && e.ppt.h.length === 12 && e.ppt.h.every(num)) &&
     (e.diario === undefined || Array.isArray(e.diario) && e.diario.length <= 60 && e.diario.every(r => Array.isArray(r) && num(r[0]) && num(r[1]) && typeof r[2] === 'string' && r[2].length <= 90)) &&
     (e.marca === undefined || e.marca === null || typeof e.marca === 'object' && Array.isArray(e.marca.st)) &&
-    (e.pend === undefined || Array.isArray(e.pend) && e.pend.length <= 8 && e.pend.every(p => (ORDEN.indexOf(p?.f) > 0 || [1, 2, 3].includes(p?.r)) && (p.forma === undefined || EVOLUCIONES.some(x => x.id === p.forma)))) &&
+    (e.pend === undefined || Array.isArray(e.pend) && e.pend.length <= 8 && e.pend.every(p => (ORDEN.indexOf(p?.f) > 0 || [1, 2, 3].includes(p?.r) || p?.s === 1) && (p.forma === undefined || EVOLUCIONES.some(x => x.id === p.forma)))) &&
     (e.rango === undefined || num(e.rango) && e.rango <= 3) && (e.et === undefined || ['ent', 'dul', 'jug', 'sum', 't'].every(k => num(e.et?.[k]))) &&
     (e.padres === undefined || Array.isArray(e.padres) && e.padres.every(x => typeof x === 'string')) && (e.forma === null || EVOLUCIONES.some(x => x.id === e.forma));
 

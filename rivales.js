@@ -10,7 +10,7 @@ const Rivales = (() => {
   function apuntar(e, o, gane) { // devuelve cuántas derrotas vengó, o 0
     const l = e.riv ??= []; let r = con(e, o); const salvaje = !!o.salvaje && !deArena(o);
     if (!r) { if (gane && salvaje) return 0; r = { i: o.id ?? o.semilla, s: o.semilla, n: '', g: 0, p: 0, d: 0, t: 0 }; if (salvaje) r.w = 1; l.push(r); }
-    const debia = r.d; r.n = nombre(o); r.t = Date.now();
+    const debia = r.d; if (gane && debia) Secretas.suma(e, 'v'); r.n = nombre(o); r.t = Date.now();
     if (gane) { r.g++; r.d = 0; } else { r.p++; r.d++; }
     if (gane && debia) window.anotarDiario?.(e.id, r.de ? `¡Revancha! Le ganó a ${r.n} y vengó a ${r.de}.` : `¡Revancha! Por fin le ganó a ${r.n}${debia > 1 ? ` después de ${debia} derrotas` : ''}.`);
     else if (!gane && r.d === 1) window.anotarDiario?.(e.id, `Perdió contra ${r.n}. Se la guardó.`);

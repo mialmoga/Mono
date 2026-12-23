@@ -380,6 +380,7 @@ const Criaturas = (() => {
         else part(casa, G.box, claro, { p: [eje.x, s0, fz - 0.01], s: [0.2, h * 0.55, 0.03], o: 0 });
       },
       etapa(fase) { crecer(inner, piezas, cabeza, forma, fase); },
+      secreto(id) { Secretas.vestir(id, { inner, piezas, testa: piezas.testa, f: cabeza, part, toon, G, borde, col, semilla }); },
       anciano() { // cejas y bigote blancos, colores apagados
         inner.traverse(o => { const m = o.material; if (m?.isMeshToonMaterial) m.color.lerp(new THREE.Color('#b9b6c4'), 0.25); });
         const canas = new THREE.Group(), testa = piezas.testa; (testa || inner).add(canas); if (testa) canas.position.y = -testa.position.y;

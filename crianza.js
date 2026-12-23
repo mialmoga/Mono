@@ -44,7 +44,7 @@ function pintarAlbum() {
   const rejilla = document.createElement('div'); rejilla.className = 'cromos';
   for (const [k, nombre] of todo) {
     const c = document.createElement('figure'), pie = document.createElement('figcaption');
-    pie.textContent = album[k] ? nombre : '???';
+    pie.textContent = album[k] ? nombre : Secretas.PISTA[k.slice(2)] ? `??? ${Secretas.PISTA[k.slice(2)]}` : '???';
     if (album[k]) c.append(retrato(album[k])); else c.append(Object.assign(document.createElement('b'), { textContent: '?' }));
     c.append(pie); rejilla.append(c);
   }

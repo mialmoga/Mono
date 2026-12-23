@@ -1,6 +1,13 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Mono</title>
+<title>MoNo · Monster Noises</title>
+<meta name="description" content="Un tamagotchi 3D gratis, sin anuncios y con monstruitos que gruñen. Cada huevo trae uno distinto.">
+<meta property="og:title" content="MoNo · Monster Noises">
+<meta property="og:description" content="Un tamagotchi 3D gratis y sin anuncios. Cada huevo trae un monstruito distinto.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mialmoga.github.io/Mono/">
+<meta property="og:image" content="https://mialmoga.github.io/Mono/shoots/portada.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1c1b29">
 <link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-lleno-192.png">
 <link rel="stylesheet" href="estilo.css"></head><body>
@@ -72,7 +79,7 @@
 <script src="facciones.js"></script><script src="huevo.js"></script>
 <script src="pro.js"></script><script src="ridiculo.js"></script><script src="espectros.js"></script><script src="criatura.js"></script>
 <script src="tipos.js"></script>
-<script src="evoluciones.js"></script>
+<script src="evoluciones.js"></script><script src="secretas.js"></script>
 <script src="juego.js"></script><script src="cerebro.js"></script><script src="mente.js"></script>
 <script src="peleas.js"></script>
 <script src="qrcode.js"></script>
@@ -156,7 +163,8 @@ function vestir(m, e) {
   });
   if (conAletas(e) && !m.aleteado) { m.aletear(); m.aleteado = true; }
   const cuerpo = new THREE.Group(); cuerpo.add(...m.grupo.children);
-  EVOLUCIONES.find(x => x.id === e.forma)?.vestir(cuerpo, { alto: tam.y, ancho: tam.x, banda: m.banda, poner: (g, col, x, y, z) => poner(cuerpo, g, col, x, y, z) });
+  const formaDe = Secretas.asomo && e === Juego.s ? Secretas.asomo : e.forma; // ?forma=luchador para asomarse
+  EVOLUCIONES.find(x => x.id === formaDe)?.vestir(cuerpo, { secreto: m.secreto, alto: tam.y, ancho: tam.x, banda: m.banda, poner: (g, col, x, y, z) => poner(cuerpo, g, col, x, y, z) });
   m.ponerAcc(Ridiculo.trae(e));
   if (e.rango) for (let i = 0; i < e.rango * 2; i++) { // aura de veterano
     const a = i / (e.rango * 2) * 6.283;

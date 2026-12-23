@@ -59,7 +59,7 @@
   function ficha(e) {
     const m = Criaturas.crear(e.semilla, e.tipo, e.genes), el = Magia.elemento(e), genes = Criaturas.genesDe(e.semilla, e.tipo, e.genes);
     const nombre = e.nacida ? m.nombre : 'Huevo', forma = EVOLUCIONES.find(x => x.id === e.forma)?.nombre;
-    const estrellas = genes.raro || e.rango || e.edad >= 720 ? 3 : e.forma && e.forma !== 'comun' || Juego.fase(e) === 'adulto' ? 2 : 1;
+    const estrellas = Secretas.es(e.forma) || genes.raro || e.rango || e.edad >= 720 ? 3 : e.forma && e.forma !== 'comun' || Juego.fase(e) === 'adulto' ? 2 : 1;
     soltar(m.grupo);
     return { nombre, el, forma, estrellas, tipo: e.nacida ? m.tipo : 'Sorpresa',
       linea: e.nacida ? [m.tipo, e.muerta ? 'fantasma' : Juego.fase(e), forma].filter(Boolean).join(' · ') : 'Todavía no nace',
