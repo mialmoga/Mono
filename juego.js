@@ -74,7 +74,7 @@ const Juego = (() => {
     const antes = etapaEdad(s);
     n.comida = tope(n.comida - 6 * gusto(0) * h * (s.durmiendo ? 0.5 : 1) * (p === 'tragon' ? solito ? 1 : 1.3 : calma) * k);
     n.energia = tope(n.energia + (s.durmiendo ? 30 * (p === 'dormilon' ? 1.3 : 1) : -4 * gusto(8) * (p === 'dormilon' ? 1.3 : calma) * k) * h);
-    n.animo = tope(n.animo - ((s.durmiendo ? 1 : 5) * (p === 'jugueton' ? 1.3 : calma) + (s.enfermo ? 4 : 0)) * h * k);
+    n.animo = tope(n.animo - ((s.durmiendo ? 1 : 5) * (p === 'jugueton' ? 1.3 : calma) + (s.enfermo ? 4 : 0)) * h * k * (g.criaturas.some(e => e.muerta) ? 0.85 : 1)); // un fantasma en casa acompaña
     // Popós: uno cada tantas horas despierto; ensucian y pueden enfermarle
     if (!s.durmiendo) s.popT = (s.popT || 0) + h * k;
     if (s.popT >= 5 * gusto(16)) { s.popT = 0; s.popos = Math.min(4, (s.popos || 0) + 1); }
@@ -101,7 +101,7 @@ const Juego = (() => {
       const r = Math.min(3, 1 + Math.floor((s.edad - 720) / 240));
       if (r > (s.pend?.filter(p => p.r).at(-1)?.r ?? s.rango ?? 0)) (s.pend ??= []).push({ r });
     }
-    if (s.modo === 'sobreviviente' && (s.criticoT >= 48 || s.edad >= 960)) { s.muerta = true; s.durmiendo = false; s.enfermo = false; s.popos = 0; delete s.pend; }
+    if (s.modo === 'sobreviviente' && (s.criticoT >= 48 || s.edad >= 960)) { s.muerta = true; s.adios = s.edad >= 960 ? 'vejez' : 'descuido'; s.durmiendo = false; s.enfermo = false; s.popos = 0; delete s.pend; }
   }
 
   // Avanza todas las criaturas según el reloj
@@ -237,6 +237,8 @@ const Juego = (() => {
     (e.acc === undefined || e.acc === null || typeof e.acc === 'string') &&
     ['popos', 'popT', 'malT', 'dulces'].every(k => e[k] === undefined || num(e[k])) && (e.perso === undefined || PERSOS.includes(e.perso)) &&
     (e.cari === undefined || num(e.cari) && e.cari <= 100) && ['sent', 'vela'].every(k => e[k] === undefined || num(e[k]) && e[k] <= 9) &&
+    (e.adios === undefined || ['vejez', 'descuido', 'duelo'].includes(e.adios)) && (e.abuelo === undefined || typeof e.abuelo === 'string' && e.abuelo.length <= 40) &&
+    (e.carta === undefined || Array.isArray(e.carta) && e.carta.length <= 12 && e.carta.every(x => typeof x === 'string' && x.length <= 160)) &&
     (e.rec === undefined || Array.isArray(e.rec) && e.rec.length <= 8 && e.rec.every(r => Array.isArray(r) && num(r[0]) && typeof r[1] === 'string' && r[1].length <= 20)) &&
     (e.vencidos === undefined || Array.isArray(e.vencidos) && e.vencidos.length <= 60 && e.vencidos.every(num)) &&
     (e.honor === undefined || typeof e.honor === 'object' && e.honor && Object.values(e.honor).every(x => typeof x === 'string')) &&

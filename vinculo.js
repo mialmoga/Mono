@@ -47,6 +47,7 @@
     const l = [], n = e.n, p = Juego.perso(e), otros = Juego.todas.filter(x => x !== e && x.nacida && !x.muerta);
     if (horas - despierto > 5) l.push(alguno(['dormí bien rico', 'soñé contigo', 'ronqué toda la noche']));
     if (e.enfermo) l.push('y me siento mal…'); else if (n.comida < 20) l.push('me gruñe la panza'); else if ((e.popos || 0) >= 2) l.push('no mires el piso…'); else if (n.limpieza < 25) l.push('ya huelo feo');
+    const f = Juego.todas.find(x => x.muerta); if (f && Math.random() < 0.4) l.push(`${nombreDe(f)} me cuidó desde arriba`);
     if (despierto > 1) {
       if (otros.length && Math.random() < 0.6) { const o = nombreDe(alguno(otros)); l.push(alguno([`jugué con ${o}`, `${o} me contó un chisme`, `le gané a ${o} a las carreritas`])); }
       else l.push(alguno({ dormilon: ['me eché tres siestas', 'conté tus pasos y me dormí'], tragon: ['busqué migajas', 'olí la despensa toda la tarde'], jugueton: ['practiqué mis maromas', 'perseguí una mariposa'], tranquilo: ['vi pasar las nubes', 'escuché el viento'] }[p]));
@@ -128,7 +129,7 @@
   window.cuadroVinculo = () => {
     const s = Juego.s;
     if (asomo && (ocupado() || !c || !s.nacida || !$('panel').hidden || accion && accion.id !== 'mimo')) terminar();
-    if (regreso && t > regreso.de && c && !ocupado() && $('panel').hidden) {
+    if (regreso && !s.adios && t > regreso.de && c && !ocupado() && $('panel').hidden) {
       const r = regreso; regreso = null;
       if (r.horas >= RATO) empezar(sentir(s, r.despierto), r); else if (!s.durmiendo && !s.muerta) { hacerGesto('saludar'); decirVoz('¡volviste!', true, 'curioso'); }
     }
@@ -185,7 +186,7 @@
   const descargarAntes = descargar; descargar = tipo => { descargarAntes(tipo); if (tipo === 'respaldo') { bolsa.respaldo = Date.now(); guardarBolsa(); pintarRespaldo(); } };
   function pedirRespaldo() {
     const hoy = new Date().toDateString(); pintarRespaldo();
-    if (ocupado() || !$('panel').hidden || bolsa.respAviso === hoy || !Juego.todas.some(e => e.nacida && e.edad > 48) || Date.now() - (bolsa.respaldo || bolsa.respDesde) < 7 * DIA) return;
+    if (ocupado() || Guiado.paso >= 0 || !$('panel').hidden || bolsa.respAviso === hoy || !Juego.todas.some(e => e.nacida && e.edad > 48) || Date.now() - (bolsa.respaldo || bolsa.respDesde) < 7 * DIA) return;
     bolsa.respAviso = hoy; guardarBolsa();
     tira.innerHTML = `<p>${bolsa.respaldo ? `Tu último respaldo fue ${hace(bolsa.respaldo)}.` : 'Aún no tienes respaldo.'} Si borras los datos del navegador, me pierdes.</p>`;
     for (const [txt, f] of [['Guardar', () => descargar('respaldo')], ['Luego', () => {}]]) { const b = document.createElement('button'); b.textContent = txt; b.onclick = () => { tira.hidden = true; f(); }; tira.append(b); }

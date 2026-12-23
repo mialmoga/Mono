@@ -371,7 +371,7 @@ void main(){
       // los mismos moldes, con los huecos de cada modo: pelea (palanca y tres golpes) y pueblo (palanca al centro)
       const base = lista[1][1], y = by + bh, x = bx + bw / 2;
       lista.push(['bolita', { tam: [60, 60], bola: true, escala: 2 }], ['golpe', { tam: [64, 54], escala: 2.4 }], ['especial', { tam: [96, 46], escala: 2.4 }],
-        ['cascog', { ...base, botones: [[x - 130, y + 70, 0, 56], [x + 83, y + 46, 5, 34], [x + 155, y + 46, 5, 34], [x + 119, y + 103, 25, 29]] }], ['cascop', { ...base, botones: [[x, y + 70, 0, 56]] }]);
+        ['cascog', { ...base, botones: [[x - 130, y + 70, 0, 56], [x + 83, y + 46, 5, 34], [x + 155, y + 46, 5, 34], [x + 119, y + 103, 25, 29]] }], ['cascop', (() => { const a = window.altoGrande() + 24, W = 460 - 2 * GRANDE.lado; return { ...base, tam: [460, GRANDE.arriba + a + GRANDE.abajo], esq: [96, 88, 170], bisel: [230, GRANDE.arriba + a / 2, W / 2, a / 2], botones: [[230, GRANDE.arriba + a + 74, 0, 56]], bocina: false }; })()]);
     }
     // y de una vez lo de las carreras, para que ya esté cuando entres
     lista.push(['cascok', { tam: [460, bh + 60], esq: [40, 40, 40], bisel: [230, 34 + bh / 2, bw / 2, bh / 2], bocina: false, escala: e }], ...['aro', 'radios', 'marcas'].map(p => [p, { tam: [240, 240] }]), ['pedal', { tam: [128, 168] }], ...['domo', 'domol'].map(p => [p, { tam: [112, 112] }]));

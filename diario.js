@@ -55,10 +55,11 @@
 
   // --- la hoja ---
   const hoja = $('diario');
+  const vive = id => [...Juego.todas, ...Juego.caja].find(e => e.id === id);
   function libros() {
     const vivos = [...Juego.todas, ...Juego.caja].filter(e => e.nacida);
     const idos = (bolsa.panteon || []).filter(d => d.diario?.length && !vivos.some(e => e.id === d.id));
-    return [...vivos.map(e => [e.id, nombreDe(e), e.diario]), ...idos.map(d => [d.id, `${d.nombre} (panteón)`, d.diario])];
+    return [...vivos.map(e => [e.id, nombreDe(e), e.diario]), ...idos.map(d => [d.id, `${d.nombre} (panteón)`, d.diario, d])];
   }
   function pintar(id) {
     const l = libros(), el = l.find(x => String(x[0]) === String(id)) || l.find(x => x[0] === Juego.s.id) || l[0];
@@ -70,7 +71,7 @@
       p.append(Object.assign(document.createElement('b'), { textContent: `Día ${Math.floor(r[1] / 24) + 1} · ${fecha(r[0])}` }), document.createElement('br'), String(r[2]));
       return p;
     });
-    hoja.replaceChildren(cual, ...renglones);
+    const T = el[3] || vive(el[0]); hoja.replaceChildren(cual, ...(T?.carta?.length ? [Object.assign(document.createElement('button'), { textContent: 'Leer su carta', onclick: () => Final.mostrarCarta(el[3] || Final.datosDe(T)) })] : []), ...renglones);
   }
   $('verdiario').onclick = () => {
     if (!hoja.hidden) { hoja.hidden = true; return; }

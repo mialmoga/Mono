@@ -1,6 +1,6 @@
 // Power-ups de un solo uso y fondos para la casa
 const PODERES = [['escudo', 'Escudo', 15, 'Recibe menos daño', 'pelea'], ['fuerza', 'Fuerza', 20, 'Pega más fuerte', 'pelea'],
-  ['corazon', 'Corazón', 15, 'Más vida', 'pelea'], ['turbo', 'Turbo', 15, 'Corre más en el laberinto', 'lab']]; // [id, nombre, precio, efecto, dónde]
+  ['corazon', 'Corazón', 15, 'Más vida', 'pelea'], ['broquel', 'Escudo de hierro', 30, 'Aguanta 3 golpes y se rompe', 'pelea'], ['bazuca', 'Bazuca', 40, '3 cohetes por pelea', 'pelea'], ['turbo', 'Turbo', 15, 'Corre más en el laberinto', 'lab']]; // [id, nombre, precio, efecto, dónde]
 const FONDOS = [['pradera', 'Pradera', 0, '#aec582'], ['playa', 'Playa', 30, '#f1d999'], ['bosque', 'Bosque', 30, '#5f9a55'],
   ['nieve', 'Nieve', 40, '#f2f7ff'], ['cuarto', 'Cuarto', 40, '#c98d5a'], ['espacio', 'Espacio', 60, '#8f8aa8'],
   ['azotea', 'Azotea', 70, '#d98a68'], ['cueva', 'Cueva', 80, '#6e5790']];
@@ -26,7 +26,7 @@ $('forma').addEventListener('change', llenarPoderes);
 
 // Seña visible de que alguien trae power-up
 function marcarPoder(grupo, poder) {
-  if (!poder) return;
+  if (!poder || Pro.armar(grupo, poder)) return;
   const color = { escudo: '#7ad1ff', fuerza: '#ff5a2b', corazon: '#ff6f9f', turbo: '#ffe14d' }[poder];
   const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1.05, 1), poder === 'escudo' ? Brillos.burbuja(color, 0.16, 0.7) : new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.28, wireframe: true, depthWrite: false }));
   m.position.y = 0.85; grupo.add(m);
@@ -51,10 +51,11 @@ function extrasTienda() {
     bolsa.monedas -= precio; sonar('nace'); return true;
   };
   const poderes = rejilla(), fondos = rejilla();
-  for (const [id, nombre, precio, efecto] of PODERES) poderes.append(articulo(`${nombre} x${tengo(id)}`, `${efecto}. $${precio}`, false, () => {
+  const conDibujo = (id, b) => { if (Pro.ARMA[id]) b.prepend(miniatura(Pro.ARMA[id]())); return b; };
+  for (const [id, nombre, precio, efecto] of PODERES) poderes.append(conDibujo(id, articulo(`${nombre} x${tengo(id)}`, `${efecto}. $${precio}`, false, () => {
     if (!cobrar(precio)) return;
     bolsa.poderes = { ...bolsa.poderes, [id]: Math.min(99, tengo(id) + 1) }; guardarBolsa(); decir(`Compraste ${nombre}. Elígelo antes de pelear.`);
-  }));
+  })));
   for (const [id, nombre, precio] of FONDOS) {
     const mio = !precio || bolsa.fondos?.includes(id), puesto = (bolsa.fondo || 'pradera') === id;
     const b = articulo(nombre, puesto ? 'Puesto' : mio ? 'Poner' : `$${precio}`, puesto, () => {

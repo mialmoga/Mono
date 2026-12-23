@@ -237,8 +237,9 @@ const Criaturas = (() => {
     const top = f.cy + f.H, k = Math.max(0.75, Math.min(1.15, f.W / 0.7));
     const g = new THREE.Group(); inner.add(g);
     // gorros y lentes siguen a la cabeza
-    if (testa && !['bufanda', 'collar', 'capa', 'alas', 'corbata', 'mochila', 'tutu'].includes(id)) { testa.add(g); g.position.y = -testa.position.y; }
+    if (testa && !['bufanda', 'collar', 'capa', 'alas', 'corbata', 'mochila', 'tutu', ...Pro.CUERPO].includes(id)) { testa.add(g); g.position.y = -testa.position.y; }
     else if (testa?.scale.x > 1) g.scale.set(testa.scale.x * 0.96, 1, testa.scale.x * 0.96); // lo del cuello se ensancha con la cabezota
+    if (Pro.es(id)) return Pro.poner(id, { g, f, k, top, part, toon, borde, G, ojos });
     const cono = (r, h, c, x, y, z, rz = 0) => part(g, new THREE.ConeGeometry(r, h, 8), toon(c), { p: [x, y, z], r: [0, 0, rz], o: 0 })
       .add(new THREE.Mesh(new THREE.ConeGeometry(r + 0.03, h + 0.07, 8), borde));
     const cil = (r, h, c, y) => part(g, G.cyl, toon(c), { p: [0, y, 0], s: [r, h, r], o: 0.04 });

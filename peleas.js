@@ -19,25 +19,26 @@ const Peleas = (() => {
   const forma = e => e.muerta ? 0.9 : 0.7 + 0.3 * (e.n.comida + e.n.energia + e.n.animo + e.n.limpieza) / 400;
 
   function simular(luchadores, estrategias, semilla) {
-    const r = azar(semilla), max = luchadores.map(vidaDe), vida = [...max], turnos = [];
+    const r = azar(semilla), max = luchadores.map(vidaDe), vida = [...max], turnos = [], firmes = luchadores.map(e => e.poder === 'broquel' ? 3 : 0), van = [0, 0];
     const [a, b] = luchadores;
     let q = a.velocidad === b.velocidad ? (r() < 0.5 ? 0 : 1) : a.velocidad > b.velocidad ? 0 : 1;
     while (vida[0] > 0 && vida[1] > 0 && turnos.length < 40) {
       const yo = luchadores[q], otro = luchadores[1 - q], e = estrategias[q];
       const esquiva = Math.max(0.02, Math.min(0.35, 0.08 + (otro.velocidad - yo.velocidad) * 0.004));
       const suerte = r(), evade = r(), variacion = 0.8 + r() * 0.4;
-      let tipo = 'golpe', dano = 0;
-      if (e === 'arriesgar' && suerte < 0.25) tipo = 'falla';
-      else if (evade < esquiva) tipo = 'esquiva';
+      let tipo = 'golpe', dano = 0, bloqueo = 0; const arma = yo.poder === 'bazuca' && [2, 4, 6].includes(++van[q]); // cada dos turnos, un cohete
+      if (!arma && e === 'arriesgar' && suerte < 0.25) tipo = 'falla';
+      else if (!arma && evade < esquiva) tipo = 'esquiva';
       else {
-        if (e === 'arriesgar' && suerte >= 0.75) tipo = 'critico';
+        if (!arma && e === 'arriesgar' && suerte >= 0.75) tipo = 'critico';
         dano = Math.max(1, Math.round((7 + yo.fuerza * 0.25) * variacion * forma(yo) * (tipo === 'critico' ? 2.2 : 1)
           * ESTRATEGIAS[e].ritmo * ESTRATEGIAS[estrategias[1 - q]].ritmo
-          * (ESTRATEGIAS[e].vence === estrategias[1 - q] ? 1.08 : 1) * (yo.poder === 'fuerza' ? 1.35 : 1) * (otro.poder === 'escudo' ? 0.65 : 1)
+          * (ESTRATEGIAS[e].vence === estrategias[1 - q] ? 1.08 : 1) * (yo.poder === 'fuerza' ? 1.35 : 1) * (otro.poder === 'escudo' ? 0.65 : 1) * (arma ? 1.7 : 1)
           * 30 / (30 + otro.defensa * 0.5)));
+        if (firmes[1 - q] > 0) { bloqueo = firmes[1 - q]--; dano = Math.max(1, Math.round(dano * 0.15)); }
         vida[1 - q] = Math.max(0, vida[1 - q] - dano);
       }
-      turnos.push({ quien: q, tipo, dano, vida: [...vida] });
+      turnos.push({ quien: q, tipo, dano, vida: [...vida], ...(arma && { arma }), ...(bloqueo && { bloqueo }) });
       q = 1 - q;
     }
     return { turnos, max, ganador: vida[0] / max[0] >= vida[1] / max[1] ? 0 : 1 };

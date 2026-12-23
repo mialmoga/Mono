@@ -75,7 +75,7 @@ function levantarMuros(L) {
   const hora = $('lcd').dataset.hora, h = !T.farol && Mundo.HORAS[hora], tinte = T.velo || h;
   if (tinte) { const v = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { uC: { value: new THREE.Vector3(...tinte) } }, vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: `varying vec2 vP; uniform vec3 uC; void main(){ gl_FragColor = vec4(mix(uC, vec3(1.0, 0.97, 0.92), (1.0 - smoothstep(0.1, 0.95, length(vP)))*${T.farol || hora === 'noche' ? '0.9' : '0.0'}), 1.0); }` })); v.frustumCulled = false; v.renderOrder = 900; g.add(v); }
   if (P.luz.length) { const ge = new THREE.BufferGeometry(), A = [], C = [], S = []; for (const [x, y, z, c, r] of P.luz) { const k = new THREE.Color(c); A.push(x, y, z); C.push(k.r, k.g, k.b); S.push(r); } ge.setAttribute('position', new THREE.Float32BufferAttribute(A, 3)); ge.setAttribute('aC', new THREE.Float32BufferAttribute(C, 3)); ge.setAttribute('aS', new THREE.Float32BufferAttribute(S, 1));
-    const o = new THREE.Points(ge, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { uT: Brillos.uT, uPx: { get value() { return render.domElement.height * 1.58; } } }, vertexShader: 'attribute vec3 aC; attribute float aS; uniform float uT, uPx; varying vec3 vC; void main(){ vec4 p = modelViewMatrix*vec4(position, 1.0); vC = aC*(0.75 + 0.25*sin(uT*7.0 + position.x*5.0)*sin(uT*4.3 + position.z*3.0)); gl_Position = projectionMatrix*p; gl_PointSize = aS*uPx/-p.z; }', fragmentShader: 'varying vec3 vC; void main(){ float d = length(gl_PointCoord - 0.5)*2.0; gl_FragColor = vec4(vC, pow(max(0.0, 1.0 - d), 2.0)*0.55); }' })); o.frustumCulled = false; o.renderOrder = 901; g.add(o); }
+    const o = new THREE.Points(ge, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { uT: Brillos.uT, uPx: { get value() { return render.domElement.width * 1.58; } } }, vertexShader: 'attribute vec3 aC; attribute float aS; uniform float uT, uPx; varying vec3 vC; void main(){ vec4 p = modelViewMatrix*vec4(position, 1.0); vC = aC*(0.75 + 0.25*sin(uT*7.0 + position.x*5.0)*sin(uT*4.3 + position.z*3.0)); gl_Position = projectionMatrix*p; gl_PointSize = aS*uPx/-p.z; }', fragmentShader: 'varying vec3 vC; void main(){ float d = length(gl_PointCoord - 0.5)*2.0; gl_FragColor = vec4(vC, pow(max(0.0, 1.0 - d), 2.0)*0.55); }' })); o.frustumCulled = false; o.renderOrder = 901; g.add(o); }
   return g;
 }
 
@@ -87,11 +87,13 @@ function ponerMeta() {
 }
 // globito de duda, de «por aquí no» y de alegría
 const GLOBOS = {}; function globito(c) { return GLOBOS[c] ??= (() => { const l = document.createElement('canvas'), x = l.getContext('2d'); l.width = l.height = 64; x.fillStyle = '#1d2614'; x.beginPath(); x.arc(32, 28, 27, 0, 7); x.fill(); x.beginPath(); x.moveTo(22, 48); x.lineTo(32, 64); x.lineTo(42, 48); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(32, 28, 22, 0, 7); x.fill(); x.fillStyle = c === '!' ? '#e8344a' : c === '♥' ? '#ff5d8f' : '#2f6fe0'; x.font = `${c === '♥' ? 34 : 28}px 'Press Start 2P', sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(c, 33, 31); const q = new THREE.CanvasTexture(l); q.encoding = THREE.sRGBEncoding; return q; })(); }
+// el letrerito de «TÚ» que flota sobre el tuyo en las carreras
+function letreroTu(color) { const l = document.createElement('canvas'), x = l.getContext('2d'); l.width = 128; l.height = 96; x.lineJoin = 'round'; x.beginPath(); x.moveTo(12, 10); x.lineTo(116, 10); x.lineTo(116, 60); x.lineTo(84, 60); x.lineTo(64, 86); x.lineTo(44, 60); x.lineTo(12, 60); x.closePath(); x.lineWidth = 14; x.strokeStyle = '#1d2614'; x.stroke(); x.lineWidth = 5; x.strokeStyle = '#ffffff'; x.stroke(); x.fillStyle = color; x.fill(); x.fillStyle = '#ffffff'; x.font = "34px 'Press Start 2P', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('TÚ', 66, 38); const q = new THREE.CanvasTexture(l); q.encoding = THREE.sRGBEncoding; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: q, depthTest: false, transparent: true })); s.renderOrder = 951; escena.add(s); return s; }
 // una patita: cojín y cuatro deditos
 let PATITA = null; const patita = () => PATITA ??= (() => { const P = new Mundo.Pila(), d = new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2); P.base = [0, 0]; P.pon(d, '#ffffff', [0, 0, 0.02], [0.062, 1, 0.05]); for (let i = 0; i < 4; i++) P.pon(d, '#ffffff', [(i - 1.5) * 0.036, 0, -0.05 - (i % 3 ? 0.018 : 0)], [0.019, 1, 0.024]); return P.geo(); })();
 
 // corredores: [{ e, ruta, ritmo }]. ritmo: segundos por paso
-function abrirLaberinto(L, corredores, fin) {
+function abrirLaberinto(L, corredores, fin, yo = 0) {
   irA(null); cerrar(); accion = null;
   const muros = levantarMuros(L); escena.add(muros);
   const meta = ponerMeta(); escena.add(meta);
@@ -104,12 +106,12 @@ function abrirLaberinto(L, corredores, fin) {
     return { ...r, m, huellas: -1, nombre: m.nombre, pisadas: h, globo: g, sombra: s, fase: i, giro: 0, hasta: 0, queja: 0 };
   });
   const mapita = Object.assign(document.createElement('canvas'), { id: 'mapalab', width: 120, height: 120 }); $('pantalla').after(mapita);
-  laber = { L, muros, meta, corredores: todos, marcas: [], t0: t + 2.3, fin, listo: false, mapita, nace: t, mira: null };
+  laber = { L, muros, meta, corredores: todos, marcas: [], t0: t + 2.3, fin, listo: false, mapita, nace: t, mira: null, yo, tu: todos.length > 1 ? letreroTu(COLORES[yo]) : null };
   dibujarMapita(laber);
   suelo.visible = false; // el piso de la casa se encima con el del laberinto
   document.body.classList.add('peleando', 'enlab'); $('salida').hidden = false; $('salir').textContent = 'Salir';
   $('vidas').hidden = todos.length < 2;
-  if (todos.length > 1) [...$('vidas').children].forEach((b, i) => { b.firstChild.textContent = todos[i].nombre; b.lastChild.style.setProperty('--v', '0%'); });
+  if (todos.length > 1) [...$('vidas').children].forEach((b, i) => { b.firstChild.textContent = (i === yo ? '▸ ' : '') + todos[i].nombre; b.classList.toggle('tuyo', i === yo); b.lastChild.style.setProperty('--v', '0%'); });
   SONIDOS.entrada();
 }
 function dibujarMapita(G) {
@@ -117,14 +119,14 @@ function dibujarMapita(G) {
   G.corredores.forEach((r, i) => { x.strokeStyle = G.corredores.length > 1 ? COLORES[i] : '#ffd23f'; x.lineWidth = k * 0.3; x.beginPath(); const d = G.corredores.length > 1 ? (i ? 1.5 : -1.5) : 0; for (let j = 0; j <= Math.max(0, r.huellas); j++) { const [a, b] = q(r.ruta[j]); x[j ? 'lineTo' : 'moveTo'](a + d, b + d); } x.stroke(); });
   x.strokeStyle = '#f4f8e4'; x.lineWidth = 2; x.beginPath(); for (let c = 0; c < n * n; c++) { const [a, b] = q(c), m = k / 2; if (!L.abre[c][1]) { x.moveTo(a + m, b - m); x.lineTo(a + m, b + m); } if (!L.abre[c][2]) { x.moveTo(a - m, b + m); x.lineTo(a + m, b + m); } if (c % n === 0) { x.moveTo(a - m, b - m); x.lineTo(a - m, b + m); } if (c < n) { x.moveTo(a - m, b - m); x.lineTo(a + m, b - m); } } x.stroke();
   const [a, b] = q(L.meta); x.fillStyle = '#ffd93d'; x.beginPath(); x.arc(a, b, k * 0.34, 0, 7); x.fill();
-  G.corredores.forEach((r, i) => { const [a, b] = q(r.ruta[Math.max(0, r.huellas)]); x.fillStyle = '#1d2614'; x.beginPath(); x.arc(a, b, k * 0.38, 0, 7); x.fill(); x.fillStyle = G.corredores.length > 1 ? COLORES[i] : '#ffffff'; x.beginPath(); x.arc(a, b, k * 0.26, 0, 7); x.fill(); });
+  G.corredores.forEach((r, i) => { const [a, b] = q(r.ruta[Math.max(0, r.huellas)]); x.fillStyle = G.corredores.length > 1 && i === G.yo ? '#ffffff' : '#1d2614'; x.beginPath(); x.arc(a, b, k * (G.corredores.length > 1 && i === G.yo ? 0.5 : 0.38), 0, 7); x.fill(); x.fillStyle = G.corredores.length > 1 ? COLORES[i] : '#ffffff'; x.beginPath(); x.arc(a, b, k * 0.26, 0, 7); x.fill(); });
 }
 function salirLaberinto() {
   const G = laber, alMenu = !$('labsel').hidden;
-  G.muros.children.forEach(o => { o.userData.tex?.dispose(); o.material.dispose(); }); soltar(G.muros); soltar(G.meta); G.corredores.forEach(r => { soltar(r.m.grupo); escena.remove(r.pisadas, r.globo); r.pisadas.dispose(); r.pisadas.material.dispose(); r.globo.material.dispose(); soltar(r.sombra); }); G.marcas.forEach(soltar); G.mapita.remove();
+  G.muros.children.forEach(o => { o.userData.tex?.dispose(); o.material.dispose(); }); soltar(G.muros); soltar(G.meta); G.corredores.forEach(r => { soltar(r.m.grupo); escena.remove(r.pisadas, r.globo); r.pisadas.dispose(); r.pisadas.material.dispose(); r.globo.material.dispose(); soltar(r.sombra); }); G.marcas.forEach(soltar); G.mapita.remove(); if (G.tu) { escena.remove(G.tu); G.tu.material.map.dispose(); G.tu.material.dispose(); }
   laber = null; limpiarEfectos(); camara.position.set(0, 2.1, 6.4); camara.lookAt(0, 1, 0);
   suelo.visible = true; $('salir').textContent = textoSalir;
-  document.body.classList.remove('peleando', 'enlab'); $('vidas').hidden = $('salida').hidden = true;
+  document.body.classList.remove('peleando', 'enlab'); $('vidas').hidden = $('salida').hidden = true; [...$('vidas').children].forEach(b => b.classList.remove('tuyo'));
   cambiar();
   alSalirJuego?.(); alSalirJuego = null;
   if (alMenu) { irA('jugar'); $('labsel').hidden = true; $('laberinto').onclick(); }
@@ -151,14 +153,15 @@ function cuadroLab() {
       if (j && j < n) { const regresa = r.ruta[j + 1] === r.ruta[j - 1], cruce = L.abre[c].filter(Boolean).length > 2;
         if (regresa) { r.globo.material.map = globito('!'); r.hasta = t + 0.55; if (t > r.queja) { r.queja = t + 4; if (!mudo && audio?.state === 'running') Voces.decir(audio, r.e, Math.random() < 0.5 ? 'decepcion' : 'curioso', 0.4); else nota(240, 170, 0.1, 0, 'triangle'); } } else if (cruce && t > r.hasta) { r.globo.material.map = globito('?'); r.hasta = t + 0.4; } }
     }
-    if (gane) { r.globo.material.map = globito('♥'); r.hasta = t + 1; } r.globo.visible = t < r.hasta; if (r.globo.visible) { const e = 0.42 * (0.9 + Math.sin(t * 14) * 0.06); r.globo.scale.set(e, e, 1); r.globo.position.set(r.x + 0.24, 1.12 + r.m.grupo.position.y, r.z); }
+    if (gane) { r.globo.material.map = globito('♥'); r.hasta = t + 1; } r.globo.visible = t < r.hasta; if (r.globo.visible) { const e = 0.42 * (0.9 + Math.sin(t * 14) * 0.06); r.globo.scale.set(e, e, 1); r.globo.position.set(r.x + (dos ? 0.42 : 0.24), (dos ? 0.72 : 1.12) + r.m.grupo.position.y, r.z); }
     if (dos) { const cerca = 1 - L.dist[r.ruta[Math.max(0, r.huellas)]] / L.dist[L.inicio]; $('vidas').children[i].lastChild.style.setProperty('--v', Math.round(Math.max(0, Math.min(1, cerca)) * 100) + '%'); }
   });
   if (cambio) dibujarMapita(G);
+  if (G.tu) { const r = G.corredores[G.yo], e = Math.max(0.5, Math.min(1.5, (G.mira?.d ?? 9) * (G.mira && t > G.nace + 2.3 ? 0.085 : 0.16))); G.tu.scale.set(e, e * 0.75, 1); G.tu.position.set(r.x, 0.82 + e * 0.38 + r.m.grupo.position.y * 0.5 + Math.abs(Math.sin(t * 3.4)) * 0.07, r.z - 0.22); }
   // cámara: enseña todo, baja con tu Mono, y al final vuelve a subir
   const n = L.lado, [r1, r2] = G.corredores, foco = G.listo && dos ? G.corredores[G.gana ?? 0] : null, junta = dos && !foco ? Math.hypot(r1.x - r2.x, r1.z - r2.z) : 0, prisa = 1 + Math.max(0, 0.22 - Math.max(...G.corredores.map(r => 1 * r.ritmo))) * 2.4;
   const X = foco ? foco.x : dos ? (r1.x + r2.x) / 2 : r1.x, Z = foco ? foco.z : dos ? (r1.z + r2.z) / 2 : r1.z, lejos = Math.min(n * 1.9, foco ? 4.6 : Math.max(5.7 * prisa, junta * 2.3 + 4.4)), sube = G.listo && !dos ? suaveLab((t - G.fini - 1.3) / 1.4) : 0, baja = suaveLab((t - G.nace - 0.9) / 1.4) * (1 - sube);
-  const M = G.mira ??= { x: X, z: Z, d: lejos }, q = 1 - Math.exp(-dt * 3.4); M.x += (X - M.x) * q; M.z += (Z - M.z) * q; M.d += (lejos - M.d) * (1 - Math.exp(-dt * 2)); const D = n * 2.02 + (M.d - n * 2.02) * baja, cx = M.x * baja, cz = M.z * baja + 0.25 * (1 - baja), an = 0.98 - 0.09 * baja;
+  const M = G.mira ??= { x: X, z: Z, d: lejos }, q = 1 - Math.exp(-dt * 3.4); M.x += (X - M.x) * q; M.z += (Z - M.z) * q; M.d += (lejos - M.d) * (1 - Math.exp(-dt * 2)); const D = n * 2.02 + (M.d - n * 2.02) * baja, cx = M.x * baja, cz = (M.z - (dos ? 0.62 : 0.15)) * baja + 0.25 * (1 - baja), an = 0.98 - 0.09 * baja;
   camara.position.set(cx, D * Math.sin(an), cz + D * Math.cos(an)); camara.lookAt(cx, 0.3 * baja, cz); G.mapita.style.opacity = baja > 0.6 ? 0.92 : 0;
   // al acabar la práctica, se ilumina el camino más corto
   if (G.listo && !dos && sube > 0.5 && !G.ideal) { G.ideal = []; let c = L.inicio; while (c !== L.meta) { G.ideal.push(c); c = [0, 1, 2, 3].filter(d => L.abre[c][d]).map(d => L.vecino(c, d)).find(v => L.dist[v] === L.dist[c] - 1); } G.ideal.forEach(c => { const [x, z] = lugar(L, c), o = new THREE.Mesh(new THREE.SphereGeometry(0.13, 9, 7), new THREE.MeshBasicMaterial({ color: '#ffe14d' })); o.position.set(x, 0.2, z); o.scale.setScalar(0.001); escena.add(o); G.marcas.push(o); }); G.brota = t; }
@@ -186,7 +189,7 @@ function practicarLab() {
 }
 
 // --- Carrera: mismos cerebros y misma semilla dan la misma carrera en los dos teléfonos ---
-function carreraLab(criaturas, semilla, alFinal) {
+function carreraLab(criaturas, semilla, alFinal, yo = 0) { // yo: cuál de los dos es el tuyo
   const L = Cerebro.crear(9, semilla);
   const corridas = criaturas.map((e, i) => {
     const cerebro = e.lab || Cerebro.nuevo(), r = Cerebro.correr(L, cerebro.w, (semilla + i * 991) >>> 0, 600, Cerebro.firmeza(cerebro));
@@ -199,7 +202,7 @@ function carreraLab(criaturas, semilla, alFinal) {
     const g = G.corredores[ganador]; G.gana = ganador; if (!mudo && audio?.state === 'running') Voces.decir(audio, g.e, 'euforia', 0.8, 0.6);
     $('info').textContent = `${corridas[ganador].llego ? `¡Gana ${g.nombre} en ${corridas[ganador].pasos} pasos!` : `Nadie salió. Gana ${g.nombre} por quedar más cerca.`} ${alFinal(ganador) || ''}`;
     SONIDOS.gana(); explotar(g.m.grupo.position.x, 0.9, g.m.grupo.position.z, ['#ff5d8f', '#ffd93d', '#6ee7ff', '#9dff7a'], 30, 3.5);
-  });
+  }, yo);
   return ganador;
 }
 

@@ -8,7 +8,7 @@ const PECES = [['bota', 'Bota vieja', 1, null, 14, '#6b5a4a'], ['sardina', 'Sard
 const DE_BOLSA = [...CULTIVOS, ...PECES].map(x => x[0]);
 const cuantos = id => bolsa.cosecha?.[id] || 0;
 const darCosa = (id, n) => { bolsa.cosecha = { ...bolsa.cosecha, [id]: Math.max(0, Math.min(99, cuantos(id) + n)) }; guardarBolsa(); };
-const diaDeMuertos = (d = new Date()) => d.getMonth() === 9 && d.getDate() >= 28 || d.getMonth() === 10 && d.getDate() <= 2;
+const diaDeMuertos = (d = new Date()) => d.getMonth() === 9 && d.getDate() >= 28 || d.getMonth() === 10 && d.getDate() <= 3;
 
 // Lo que cosechas y pescas aparece en la despensa de la manzana
 window.despensaExtra = () => [...CULTIVOS.map(c => [c[0], c[1], c[5]]), ...PECES.map(p => [p[0], p[1], p[3]])]
@@ -25,7 +25,7 @@ window.platilloExtra = id => {
 function recordar(e) {
   if (!e?.nacida) return;
   const t0 = bolsa.panteon || [], antes = t0.find(x => x.id === e.id);
-  const tumba = { ...antes, id: e.id, nombre: nombreDe(e), dias: +(e.edad / 24).toFixed(1), semilla: e.semilla, tipo: e.tipo, genes: e.genes, diario: e.diario ?? antes?.diario };
+  const tumba = { ...antes, id: e.id, nombre: nombreDe(e), dias: +(e.edad / 24).toFixed(1), semilla: e.semilla, tipo: e.tipo, genes: e.genes, diario: e.diario ?? antes?.diario, carta: e.carta ?? antes?.carta, forma: e.forma };
   bolsa.panteon = antes ? t0.map(x => x === antes ? tumba : x) : [...t0, tumba].slice(-24);
   guardarBolsa();
 }

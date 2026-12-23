@@ -11,14 +11,15 @@ function peleador(e, lado) {
   const m = Criaturas.crear(e.semilla, e.tipo, e.genes); vestir(m, e); m.grupo.scale.multiplyScalar(0.62); escena.add(m.grupo);
   marcarPoder(m.grupo, e.poder);
   const volador = esVolador(e), max = Math.round((e.poder === 'corazon' ? 130 : 100) * (volador ? 0.9 : 1)); // volar cuesta un poco de aguante
-  return { e, m, volador, max, x: lado ? 1.2 : -1.2, y: 0, vy: 0, vida: max, poder: 0, el: Magia.elemento(e), acto: null, t: 0, libre: 0, aturdido: 0, cubre: false, escala: m.grupo.scale.x };
+  return { e, m, firmes: e.poder === 'broquel' ? 3 : 0, balas: e.poder === 'bazuca' ? 3 : 0, volador, max, x: lado ? 1.2 : -1.2, y: 0, vy: 0, vida: max, poder: 0, el: Magia.elemento(e), acto: null, t: 0, libre: 0, aturdido: 0, cubre: false, escala: m.grupo.scale.x };
 }
 // En red: el que creó la sala simula la pelea; el otro solo manda sus controles y la dibuja
-const FX = { letrero, destello, explotar, nota, son: k => SONIDOS[k](),
+const FX = { bum: (x, y, c) => Pro.bum(x, y, 0.4, c), rompe: (x, y) => Pro.rompe(x, y), arma: (i, s) => { Pro.SON[s]?.(); const g = lucha.p[i].m.grupo.userData.arma; if (g) g.golpe = t; }, letrero, destello, explotar, nota, son: k => SONIDOS[k](),
   hechizo: (i, dur) => { const el = lucha.p[i].el; lucha.hechizo = { i, t0: t, dur }; Magia.grito(el.ataque, el); } };
 const ver = (n, ...a) => { FX[n](...a); lucha.ev?.push([n, ...a]); };
 function empezarLucha(mio, rival, red) {
   irA(null); cerrar(); accion = null;
+  if (rival.salvaje && !rival.poder && !red && Math.random() < 0.2) rival = { ...rival, poder: Math.random() < 0.5 ? 'broquel' : 'bazuca' }; // algunos salvajes vienen armados
   lucha = { p: [peleador(mio, 0), peleador(rival, 1)], tiros: [], red, yo: red === 'visita' ? 1 : 0, ev: red === 'host' ? [] : null, envio: 0, remoto: { x: 0, y: 0 }, queda: 60, intro: 1.4, fin: null, antes: performance.now(), piensa: 0, ia: { x: 0 }, temblor: 0 };
   Magia.calentar(...lucha.p.map(f => f.el));
   lucha.agua = lucha.p.every(f => esAcuatico(f.e)); // los dos nadan: se pelea en el fondo del mar
@@ -44,27 +45,29 @@ function atacar(i, tipo) {
     if (f.poder < 100) return;
     const [mec, dur] = f.e.muerta ? ['susto', 1.1] : ESPECIALES[f.el.id];
     f.poder = 0; f.acto = mec; ver('hechizo', i, dur); ver('son', 'critico'); f.libre = 1.2;
-  } else { f.acto = tipo; f.libre = GOLPES[tipo].espera; }
+  } else if (tipo === 'bazuca') { if (!(f.balas > 0)) return; f.balas--; f.acto = 'bazuca'; f.libre = 0.95; }
+  else { f.acto = tipo; f.libre = GOLPES[tipo].espera; }
   f.t = 0; f.dio = false; f.soltados = 0;
 }
 
 function dano(de, a, base, empuje) {
   const L = lucha, f = L.p[de], o = L.p[a];
   let d = base * (1 + (f.e.fuerza || 5) * 0.025) * 30 / (30 + (o.e.defensa || 5) * 0.5);
-  if (o.cubre) d *= 0.2;
+  const hierro = !o.cubre && o.firmes > 0; if (o.cubre) d *= 0.2; else if (hierro) { d *= 0.15; o.firmes--; empuje *= 0.3; }
   d *= (f.e.poder === 'fuerza' ? 1.35 : 1) * (o.e.poder === 'escudo' ? 0.65 : 1);
   d = Math.max(1, Math.round(d)); o.vida = Math.max(0, o.vida - d);
   f.poder = Math.min(100, f.poder + d * 2.2); o.poder = Math.min(100, o.poder + d * 1.6);
   const lado = Math.sign(o.x - f.x) || 1;
-  o.x += lado * (o.cubre ? 0.08 : empuje); if (!o.cubre) { o.aturdido = 0.22; o.acto = null; }
+  o.x += lado * (o.cubre ? 0.08 : empuje); if (!o.cubre && !hierro) { o.aturdido = 0.22; o.acto = null; }
+  if (hierro) { ver('arma', a, 'clanc'); ver('letrero', o.firmes ? '¡CLANC!' : '¡CRAC!', a, !o.firmes); ver('explotar', o.x - lado * 0.45, 0.8 + o.y, 0.7, ['#ffffff', '#ffe27a'], 7, 2.4); if (!o.firmes) ver('rompe', o.x - lado * 0.4, 0.8 + o.y); L.temblor = 0.08; return; }
   ver('letrero', o.cubre ? 'Bloqueo' : '-' + d, a, d >= 14);
   ver('explotar', o.x - lado * 0.2, 0.7 + o.y, 0.5, o.cubre ? ['#9fd8ff', '#ffffff'] : ['#fff27a', '#ffffff', '#ff5d8f'], o.cubre ? 5 : 8 + d, 3);
   L.temblor = o.cubre ? 0.05 : Math.min(0.3, d * 0.015); ver('son', o.cubre ? 'esquiva' : 'golpe');
 }
 
-function proyectil(i, color, x, y, vx, vy, base) {
-  const o = new THREE.Mesh(new THREE.OctahedronGeometry(0.17), new THREE.MeshBasicMaterial({ color }));
-  o.position.set(x, y, 0.2); escena.add(o); lucha.tiros.push({ o, de: i, vx, vy, base, color });
+function proyectil(i, color, x, y, vx, vy, base, cohete) {
+  const o = cohete ? Pro.cohete() : new THREE.Mesh(new THREE.OctahedronGeometry(0.17), new THREE.MeshBasicMaterial({ color }));
+  o.position.set(x, y, 0.2); if (cohete) o.rotation.z = cohete > 0 ? 0 : Math.PI; escena.add(o); lucha.tiros.push({ o, de: i, vx, vy, base, color, cohete });
 }
 
 // Los voladores tienen un segundo salto en el aire y, con la palanca arriba, planean
@@ -98,6 +101,10 @@ function paso(i, mando, dt) {
     if (f.t >= golpe.dur) f.acto = null;
     return;
   }
+  if (f.acto === 'bazuca') {
+    if (!f.dio && f.t > 0.2) { f.dio = true; ver('arma', i, 'lanza'); proyectil(i, '#e9ecf5', f.x + lado * 0.7, 0.8 + f.y, lado * 4.6, 0, 17, lado); ver('explotar', f.x - lado * 0.5, 0.9 + f.y, 0.4, ['#ffffff', '#c9c6d8', '#ffd23f'], 8, 1.8); f.x -= lado * 0.28; L.temblor = 0.12; }
+    if (f.t > 0.5) f.acto = null; return;
+  }
   // Especiales
   if (f.acto === 'zarpazo') {
     f.x += lado * 4.2 * dt * (dist > 0.6 ? 1 : 0);
@@ -127,6 +134,7 @@ function cerebro(dt) {
   if (L.piensa > 0) return;
   L.piensa = (0.16 + Math.random() * 0.2) * (1.8 - (L.nivel ?? 0.67) * 1.2); L.ia = { x: 0, y: 0 };
   if (f.poder >= 100 && Math.random() < 0.5) return atacar(1, 'especial');
+  if (f.balas > 0 && Math.abs(d) > 1.2 && o.y < 0.3 && Math.random() < 0.16) return atacar(1, 'bazuca');
   if (o.acto && Math.abs(d) < 1.5 && Math.random() < 0.3) { L.ia.y = 1; return; }
   if (Math.abs(d) > 1.1) { L.ia.x = Math.sign(d); if (Math.random() < 0.08) L.ia.y = -1; }
   else if (Math.random() < 0.25 + (L.nivel ?? 0.67) * 0.45) atacar(1, Math.random() < 0.65 ? 'golpe' : 'patada');
@@ -146,6 +154,7 @@ function pintarPeleador(f, i) {
   f.m.brazos.forEach(b => b.g.rotation.z = b.base + (f.acto === 'golpe' ? b.ph * k * 2 : f.cubre ? b.ph * 1.3 : 0));
   f.m.patas?.forEach(p => { p.o.position.z = p.z + (f.acto === 'patada' && p.ph > 0 ? k * 0.7 : 0); p.o.position.y = p.y + (f.acto === 'patada' && p.ph > 0 ? k * 0.35 : 0); });
   f.m.ojos.forEach(o => o.scale.y = f.vida <= 0 ? 0.1 : f.aturdido > 0 ? 0.25 : 1);
+  Pro.mover(g, { firmes: f.firmes, cubre: f.cubre, dispara: f.acto === 'bazuca' });
   aletear(f);
 }
 
@@ -167,9 +176,9 @@ function cuadroLucha() {
       paso(0, mio, dt); paso(1, L.red ? L.remoto : L.ia, dt);
       for (let i = L.tiros.length - 1; i >= 0; i--) {
         const s = L.tiros[i], o = L.p[1 - s.de];
-        s.o.position.x += s.vx * dt; s.o.position.y += s.vy * dt; s.o.rotation.y += dt * 10;
+        s.o.position.x += s.vx * dt; s.o.position.y += s.vy * dt; if (!s.cohete) s.o.rotation.y += dt * 10; else if (Math.random() < 0.7) ver('explotar', s.o.position.x - s.cohete * 0.35, s.o.position.y, 0.2, ['#ffffff', '#c9c6d8'], 1, 0.5);
         const toca = Math.abs(s.o.position.x - o.x) < 0.45 && s.o.position.y > o.y && s.o.position.y < o.y + 1.4;
-        if (toca) dano(s.de, 1 - s.de, s.base, 0.12);
+        if (toca) { dano(s.de, 1 - s.de, s.base, s.cohete ? 0.7 : 0.12); if (s.cohete) { ver('bum', s.o.position.x, s.o.position.y); L.temblor = 0.4; } }
         if (toca || Math.abs(s.o.position.x) > 3 || s.o.position.y < 0) { soltar(s.o); L.tiros.splice(i, 1); }
       }
       for (const f of L.p) f.x = Math.max(-1.62, Math.min(1.62, f.x));
@@ -201,10 +210,12 @@ function pintarPoder() {
   Magia.apagar();
 }
 
+const pintarBazuca = f => { const b = $('bazucabtn'), si = f.e.poder === 'bazuca'; b.hidden = !si; if (si) { b.dataset.n = f.balas; b.classList.toggle('vacia', !f.balas); } };
 function marcador() {
   const L = lucha, yo = L.p[L.yo];
   $('info').textContent = `${Math.ceil(Math.max(0, L.queda))} s · Especial ${Math.floor(yo.poder)}%`;
   const b = document.querySelector('[data-g=especial]'); b.classList.toggle('lista', yo.poder >= 100); b.style.setProperty('--c', yo.el.colores[0]);
+  pintarBazuca(yo);
   [...$('vidas').children].forEach((x, i) => x.lastChild.style.setProperty('--v', Math.ceil(L.p[i].vida / L.p[i].max * 10) * 10 + '%'));
 }
 
@@ -237,7 +248,7 @@ zona.addEventListener('pointerdown', e => { zona.setPointerCapture(e.pointerId);
 zona.addEventListener('pointermove', e => { if (zona.hasPointerCapture(e.pointerId)) moverPalanca(e); });
 zona.addEventListener('pointerup', soltarPalanca); zona.addEventListener('pointercancel', soltarPalanca);
 document.querySelectorAll('[data-g]').forEach(x => x.addEventListener('pointerdown', e => { e.preventDefault(); miGolpe(x.dataset.g); }));
-addEventListener('keydown', e => { teclas[e.key] = true; const g = { z: 'golpe', x: 'patada', c: 'especial' }[e.key]; if (g) miGolpe(g); });
+addEventListener('keydown', e => { teclas[e.key] = true; const g = { z: 'golpe', x: 'patada', c: 'especial', v: 'bazuca' }[e.key]; if (g) miGolpe(g); });
 addEventListener('keyup', e => teclas[e.key] = false);
 const miGolpe = g => { if (!lucha) return; if (lucha.jefe) return Jefe.golpe(g); lucha.red === 'visita' ? Red.enviar({ t: 'atq', g }) : atacar(0, g); };
 $('salir').addEventListener('click', () => {
@@ -254,8 +265,8 @@ $('salir').addEventListener('click', () => {
 function mandarEstado() {
   const L = lucha;
   Red.enviar({ t: 'st', q: L.queda, i: L.intro,
-    p: L.p.map(f => [f.x, f.y, f.vida, f.poder, f.acto, f.t, f.aturdido, f.cubre]),
-    b: L.tiros.map(s => [s.o.position.x, s.o.position.y, s.color]), ev: L.ev.splice(0) });
+    p: L.p.map(f => [f.x, f.y, f.vida, f.poder, f.acto, f.t, f.aturdido, f.cubre, f.firmes, f.balas]),
+    b: L.tiros.map(s => [s.o.position.x, s.o.position.y, s.color, s.cohete || 0]), ev: L.ev.splice(0) });
 }
 function mensajeLucha(m) {
   const L = lucha;
@@ -264,16 +275,17 @@ function mensajeLucha(m) {
   if (m.t === 'rindo') { if (L.fin === null) { terminarLucha(L.yo); $('info').textContent = 'Tu rival se salió. ' + $('info').textContent; } return; }
   if (L.red === 'host') {
     if (m.t === 'in') L.remoto = { x: Math.sign(m.x) || 0, y: Math.sign(m.y) || 0 };
-    if (m.t === 'atq' && (m.g === 'especial' || Object.hasOwn(GOLPES, m.g))) atacar(1, m.g);
+    if (m.t === 'atq' && (m.g === 'especial' || m.g === 'bazuca' || Object.hasOwn(GOLPES, m.g))) atacar(1, m.g);
     return;
   }
   if (m.t === 'fin') { if (L.fin === null) terminarLucha(m.gana ? 1 : 0); return; }
   if (m.t !== 'st' || L.fin !== null) return;
   L.queda = m.q; L.intro = m.i;
-  m.p.forEach(([x, y, vida, poder, acto, ft, aturdido, cubre], i) => Object.assign(L.p[i], { meta: x, y, vida, poder, acto, t: ft, aturdido, cubre }));
+  m.p.forEach(([x, y, vida, poder, acto, ft, aturdido, cubre, firmes, balas], i) => Object.assign(L.p[i], { meta: x, y, vida, poder, acto, t: ft, aturdido, cubre, firmes, balas }));
   while (L.tiros.length > m.b.length) soltar(L.tiros.pop().o);
-  m.b.forEach(([x, y, color], i) => {
-    if (!L.tiros[i]) { proyectil(0, color, x, y, 0, 0, 0); }
+  m.b.forEach(([x, y, color, cohete], i) => {
+    if (L.tiros[i] && !!L.tiros[i].cohete !== !!cohete) { soltar(L.tiros[i].o); L.tiros.splice(i, 1); }
+    if (!L.tiros[i]) { proyectil(0, color, x, y, 0, 0, 0, Math.sign(cohete) || 0); L.tiros.splice(i, 0, L.tiros.pop()); }
     L.tiros[i].o.position.set(x, y, 0.2); L.tiros[i].o.material.color.set(color);
   });
   for (const [n, ...a] of m.ev) if (Object.hasOwn(FX, n)) FX[n](...a);
@@ -283,7 +295,7 @@ function dibujarRemoto(dt) {
   const x = Math.sign(palanca.x + (teclas.ArrowRight ? 1 : 0) - (teclas.ArrowLeft ? 1 : 0)), y = teclas.ArrowDown ? 1 : teclas.ArrowUp ? -1 : palanca.y;
   if (L.enviado !== x + ',' + y) { L.enviado = x + ',' + y; Red.enviar({ t: 'in', x, y }); }
   for (const f of L.p) { if (f.meta !== undefined) f.x += (f.meta - f.x) * Math.min(1, dt * 20); if (f.acto) f.t += dt; }
-  for (const s of L.tiros) s.o.rotation.y += dt * 10;
+  for (const s of L.tiros) if (!s.cohete) s.o.rotation.y += dt * 10;
   if (L.intro > 0) $('info').textContent = L.intro > 0.5 ? '¿Listos?' : '¡PELEA!'; else marcador();
 }
 function cortarLucha() {

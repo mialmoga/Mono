@@ -107,7 +107,7 @@ function cuadroPelea() {
     pelea.elementos = quienes.map(e => Magia.elemento(e)); Magia.calentar(...pelea.elementos);
     pelea.guion = res.turnos.map((tu, n) => {
       const remate = n === res.turnos.length - 1 && tu.dano > 0;
-      const tipo = remate ? 'remate' : tu.tipo === 'critico' && criticos++ < 2 ? 'escena' : tu.dano && (n % 3 === 2 || tu.tipo === 'critico') ? 'poder' : '';
+      const tipo = remate ? 'remate' : tu.arma || tu.bloqueo ? '' : tu.tipo === 'critico' && criticos++ < 2 ? 'escena' : tu.dano && (n % 3 === 2 || tu.tipo === 'critico') ? 'poder' : '';
       const carga = tipo === 'remate' ? 1.2 : tipo === 'escena' ? 1 : 0, resto = tipo === 'remate' ? 2.4 : tipo ? 1.5 : TURNO;
       const paso = { desde, carga, resto, tipo }; desde += carga + resto; return paso;
     });
@@ -148,10 +148,13 @@ function cuadroPelea() {
     } else if (paso.tipo === 'remate' || paso.tipo) {
       a.position.y = ida(f) * 0.3; a.rotation.x = -ida(f) * 0.25; a.position.x += d * ida(f) * 0.35;
       magia = [el, paso.tipo === 'remate' ? 2 : 1, f, { x: q ? 1.15 : -1.15, y: 0.1, z: 0 }, { x: q ? -1.15 : 1.15, y: 0, z: 0 }];
+    } else if (turno.arma) { // cohete
+      a.position.x -= d * (f > 0.12 && f < 0.5 ? 0.22 * (1 - (f - 0.12) / 0.38) : 0); if (f > 0.12 && !pelea.cohete && pelea.visto < i) { pelea.cohete = Pro.cohete(); escena.add(pelea.cohete); Pro.SON.lanza(); if (a.userData.arma) a.userData.arma.golpe = t; }
+      if (pelea.cohete) { const k = Math.min(1, (f - 0.12) / 0.38); pelea.cohete.position.set(a.position.x + d * 0.5 + (otro.position.x - a.position.x - d * 0.5) * k, 1 + Math.sin(k * 3.14) * 0.25, 0.4); pelea.cohete.rotation.z = d > 0 ? 0 : Math.PI; if (Math.random() < 0.6) explotar(pelea.cohete.position.x - d * 0.3, pelea.cohete.position.y, 0.4, ['#ffffff', '#c9c6d8'], 1, 0.5); if (f >= 0.5) { soltar(pelea.cohete); pelea.cohete = null; Pro.bum(otro.position.x, 0.9); } }
     } else (i % 3 === 2 ? EXTRAS[i % EXTRAS.length] : ATAQUES[modelos[q].tipoId] || ATAQUES.otro)(a, d, f);
     if (turno.tipo === 'falla' && !cargando) { a.position.set(q ? 1.15 : -1.15, 0, 0); a.rotation.z = ida(f) * 0.9; }
     if (turno.tipo === 'esquiva' && f > 0.25) { otro.position.z = -ida((f - 0.25) * 1.5) * 1.6; otro.position.y = ida((f - 0.25) * 1.5) * 0.7; }
-    const golpeado = turno.dano && f >= 0.5;
+    const golpeado = turno.dano && !turno.bloqueo && f >= 0.5;
     if (golpeado && f < 0.85) {
       otro.position.x += d * (0.85 - f) * 0.8 + Math.sin(t * 70) * 0.08;
       otro.scale.set(0.9, 0.65, 0.9);
@@ -161,7 +164,7 @@ function cuadroPelea() {
       pelea.visto = i;
       const yo = modelos[q].nombre, el = modelos[1 - q].nombre;
       $('info').textContent = { golpe: `${yo} pega.`, critico: `¡Crítico de ${yo}!`, esquiva: `${el} esquiva.`, falla: `${yo} falla.` }[turno.tipo];
-      SONIDOS[turno.tipo]();
+      if (turno.bloqueo) { Pro.SON.clanc(); if (otro.userData.arma) otro.userData.arma.golpe = t; pelea.firmes[1 - q] = turno.bloqueo - 1; $('info').textContent = turno.bloqueo > 1 ? `¡El escudo de ${el} aguantó!` : `¡Se rompió el escudo de ${el}!`; if (turno.bloqueo === 1) Pro.rompe(otro.position.x - d * 0.5, 0.8); } else { SONIDOS[turno.tipo](); if (turno.arma) $('info').textContent = `¡Bazucazo de ${yo}!`; }
       if (turno.dano) {
         if (!mudo && audio) Voces.decir(audio, quienes[1 - q], 'dolor', 0.7, 0.05);
         letrero('-' + turno.dano, 1 - q, turno.tipo === 'critico');
@@ -180,6 +183,7 @@ function cuadroPelea() {
     }
     if (Math.random() < 0.12) explotar(w.position.x, 2.3, 0.3, ['#ff5d8f', '#ffd93d', '#6ee7ff', '#9dff7a'], 5, 1.8);
   }
+  pelea.firmes ??= quienes.map(() => 3); modelos.forEach((m, k) => Pro.mover(m.grupo, { firmes: pelea.firmes[k], cubre: turno?.bloqueo && turno.quien !== k, dispara: turno?.arma && turno.quien === k }));
   camara.position.set(foco * cerca * 0.55 + (Math.random() - 0.5) * temblor, 2.1 - cerca * 0.35 + (Math.random() - 0.5) * temblor, 6.4 - cerca * 1.7);
   if (magia) Magia.cuadro(...magia); else Magia.apagar();
   moverChispas(dt);

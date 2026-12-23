@@ -139,7 +139,7 @@ function saldar(gane, yo, el) {
       real.vencidos = [...(real.vencidos || []), suyo.id].slice(-60); // a ese ya no se le puede volver a ganar el alma
       texto = `Absorbe el alma de ${nombreDe(suyo)}.`;
     } else {
-      Object.assign(real, { muerta: true, durmiendo: false, enfermo: false, popos: 0 });
+      Object.assign(real, { muerta: true, adios: 'duelo', durmiendo: false, enfermo: false, popos: 0 });
       texto = 'Tu Mono ahora es un fantasma.';
     }
   }
@@ -170,7 +170,7 @@ function pelearReto(yo, el, semilla) {
   if (yo.forma === 'laberinto') {
     $('labsel').hidden = true;
     let nota = '';
-    const g = carreraLab(par.map(x => x.criatura), semilla, () => nota);
+    const g = carreraLab(par.map(x => x.criatura), semilla, () => nota, lugar);
     nota = saldar(g === lugar, yo, el); Juego.registrarPelea(quienes[g], quienes[1 - g]);
     return;
   }

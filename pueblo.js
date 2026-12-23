@@ -66,7 +66,7 @@ function armarMueble(id) {
 
 // --- Armar el pueblo y el interior ---
 function hacerPueblo() {
-  const P = Pueblito.hacer({ hora: $('lcd').dataset.hora, navidad: temporada(), fiesta: fiestaAhora(), muertos: diaDeMuertos(), abierta: abierta_zona });
+  const P = Pueblito.hacer({ hora: $('lcd').dataset.hora, navidad: temporada(), fiesta: fiestaAhora(), muertos: diaDeMuertos() || fiestaAhora()?.[0] === 'muertos', abierta: abierta_zona });
   armarFinca(P.g); return P;
 }
 function hacerInterior() {

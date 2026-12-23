@@ -20,7 +20,7 @@ let finura = 1; // el dibujo limpio baja solito si el teléfono no alcanza
     requestAnimationFrame(mirar); const dt = ya - antes; antes = ya;
     if (!limpio || finura <= 0.5 || dt > 300 || $('lcd').classList.contains('hechizo')) { lentos = vistos = 0; return; }
     if (dt > 30) lentos++;
-    if (++vistos >= 90) { if (lentos > 50) { finura = finura > 0.8 ? 0.72 : 0.5; pintarLook(); } lentos = vistos = 0; }
+    if (++vistos >= 90) { if (lentos > 50) { finura = finura > 0.8 ? 0.72 : 0.5; acomodarPantalla(); } lentos = vistos = 0; }
   };
   requestAnimationFrame(mirar); }
 function pintarLook() {

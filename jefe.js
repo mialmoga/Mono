@@ -104,11 +104,11 @@
   function pegarMono(i, base, desde) {
     const L = lucha, f = L.p[i];
     if (!vivo(f) || f.inmune > 0 || f.carga > 0 || L.fx) return;
-    let d = base * 30 / (30 + (f.e.defensa || 5) * 0.5) * (f.cubre ? 0.25 : 1) * (f.e.poder === 'escudo' ? 0.65 : 1);
+    let d = base * 30 / (30 + (f.e.defensa || 5) * 0.5) * (f.cubre ? 0.25 : 1) * (f.e.poder === 'escudo' ? 0.65 : 1); const hierro = !f.cubre && f.firmes > 0; if (hierro) { d *= 0.15; f.firmes--; ver('arma', i, 'clanc'); if (!f.firmes) ver('rompe', f.x, 0.8 + f.y); }
     d = Math.max(1, Math.round(d)); f.vida = Math.max(0, f.vida - d); f.inmune = 0.6;
     f.poder = Math.min(100, f.poder + d * 1.4);
-    ver('letrero', f.cubre ? 'Bloqueo' : '-' + d, i, false);
-    if (!f.cubre) { f.aturdido = 0.3; f.acto = null; f.x += (Math.sign(f.x - desde) || 1) * 0.3; }
+    ver('letrero', f.cubre ? 'Bloqueo' : hierro ? '¡CLANC!' : '-' + d, i, false);
+    if (!f.cubre && !hierro) { f.aturdido = 0.3; f.acto = null; f.x += (Math.sign(f.x - desde) || 1) * 0.3; }
     L.temblor = 0.2; ver('son', f.cubre ? 'esquiva' : 'golpe');
     if (!vivo(f)) { f.acto = null; f.carga = 0; f.rev = 0; ver('aviso', '¡Levántalo!'); }
   }
@@ -116,6 +116,7 @@
   function atacar(i, tipo) {
     const L = lucha, f = L.p[i];
     if (L.fin !== null || L.intro > 0 || !vivo(f) || f.carga > 0 || f.aturdido > 0 || L.fx?.k === 'juntos') return;
+    if (tipo === 'bazuca') { if (!(f.balas > 0) || f.libre > 0) return; f.balas--; f.libre = 0.9; ver('arma', i, 'lanza'); pegarJefe(i, 24, true); ver('bum', L.boss.x, 1.1); L.temblor = 0.35; return; }
     if (tipo === 'especial') {
       if (f.poder < 100) return;
       const o = L.p[1 - i];
@@ -291,6 +292,7 @@
         if (f.carga > 0) { m.position.y += 0.2 + Math.sin(t * 20) * 0.04; m.position.x += Math.sin(t * 55) * 0.03; }
         m.visible = !(f.inmune > 0 && Math.sin(t * 40) > 0.4);
       }
+      Pro.mover(f.m.grupo, { firmes: f.firmes, cubre: f.cubre, dispara: t - (f.m.grupo.userData.arma?.golpe ?? -9) < 0.5 });
       f.m.brazos.forEach(b => b.g.rotation.z = b.base + (f.acto === 'golpe' ? b.ph * k * 2 : f.cubre || f.carga > 0 ? b.ph * 1.3 : 0));
       f.m.ojos.forEach(o => o.scale.y = !vivo(f) ? 0.1 : f.aturdido > 0 ? 0.25 : 1);
       aletear(f);
@@ -323,7 +325,7 @@
   function marcador() {
     const L = lucha, yo = L.p[L.yo], o = L.p[1 - L.yo], barras = $('vidas').children;
     const ayuda = o.carga > 0 && yo.poder >= 100 ? '¡JÚNTALO! ¡Especial!' : !vivo(yo) ? 'Caído… que te levanten' : !vivo(o) ? 'Agáchate junto a tu equipo' : `Especial ${Math.floor(yo.poder)}%`;
-    $('info').textContent = `${Math.ceil(Math.max(0, L.queda))} s · ${ayuda}`;
+    $('info').textContent = `${Math.ceil(Math.max(0, L.queda))} s · ${ayuda}`; pintarBazuca(yo);
     const b = document.querySelector('[data-g=especial]'); b.classList.toggle('lista', yo.poder >= 100); b.style.setProperty('--c', yo.el.colores[0]);
     [L.boss.vida / VIDA_JEFE, L.p[0].vida / L.p[0].max, L.p[1].vida / L.p[1].max].forEach((v, i) => barras[i].lastChild.style.setProperty('--v', Math.ceil(v * 10) * 10 + '%'));
   }
@@ -343,7 +345,7 @@
   function mandar() {
     const L = lucha, B = L.boss;
     Red.enviar({ t: 'st', q: L.queda, i: L.intro,
-      p: L.p.map(f => [f.x, f.y, f.vida, f.poder, f.acto, f.t, f.aturdido, f.cubre, f.carga, f.inmune]),
+      p: L.p.map(f => [f.x, f.y, f.vida, f.poder, f.acto, f.t, f.aturdido, f.cubre, f.carga, f.inmune, f.firmes, f.balas]),
       B: [B.x, B.y, B.vida, B.golpeado], q2: L.plan && [L.plan.k, L.plan.t, L.plan.lado], fx: L.fx && [L.fx.k, L.fx.i, L.fx.t, L.fx.dur],
       b: L.tiros.map(s => [s.o.position.x, s.o.position.y, s.color]), r: L.piedras.map(s => [s.o.position.x, s.o.position.y]), ev: L.ev.splice(0) });
   }
@@ -352,13 +354,13 @@
     if (m.t === 'rindo') { if (L.fin === null) { salir(); decir('Tu equipo se salió. No pasó nada.'); lcd(); } return; }
     if (L.red === 'host') {
       if (m.t === 'in') L.remoto = { x: Math.sign(m.x) || 0, y: Math.sign(m.y) || 0 };
-      if (m.t === 'atq' && (m.g === 'especial' || Object.hasOwn(GOLPES, m.g))) atacar(1, m.g);
+      if (m.t === 'atq' && (m.g === 'especial' || m.g === 'bazuca' || Object.hasOwn(GOLPES, m.g))) atacar(1, m.g);
       return;
     }
     if (m.t === 'fin') { if (L.fin === null) terminar(!!m.gano); return; }
     if (m.t !== 'st' || L.fin !== null || !m.B) return;
     L.queda = m.q; L.intro = m.i;
-    m.p.forEach(([x, y, vida, poder, acto, ft, aturdido, cubre, carga, inmune], i) => Object.assign(L.p[i], { meta: x, y, vida, poder, acto, t: ft, aturdido, cubre, carga, inmune }));
+    m.p.forEach(([x, y, vida, poder, acto, ft, aturdido, cubre, carga, inmune, firmes, balas], i) => Object.assign(L.p[i], { meta: x, y, vida, poder, acto, t: ft, aturdido, cubre, carga, inmune, firmes, balas }));
     const [bx, by, bv, bg] = m.B; Object.assign(L.boss, { meta: bx, y: by, vida: bv, golpeado: bg });
     L.plan = m.q2 && { k: m.q2[0], t: m.q2[1], lado: m.q2[2] };
     L.fx = m.fx && { k: m.fx[0], i: m.fx[1], t: m.fx[2], dur: m.fx[3] };

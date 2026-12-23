@@ -7,7 +7,10 @@ const ARTICULOS = [['gorra', 'Gorra', 15], ['mono', 'Moño', 15], ['fiesta', 'Fi
   ['diadema', 'Diadema', 0], ['guirnalda', 'Guirnalda', 0], ['bigote', 'Bigote', 0], ['bruja', 'Bruja', 0],
   ['brote', 'Brotecito', 20], ['mariposa', 'Mariposa', 25], ['boina', 'Boina', 30], ['corbata', 'Corbatita', 30], ['casco', 'Casco de obra', 35], ['antenitas', 'Antenitas', 35],
   ['conejo', 'De conejo', 40], ['helice', 'Hélice', 45], ['rana', 'De rana', 50], ['mochila', 'Mochila', 50], ['hongo', 'De hongo', 55], ['tutu', 'Tutú', 55],
-  ['pirata', 'Pirata', 60], ['unicornio', 'Unicornio', 90, 12]]; // [id, nombre, precio, cromos necesarios]
+  ['pirata', 'Pirata', 60], ['unicornio', 'Unicornio', 90, 12],
+  ['mariposas', 'Mariposas', 150], ['nubecita', 'Nubecita', 160], ['pollito', 'Pollito', 180], ['pececito', 'Pececito', 190], ['dron', 'Dron', 210], ['disco', 'Bola disco', 230],
+  ['capaheroe', 'Capa de héroe', 250], ['planetas', 'Planetas', 280], ['jetpack', 'Jetpack', 300], ['fuego', 'Corona de fuego', 320], ['arcoiris', 'Arcoíris', 350], ['alasluz', 'Alas de luz', 400]]; // los de lujo se mueven solos (pro.js)
+// [id, nombre, precio, cromos necesarios]
 const CLAVE_TIENDA = 'mono-tienda';
 let bolsa = { monedas: 0, comprados: [] };
 try { bolsa = { ...bolsa, ...JSON.parse(localStorage.getItem(CLAVE_TIENDA)) }; } catch {}
@@ -17,7 +20,9 @@ function pintarTienda() {
   const s = Juego.s, cromos = Object.keys(album).length;
   const saldo = document.createElement('p'); saldo.textContent = `Monedas: ${bolsa.monedas}`;
   const rejilla = document.createElement('div'); rejilla.className = 'cromos';
+  let lujo = false;
   for (const [id, nombre, precio, pide] of ARTICULOS) {
+    if (Pro.es(id) && !lujo) { lujo = true; rejilla.append(Object.assign(document.createElement('p'), { className: 'delujo', textContent: 'De lujo: ¡se mueven solos!' })); }
     if (!precio && !bolsa.comprados.includes(id)) continue; // solo llega de regalo
     const tiene = bolsa.comprados.includes(id), bloqueado = !tiene && pide && cromos < pide;
     const b = document.createElement('button'); b.className = 'articulo'; b.setAttribute('aria-pressed', s.acc === id);

@@ -16,3 +16,17 @@ $('modo').onclick = () => { lcdVerde = !lcdVerde; try { localStorage.setItem('mo
 pintarModo();
 new MutationObserver(() => $('redaviso').textContent = $('redestado').textContent).observe($('redestado'), { childList: true });
 $('cerrargrande').onclick = () => $('cortar').click();
+
+// Pantalla grande: al Explorar y en el Pueblo el juguete se estira para aprovechar el teléfono
+const GRANDE = { lado: 22, arriba: 46, abajo: 158 };
+window.altoGrande = () => { const k = Math.min(1, (innerWidth - 12) / 460), libre = (innerHeight - 12) / k - 56 - GRANDE.arriba - GRANDE.abajo - 24; return Math.round(Math.max(392, Math.min(610, libre))); };
+let engrandada = false;
+function acomodarPantalla() {
+  const si = engrandada, r = si ? window.altoGrande() / 392 : 1;
+  document.documentElement.style.setProperty('--altolcd', window.altoGrande() + 'px');
+  camara.aspect = 1 / r; camara.fov = 2 * Math.atan(Math.tan(35 * Math.PI / 360) * r) * 180 / Math.PI; camara.updateProjectionMatrix();
+  if (typeof pintarLook === 'function') { pintarLook(); if (si) { const n = limpio ? render.domElement.width / Math.sqrt(r) : 200; render.setSize(Math.round(n), Math.round(n * r), false); } }
+  ajustar();
+}
+new MutationObserver(() => { const si = document.body.classList.contains('explorando'); if (si !== engrandada) { engrandada = si; acomodarPantalla(); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+addEventListener('resize', () => { if (engrandada) acomodarPantalla(); });
