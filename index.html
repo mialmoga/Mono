@@ -380,7 +380,7 @@ $('si').onclick = () => pendiente && aplicar();
 $('no').onclick = () => { cerrar(); decir('No se cambió nada.'); lcd(); };
 
 let pelea = null, partida = null, lluvia = null, lucha = null, mapa = null, laber = null, pueblo = null, ceremonia = null, carrera = null;
-function ocupado() { return !!(despide || ceremonia || pelea || partida || lluvia || lucha || mapa || laber || pueblo || carrera); }
+function ocupado() { return !window.escenarioListo || !!(despide || ceremonia || pelea || partida || lluvia || lucha || mapa || laber || pueblo || carrera); }
 for (const i of [0, 1]) for (const [k, v] of Object.entries(Peleas.ESTRATEGIAS)) $('e' + i).add(new Option(v.nombre, k));
 $('pelear').onclick = () => {
   if (!$('retar').hidden) { $('retar').hidden = true; return; }
@@ -503,7 +503,7 @@ $('listo').onclick = () => {
 };
 
 Juego.cargar(); Juego.avanzar(); armar(); lcd();
-setInterval(() => { Juego.avanzar(); if (!ocupado()) { armar(); lcd(); } }, 500);
+setInterval(() => { if (!window.escenarioListo) return; Juego.avanzar(); if (!ocupado()) { armar(); lcd(); } }, 500);
 setInterval(Juego.guardar, 5000);
 document.addEventListener('visibilitychange', () => { Juego.avanzar(); Juego.guardar(); });
 addEventListener('pagehide', Juego.guardar);
@@ -514,7 +514,13 @@ comida.geometry = new THREE.BufferGeometry(); comida.add(comidaNueva);
 const paseo = { alto: 0, x: 0, meta: 0, espera: 2, giro: 0, antes: 0, z: 0, fase: 0, brio: 0, corre: false, plato: 0, de: null };
 // Cada carácter camina a su modo: qué tan rápido va y qué tan seguido da el paso (los movimientos están en anima.js)
 const ANDAR = { dormilon: [0.34, 5], tragon: [0.5, 7], jugueton: [0.95, 10.5], tranquilo: [0.48, 6] };
+// No se dibuja hasta que bajaron todos los archivos, y si un cuadro falla el siguiente lo vuelve a intentar: antes un solo error apagaba el 3D.
+let fallas = 0;
 render.setAnimationLoop(ms => {
+  if (!window.escenarioListo) return;
+  try { dibujarTodo(ms); } catch (err) { if (fallas++ < 5) console.error('CUADRO', err); try { render.render(escena, camara); } catch {} }
+});
+function dibujarTodo(ms) {
   t = ms / 1000;
   const s = Juego.s, d = accion ? t - accion.t0 : 9;
   if (d > 2) accion = null;
@@ -598,7 +604,7 @@ render.setAnimationLoop(ms => {
   if (window.escenarioListo && Minis.cuadro(t)) return;
   window.escenarioListo && Escenario.cuadro(t);
   render.render(escena, camara);
-});
+}
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 <script src="juegos-ui.js"></script>
