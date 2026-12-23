@@ -319,3 +319,27 @@ body:has(#device[data-material=clara]) #pedal,body:has(#device[data-material=cla
 #podio button{font:inherit;font-size:8px;padding:8px}
 body.corriendo #salida{justify-content:flex-end}
 body.corriendo #salida button{font-size:6px;padding:4px}
+
+/* negro ahumado: las tripas a la vista, siempre negro */
+body:has(#device[data-material=negra]) :is(#device,#cabina){--shell:#2a2a35;--shell-d:#07070b;--shell-l:#77778a}
+#device[data-material=negra]{background:var(--placa) center/100% 100% no-repeat;box-shadow:0 22px 44px rgba(0,0,0,.55)}
+#device[data-material=negra]::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;
+  background:radial-gradient(ellipse at 28% 12%,rgba(255,255,255,.3),transparent 32%),rgba(8,8,14,.6);
+  box-shadow:inset 0 0 0 3px rgba(255,255,255,.3),inset -8px -14px 30px rgba(0,0,0,.75),inset 8px 10px 20px rgba(255,255,255,.18)}
+#device[data-material=negra] #btns button{color:rgba(255,255,255,.7);border-color:rgba(255,255,255,.22);background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.55),rgba(70,70,86,.85) 32%,rgba(8,8,12,.92))}
+body:has(#device[data-material=negra]) #volante .aro{border-color:rgba(38,38,50,.9);box-shadow:inset 0 0 0 5px rgba(255,255,255,.16),0 0 0 3px rgba(255,255,255,.28),0 14px 0 rgba(0,0,0,.35)}
+body:has(#device[data-material=negra]) #volante i{background:#3a3a48}
+body:has(#device[data-material=negra]) #pedal{border-color:rgba(255,255,255,.25)}
+/* huevo roto: cascarón con manchas del color de tu Mono, partido a la mitad */
+#device[data-material=huevo]{background:none;box-shadow:none;filter:drop-shadow(0 18px 18px rgba(0,0,0,.5))}
+#device[data-material=huevo]::before,#device[data-material=huevo]::after{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;
+  background:radial-gradient(ellipse 40px 30px at 17% 10%,var(--shell) 96%,transparent 100%),radial-gradient(ellipse 20px 26px at 23% 8%,var(--shell) 96%,transparent 100%),radial-gradient(ellipse 26px 32px at 80% 17%,var(--shell) 96%,transparent 100%),radial-gradient(ellipse 26px 40px at 2% 34%,var(--shell) 96%,transparent 100%),radial-gradient(ellipse 30px 44px at 98% 63%,var(--shell) 96%,transparent 100%),radial-gradient(ellipse 22px 20px at 95% 69%,var(--shell) 96%,transparent 100%),radial-gradient(ellipse 36px 30px at 14% 80%,var(--shell) 96%,transparent 100%),radial-gradient(ellipse 24px 30px at 9% 84%,var(--shell) 96%,transparent 100%),radial-gradient(ellipse 44px 28px at 66% 94%,var(--shell) 96%,transparent 100%),radial-gradient(ellipse 16px 18px at 84% 86%,var(--shell) 96%,transparent 100%),radial-gradient(ellipse 14px 12px at 62% 4%,var(--shell) 96%,transparent 100%),radial-gradient(ellipse 11px 13px at 36% 90%,var(--shell) 96%,transparent 100%),radial-gradient(ellipse 12px 15px at 5% 60%,var(--shell) 96%,transparent 100%),radial-gradient(ellipse 11px 16px at 96% 38%,var(--shell) 96%,transparent 100%),radial-gradient(ellipse 13px 11px at 30% 28%,var(--shell) 96%,transparent 100%),radial-gradient(ellipse 17px 15px at 72% 62%,var(--shell) 96%,transparent 100%),radial-gradient(ellipse 9px 11px at 22% 74%,var(--shell) 96%,transparent 100%),radial-gradient(ellipse 8px 8px at 80% 24%,var(--shell) 96%,transparent 100%),radial-gradient(circle at 30% 18%,#fffdf4,#f4ead0 50%,#d9c9a3 100%);
+  box-shadow:inset -10px -16px 28px rgba(96,70,30,.28),inset 8px 10px 18px rgba(255,255,255,.55)}
+#device[data-material=huevo]::before{clip-path:polygon(0 0,100% 0,100% calc(50% - 10px),97.4% calc(50% + 4px),94.6% calc(50% - 24px),91.6% calc(50% + 8px),87% calc(50% - 18px),76% calc(50% - 2px),65% calc(50% - 24px),54% calc(50% + 6px),43% calc(50% - 20px),32% calc(50% + 4px),22% calc(50% - 26px),13% calc(50% + 0px),8.4% calc(50% - 22px),5.4% calc(50% + 2px),2.6% calc(50% - 30px),0 calc(50% - 12px))}
+#device[data-material=huevo]::after{clip-path:polygon(0 calc(50% + 0px),2.6% calc(50% - 18px),5.4% calc(50% + 14px),8.4% calc(50% - 10px),13% calc(50% + 12px),22% calc(50% - 14px),32% calc(50% + 16px),43% calc(50% - 8px),54% calc(50% + 18px),65% calc(50% - 12px),76% calc(50% + 10px),87% calc(50% - 6px),91.6% calc(50% + 20px),94.6% calc(50% - 12px),97.4% calc(50% + 16px),100% calc(50% + 2px),100% 100%,0 100%)}
+#device[data-material=huevo] .brand{color:#6b5530;text-shadow:0 1px 0 #fff}
+#device[data-material=huevo] #btns button{background:radial-gradient(ellipse 9px 7px at 80% 82%,var(--shell) 96%,transparent),radial-gradient(circle at 35% 28%,#fff,#f4ead0 40%,#c9b88f)}
+body:has(#device[data-material=huevo]) #volante .aro{border-color:#f1e6c8;box-shadow:inset 0 0 0 5px rgba(96,70,30,.2),0 0 0 5px #bba877,0 14px 0 rgba(0,0,0,.35)}
+body:has(#device[data-material=huevo]) #volante b{background:radial-gradient(ellipse 14px 12px at 66% 70%,var(--shell) 96%,transparent),radial-gradient(circle at 35% 28%,#fff,#f4ead0 40%,#c9b88f)}
+body:has(#device[data-material=huevo]) #pedal{background:radial-gradient(ellipse 24px 20px at 28% 22%,var(--shell) 96%,transparent 100%),radial-gradient(ellipse 20px 26px at 78% 58%,var(--shell) 96%,transparent 100%),radial-gradient(ellipse 14px 12px at 12% 62%,var(--shell) 96%,transparent 100%),repeating-linear-gradient(180deg,rgba(96,70,30,.22) 0 9px,transparent 9px 26px) 0 0/100% 78% no-repeat,linear-gradient(180deg,#fffdf4,#f4ead0 50%,#cdbb92)}
+body:has(#device[data-material=huevo]) #pedal{color:#6b5530!important;text-shadow:0 1px 0 #fff}
