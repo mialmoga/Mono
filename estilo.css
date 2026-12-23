@@ -373,3 +373,17 @@ html.esculpida body #pedal.pisado{box-shadow:0 3px 4px rgba(0,0,0,.5)}
 html.esculpida #kobjeto{border:0;background:var(--domo) center/100% 100% no-repeat;box-shadow:0 10px 10px rgba(0,0,0,.45)}
 html.esculpida #kobjeto.lista{background-image:var(--domol);box-shadow:0 10px 10px rgba(0,0,0,.45),0 0 26px rgba(255,70,140,.65)}
 #carcasa[data-avance]::after{content:' (' attr(data-avance) ')';opacity:.75}
+/* carcasas de elemento: la imagen quieta abajo y su luz latiendo encima */
+.esculpido #device[data-material=elemento]::after{display:block;content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;clip-path:none;box-shadow:none;background:var(--brillo) center/100% 100% no-repeat;animation:late-luz 2.6s ease-in-out infinite alternate}
+html.esculpido body.corriendo #device[data-material=elemento]::after{background-image:var(--brillok)}
+@keyframes late-luz{from{opacity:.1}to{opacity:.9}}
+@keyframes chispea{0%,100%{opacity:.15}7%{opacity:1}12%{opacity:.3}18%{opacity:.95}30%{opacity:.2}62%{opacity:.25}66%{opacity:.9}72%{opacity:.2}}
+@keyframes parpadea{0%,6%{opacity:0}9%,46%{opacity:1}48%{opacity:0}50%,88%{opacity:1}92%,100%{opacity:0}}
+.esculpido #device[data-elemento=rayo]::after{animation:chispea 3.1s linear infinite}
+.esculpido #device[data-elemento=sombra]::after{animation:parpadea 7s linear infinite}
+.esculpido #device[data-elemento=planta]::after{animation-duration:1.7s}
+.esculpido #device:is([data-elemento=cosmico],[data-elemento=cristal],[data-elemento=hielo])::after{animation-duration:1.3s}
+.esculpido #device[data-material=elemento] #btns button{color:#fff;text-shadow:0 1px 3px #000,0 0 3px #000}
+.esculpido #device[data-material=elemento] .brand{color:#fff;text-shadow:0 1px 3px #000,0 0 5px rgba(0,0,0,.7)}
+@media (prefers-reduced-motion:reduce){.esculpido #device[data-material=elemento]::after{animation:none!important;opacity:.6}}
+body:has(#device[data-material=elemento]) #pedal{text-shadow:0 1px 3px #000,0 0 5px #000}

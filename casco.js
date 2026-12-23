@@ -2,6 +2,7 @@
 // Cada pieza se dibuja UNA vez (al cambiar de Mono o de material) y se queda como imagen, así no cuesta nada al jugar.
 // Si el teléfono no puede, se quedan las de CSS.
 const Casco = (() => {
+  const ELEMENTO = ['--ce', '--ced', '--cel']; // colores del elemento
   const MATS = { brillante: 0, mate: 1, cromada: 2, clara: 3, negra: 4, huevo: 5 };
   const PIEZAS = { casco: 0, boton: 1, pedal: 2, aro: 3, radios: 4, marcas: 5, domo: 6, domol: 7 };
   const FRAG = `
@@ -26,13 +27,69 @@ float domo(float u, float e){ return pow(max(0.0, 1.0 - pow(1.0 - clamp(u, 0.0, 
 float grieta(vec2 P){ float x = P.x/uTam.x*21.0, k = floor(x), a = az(vec2(k, 3.0)), b = az(vec2(k + 1.0, 3.0)), lado = mod(k, 2.0)*2.0 - 1.0; float y = mix(lado*(5.0 + 12.0*a), -lado*(5.0 + 12.0*b), fract(x)); return P.y - uTam.y*0.5 - y - (ru(P*0.3) - 0.5)*3.0; }
 float mancha(vec2 P, float esc){ vec2 q = P/esc; vec2 c = floor(q); float m = 9.0; for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 g = c + vec2(float(i), float(j)); float h = az(g + 0.5); if(h < 0.42) continue; vec2 o = g + 0.5 + (vec2(az(g + 4.0), az(g + 9.0)) - 0.5)*0.7; float r = 0.14 + 0.3*(h - 0.42); vec2 d = q - o; d.x *= 0.8 + 0.5*az(g + 2.0); m = min(m, length(d) - r); } return (m + (fb(P/esc*5.0) - 0.5)*0.1)*esc; }
 
-float alto(vec2 P){
+#define HUEVO (MAT == 5)
+#if MAT > 19
+// --- Carcasas de elemento, solo para los Monos raros ---
+vec3 vor(vec2 p){ vec2 c = floor(p), f = p - c; float a = 9.0, b = 9.0, id = 0.0; for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 g = vec2(float(i), float(j)); vec2 k = c + g; float h = az(k + 0.5), d = length(g + vec2(h, az(k + 7.5)) - f); if(d < a){ b = a; a = d; id = h; } else if(d < b) b = d; } return vec3(a, b - a, id); }
+float rayita(vec2 p, float s){ return abs(fb(p + s) - 0.5); }
+float orilla(vec2 P){ // 0 en el filo de la pieza
+#if PIEZA == 0
+  return borde(P);
+#elif PIEZA == 2
+  return clamp(-caja(P - uTam*0.5, uTam*0.5 - 1.0, 28.0)/50.0, 0.0, 1.0);
+#elif PIEZA == 3
+  float r = length(P - uTam*0.5); return r < 40.0 ? 1.0 - r/39.0 : 1.0 - abs((r - (uTam.x*0.5 - 21.0))/19.0);
+#else
+  return 1.0 - length(P - uTam*0.5)/(uTam.x*0.5);
+#endif
+}
+vec2 torcer(vec2 P){ return P/42.0 + vec2(ru(P*0.03), ru(P*0.03 + 9.0))*0.7; }
+float relE(vec2 P){
+#if MAT == 20
+  vec3 v = vor(torcer(P)); return min(v.y*15.0, 4.0) + (fb(P*0.10) - 0.5)*3.2;
+#elif MAT == 23
+  vec3 v = vor(P/58.0 + 3.0); return min(v.y*11.0, 3.0) - v.x*5.0;
+#elif MAT == 24
+  float co = rayita(vec2(P.x*0.060, P.y*0.013 + ru(P*0.02)*0.5), 0.0), mu = smoothstep(0.50, 0.60, fb(P*0.021 + 4.0)); return min(co*34.0, 3.6)*(1.0 - mu) + mu*(2.6 + (ru(P*0.45) + ru(P*0.9))*1.5);
+#elif MAT == 27
+  float o = orilla(P) + (fb(P*0.03) - 0.5)*0.10; vec3 v = vor(P/27.0); return o < 0.13 ? (fb(P*0.12) - 0.5)*5.0 : o < 0.24 ? 0.0 : min(v.y*13.0, 4.0) - v.x*5.5;
+#else
+  return 0.0;
+#endif
+}
+#if MAT == 25
+vec2 ojos(vec2 P){ // x: qué tanto es ojo, y: pupila
+  vec2 q = P/vec2(64.0, 54.0); vec2 c = floor(q); float h = az(c + 2.5); if(h < 0.42) return vec2(0.0); vec2 f = (fract(q) - 0.5 - (vec2(az(c + 4.0), az(c + 6.0)) - 0.5)*0.25)*vec2(64.0, 54.0); float t = 1.15 + 0.65*az(c + 8.0); f /= t; f.x = abs(f.x) - 7.0; f.y += f.x*0.22; float d = length(f*vec2(1.0, 1.5)) - 4.6; return vec2(1.0 - smoothstep(-0.8, 0.8, d), 1.0 - smoothstep(0.7, 1.7, abs(f.x))); }
+#endif
+// la luz propia de cada elemento: va en la imagen y otra vez encima, latiendo
+vec3 emite(vec2 P){
+#if MAT == 20
+  vec3 v = vor(torcer(P)); float g = 1.0 - smoothstep(0.02, 0.13, v.y), ca = smoothstep(0.30, 0.62, fb(P*0.014 + 2.0)); return (vec3(1.0,0.20,0.02)*g + vec3(1.0,0.62,0.12)*g*g*0.9 + vec3(0.5,0.5,0.3)*pow(g, 6.0))*ca + vec3(0.75,0.10,0.01)*exp(-v.y*7.0)*0.5*ca;
+#elif MAT == 21
+  vec2 q = P*0.022; float a = 1.0 - abs(ru(q*1.6 + vec2(ru(q*2.3)*1.5, 0.0))*2.0 - 1.0); return vec3(0.45,0.9,1.0)*pow(a, 7.0)*0.55*smoothstep(0.18, 0.4, P.y/uTam.y);
+#elif MAT == 22
+  float w = ru(P*0.02)*0.9; float a = rayita(P*0.0105 + w*0.25, 0.0), b = rayita(P*0.019 + w*0.3, 11.0), c = rayita(P*0.031, 23.0); float m = gl(a, 0.006) + gl(b, 0.006)*0.75 + gl(c, 0.007)*0.35, h = gl(a, 0.035) + gl(b, 0.03)*0.6; return vec3(1.0,0.95,0.62)*m + vec3(0.62,0.42,1.0)*h*0.42;
+#elif MAT == 23
+  vec2 q = P*0.4; float h = az(floor(q)); vec2 f = fract(q) - 0.5; return vec3(0.9,0.98,1.0)*step(0.985, h)*(1.0 - smoothstep(0.1, 0.5, length(f)))*1.1;
+#elif MAT == 24
+  vec2 q = P/38.0; vec2 c = floor(q); float h = az(c + 1.5); vec2 f = (fract(q) - 0.5 - (vec2(az(c + 3.0), az(c + 5.0)) - 0.5)*0.5)*38.0; return vec3(0.85,1.0,0.35)*step(0.62, h)*(gl(length(f), 1.5) + gl(length(f), 5.0)*0.35); // luciérnagas
+#elif MAT == 25
+  vec2 o = ojos(P); return mix(vec3(1.0,0.80,1.0), vec3(0.45,0.0,0.65), o.y)*o.x;
+#elif MAT == 26
+  vec3 c = vec3(0.0); for(int i=0;i<3;i++){ float e = 9.0 + float(i)*8.0; vec2 q = P/e + float(i)*5.0; vec2 k = floor(q); float h = az(k + 0.5); vec2 f = abs(fract(q) - 0.5 - (vec2(az(k + 2.0), az(k + 4.0)) - 0.5)*0.6)*e; float s = step(0.86 + 0.02*float(i), h); c += mix(vec3(0.75,0.85,1.0), vec3(1.0,0.75,0.95), az(k + 6.0))*s*(gl(length(f), 0.7 + float(i)*0.35) + (i == 2 ? 0.8*gl(f.x*f.y, 0.8)*gl(length(f), 5.0) : 0.0)); } return c;
+#else
+  vec2 q = P/21.0; vec2 k = floor(q); float h = az(k + 0.5); vec2 f = abs(fract(q) - 0.5)*21.0; return vec3(1.0)*step(0.84, h)*(gl(length(f), 0.9) + 0.9*gl(f.x*f.y, 0.7)*gl(length(f), 5.5))*step(0.26, orilla(P));
+#endif
+}
+#endif
+
+float altoB(vec2 P){
 #if PIEZA == 0
   float u = borde(P), h = 58.0*domo(u, 2.5); vec2 c = (P - uTam*0.5)/uTam; h -= dot(c, c)*(uMat > 1.5 && uMat < 2.5 ? 46.0 : 64.0);
   h -= 1.6*gl(u*uEsq2.x - 15.0, 1.3)*step(uBocina, 1.5); // la unión de las dos tapas
   float s = caja(P - uBisel.xy, uBisel.zw, 24.0); h += 3.2*gl(s - 7.0, 5.0) - 5.0*(1.0 - smoothstep(-1.0, 4.0, s));
   if(uBocina > 0.5){ for(int i=0;i<3;i++){ float d = length(P - uB[i]); h += 1.8*gl(d - 39.5, 3.0) - 6.0*(1.0 - smoothstep(32.0, 38.0, d)); } }
-  if(uMat > 4.5){ float g = abs(grieta(P)); h -= 7.0*(1.0 - smoothstep(4.0, 9.0, g)); h += (fb(P*0.05) - 0.5)*2.4 - 0.12*smoothstep(0.7, 0.9, ru(P*0.6)); }
+  if(HUEVO){ float g = abs(grieta(P)); h -= 7.0*(1.0 - smoothstep(4.0, 9.0, g)); h += (fb(P*0.05) - 0.5)*2.4 - 0.12*smoothstep(0.7, 0.9, ru(P*0.6)); }
   return h;
 #elif PIEZA == 1
   float d = length(P - uTam*0.5)/(uTam.x*0.5); return uTam.x*0.30*domo(1.0 - d, 2.2) - 2.6*(1.0 - smoothstep(0.0, 0.72, d))*uTam.x/60.0;
@@ -40,7 +97,7 @@ float alto(vec2 P){
   float s = -caja(P - uTam*0.5, uTam*0.5 - 1.0, 28.0), h = 15.0*domo(s/17.0, 2.2); float z = 1.0 - smoothstep(-2.0, 3.0, caja(P - vec2(uTam.x*0.5, 63.0), vec2(uTam.x*0.5 - 15.0, 50.0), 14.0));
   h -= 3.0*z; float y = mod(P.y - 13.0, 20.0) - 10.0; float a = 1.0 - smoothstep(-1.0, 1.5, caja(vec2(P.x - uTam.x*0.5, y), vec2(uTam.x*0.5 - 23.0, 5.5), 5.5)); h += 5.5*a*z; return h;
 #elif PIEZA == 3
-  float r = length(P - uTam*0.5), R = uTam.x*0.5, t = (r - (R - 21.0))/19.0; float h = 19.0*sqrt(max(0.0, 1.0 - t*t)); if(uMat > 4.5) h += (fb(P*0.25) - 0.5)*1.0;
+  float r = length(P - uTam*0.5), R = uTam.x*0.5, t = (r - (R - 21.0))/19.0; float h = 19.0*sqrt(max(0.0, 1.0 - t*t)); if(HUEVO) h += (fb(P*0.25) - 0.5)*1.0;
   float d = r/39.0; float m = d < 1.0 ? 20.0*domo(1.0 - d, 2.4) - 2.5*gl(r - 29.0, 1.6) : 0.0; return max(h, m);
 #elif PIEZA == 4
   vec2 p = P - uTam*0.5; float m = 99.0; for(int i=0;i<3;i++){ float a = i == 0 ? 0.0 : i == 1 ? 3.14159 : 1.5708; vec2 q = vec2(p.x*cos(a) + p.y*sin(a), -p.x*sin(a) + p.y*cos(a)); float w = 21.0 - 9.0*smoothstep(25.0, 92.0, q.x); float s = max(abs(q.y) - w, max(-q.x, q.x - 106.0)); s = max(s, -caja(q - vec2(67.0, 0.0), vec2(15.0, 5.5), 5.5)); m = min(m, s); } m = min(m, length(p) - 47.0); return 8.0*domo(-m/5.0, 2.0);
@@ -48,6 +105,21 @@ float alto(vec2 P){
   return 0.0;
 #else
   float d = length(P - uTam*0.5)/(uTam.x*0.5), b = d*1.2; float h = 24.0*domo(1.0 - b, 2.1); return d > 0.835 ? 9.0*domo((1.0 - d)/0.16, 2.0) : h - 3.0*gl((d - 0.835)*56.0, 2.0);
+#endif
+}
+float alto(vec2 P){
+#if MAT > 19 && (PIEZA < 4)
+  float k = 1.0;
+  #if PIEZA == 1
+    return altoB(P) + relE(P*1.7 + 90.0)*0.35;
+  #elif PIEZA == 0
+    k = smoothstep(1.0, 9.0, caja(P - uBisel.xy, uBisel.zw, 24.0)); if(uBocina > 0.5) for(int i=0;i<3;i++) k *= smoothstep(40.0, 47.0, length(P - uB[i]));
+  #elif PIEZA == 2
+    k = smoothstep(0.0, 4.0, caja(P - vec2(uTam.x*0.5, 63.0), vec2(uTam.x*0.5 - 15.0, 50.0), 14.0));
+  #endif
+  return altoB(P) + relE(P)*k*smoothstep(0.0, 0.05, orilla(P));
+#else
+  return altoB(P);
 #endif
 }
 float dentro(vec2 P){ // orilla suave de cada pieza
@@ -79,13 +151,16 @@ void main(){
   { // lo que gira con el volante: agarraderas con costura, marca de arriba y la carita del centro
     vec2 p = P - uTam*0.5; float r = length(p), R = uTam.x*0.5, a = atan(p.x, -p.y), t = (r - (R - 21.0))/19.0; vec4 o = vec4(0.0); float en = 1.0 - smoothstep(0.93, 1.0, abs(t));
     float g = min(abs(abs(a) - 1.15), 9.0), mg = (1.0 - smoothstep(0.40, 0.408, g))*en; float cos_ = gl(g*R - 0.36*R, 1.1)*step(0.5, fract(t*3.2 + 0.25)); float pun = step(0.9, 1.0 - length(fract(vec2(a*20.0, t*4.5)) - 0.5)*0.55)*step(g, 0.33);
-    vec3 cg = uMat > 4.5 ? uC*0.55 : vec3(0.045, 0.045, 0.06); o = vec4(cg*mg*0.86, mg*0.86); o.rgb += vec3(0.9,0.85,0.7)*cos_*mg*0.75; o.rgb *= 1.0 - pun*0.5;
+    vec3 cg = HUEVO ? uC*0.55 : vec3(0.045, 0.045, 0.06); o = vec4(cg*mg*0.86, mg*0.86); o.rgb += vec3(0.9,0.85,0.7)*cos_*mg*0.75; o.rgb *= 1.0 - pun*0.5;
     float m = (1.0 - smoothstep(0.1, 0.106, abs(a)))*en; vec3 cm = vec3(1.0, 0.86, 0.32); o = mix(o, vec4(cm*0.9, 0.9), m); o.rgb *= 1.0 - 0.8*m*gl((abs(a) - 0.062)*R, 1.2);
-    p.y += 1.0; float ca = min(length(p*vec2(1.0, 1.06)) - 13.5, min(length(p - vec2(-14.0, -1.0)) - 5.5, length(p - vec2(14.0, -1.0)) - 5.5)); float me = 1.0 - smoothstep(-0.6, 0.6, ca); vec3 cc = uMat > 1.5 && uMat < 2.5 || uMat > 4.5 ? vec3(0.16,0.12,0.16) : mix(uCd*0.45, vec3(0.1,0.05,0.12), 0.35);
+    p.y += 1.0; float ca = min(length(p*vec2(1.0, 1.06)) - 13.5, min(length(p - vec2(-14.0, -1.0)) - 5.5, length(p - vec2(14.0, -1.0)) - 5.5)); float me = 1.0 - smoothstep(-0.6, 0.6, ca); vec3 cc = uMat > 1.5 && uMat < 2.5 || HUEVO ? vec3(0.16,0.12,0.16) : mix(uCd*0.45, vec3(0.1,0.05,0.12), 0.35);
     o = mix(o, vec4(cc*0.85, 0.85), me); vec2 q = vec2(abs(p.x), p.y); float ho = min(length((q - vec2(4.6, -2.5))*vec2(1.0, 0.85)) - 5.2, length((p - vec2(0.0, 5.0))*vec2(0.8, 1.15)) - 5.6); float mh = 1.0 - smoothstep(-0.6, 0.6, ho); o = mix(o, vec4(uCl, 1.0), mh); float oj = min(length(q - vec2(4.4, -1.8)) - 1.7, max(abs(length(p - vec2(0.0, 4.2)) - 3.4) - 0.7, 4.8 - p.y)); o = mix(o, vec4(cc*0.7, 1.0), 1.0 - smoothstep(-0.5, 0.5, oj));
     gl_FragColor = o; return; }
 #endif
   if(al < 0.002){ gl_FragColor = vec4(0.0); return; }
+#if CAPA == 1 && MAT > 19
+  { float k = smoothstep(1.0, 9.0, caja(P - uBisel.xy, uBisel.zw, 24.0)); if(uBocina > 0.5) for(int i=0;i<3;i++) k *= smoothstep(32.0, 38.0, length(P - uB[i])); k *= smoothstep(0.02, 0.10, orilla(P)); vec3 E = min(emite(P), vec3(1.0))*al*k; gl_FragColor = vec4(E, max(E.r, max(E.g, E.b))); return; }
+#endif
   float e = 0.7, h = alto(P); vec2 G = vec2(alto(P + vec2(e, 0.0)) - alto(P - vec2(e, 0.0)), alto(P + vec2(0.0, e)) - alto(P - vec2(0.0, e)))/(2.0*e);
   vec3 N = normalize(vec3(-G.x, G.y, 1.0)), L = normalize(vec3(-0.45, 0.72, 0.62)), r = vec3(2.0*N.z*N.xy, 2.0*N.z*N.z - 1.0);
   float F = 0.04 + 0.96*pow(1.0 - N.z, 4.0), dif = max(dot(N, L), 0.0), wr = 0.5 + 0.5*dot(N, L), sp = pow(max(dot(N, normalize(L + vec3(0.0,0.0,1.0))), 0.0), 60.0);
@@ -103,6 +178,47 @@ void main(){
 #endif
 #if PIEZA > 5
   bool aroM = length(P - uTam*0.5)/(uTam.x*0.5) > 0.835; if(aroM) mat = 6.0;
+#endif
+  #if MAT > 19
+  if(mat > 19.5){
+    vec3 E = emite(P); float o = orilla(P);
+  #if MAT == 20
+    float t = fb(P*0.05); col = mix(vec3(0.10,0.075,0.08), vec3(0.27,0.20,0.19), t)*(0.35 + 0.95*wr)*ao; col += vec3(0.5,0.13,0.03)*smoothstep(0.2, -0.9, N.y)*0.5 + cuarto(r, 0.28)*0.05; col += E*0.85;
+  #elif MAT == 21
+    float ola = 0.17 + 0.012*sin(P.x*0.045) + 0.007*sin(P.x*0.11 + 2.0), y = P.y/uTam.y - ola; float hay = smoothstep(-0.003, 0.003, y);
+    vec3 agua = mix(vec3(0.16,0.66,0.95), vec3(0.02,0.16,0.55), clamp(y*1.25, 0.0, 1.0)); agua += E*0.8; float bu = 0.0, br = 0.0; for(int i=0;i<2;i++){ float e = 24.0 + 26.0*float(i); vec2 q = P/e; vec2 k = floor(q); float h = az(k + 1.5 + float(i)*4.0); vec2 f = (fract(q) - 0.5 - (vec2(az(k + 3.0), az(k + 5.0)) - 0.5)*0.4)*e; float R = e*(0.08 + 0.13*fract(h*9.0)), s = step(0.62, h), d = length(f); bu = max(bu, s*gl(d - R, 1.1)); br = max(br, s*(1.0 - smoothstep(0.0, R*0.35, length(f - vec2(-0.35, -0.4)*R)))); }
+    agua += vec3(0.7,0.95,1.0)*bu*0.6 + vec3(1.0)*br*0.8; col = mix(vec3(0.62,0.82,0.92)*(0.7 + 0.4*wr), agua, hay); col += vec3(1.0)*gl(y, 0.007)*0.75 + vec3(0.8,0.95,1.0)*gl(y - 0.018, 0.010)*0.25; col *= 0.72 + 0.4*wr; col += vec3(0.35,0.8,1.0)*pow(max(0.0, dot(N.xy, vec2(0.55, -0.83))), 2.0)*0.6; col *= mix(0.7, 1.0, ao); col += cuarto(r, 0.014)*(F + 0.10) + vec3(1.0)*sp*0.35;
+  #elif MAT == 22
+    col = mix(vec3(0.05,0.04,0.12), vec3(0.17,0.10,0.33), fb(P*0.012 + 5.0))*(0.5 + 0.8*wr); col += E*0.95; col += vec3(0.45,0.30,0.9)*pow(1.0 - N.z, 1.5)*0.55; col *= mix(0.6, 1.0, ao); col += cuarto(r, 0.014)*(F + 0.08) + vec3(1.0)*sp*0.3;
+  #elif MAT == 23
+    vec3 v = vor(P/58.0 + 3.0); float esc = fb(P*0.05)*0.55 + fb(P*0.19)*0.45, es = smoothstep(0.62, 0.84, esc + 0.42*(1.0 - smoothstep(0.0, 0.34, o)) - 0.02); col = mix(vec3(0.10,0.42,0.78), vec3(0.62,0.90,1.0), clamp(v.z*0.7 + 0.35*wr, 0.0, 1.0))*(0.45 + 0.7*wr); col += vec3(0.55,0.85,1.0)*(1.0 - smoothstep(0.0, 0.05, v.y))*0.65; float gr = rayita(P*0.016, 31.0); col += vec3(0.8,0.95,1.0)*gl(gr, 0.007)*0.45;
+    col += vec3(0.4,0.8,1.0)*pow(max(0.0, dot(N.xy, vec2(0.55, -0.83))), 2.0)*0.5; col *= mix(0.65, 1.0, ao); col += cuarto(r, 0.03)*(F + 0.11) + vec3(1.0)*sp*0.45; col = mix(col, vec3(0.93,0.98,1.0)*(0.62 + 0.42*wr), es*0.85) + E*0.6;
+  #elif MAT == 24
+    float co = rayita(vec2(P.x*0.060, P.y*0.013 + ru(P*0.02)*0.5), 0.0), mu = smoothstep(0.50, 0.60, fb(P*0.021 + 4.0)); vec3 cor = mix(vec3(0.20,0.11,0.06), vec3(0.55,0.35,0.19), smoothstep(0.0, 0.16, co))*(0.8 + 0.4*ru(vec2(P.x*0.5, P.y*0.05))); vec3 mus = mix(vec3(0.14,0.33,0.07), vec3(0.50,0.72,0.18), ru(P*0.5)*0.6 + ru(P*0.13)*0.4); col = mix(cor, mus, mu)*(0.38 + 0.82*wr)*ao;
+    #if PIEZA == 0 || PIEZA == 3
+    for(int i=0;i<2;i++){ float s = float(i); // enredaderas por los lados
+      #if PIEZA == 0
+      float x0 = (i == 0 ? 20.0 : uTam.x - 20.0) + sin(P.y*0.034 + s*2.0)*9.0 + pow(abs(P.y/uTam.y - 0.5)*2.0, 6.0)*(i == 0 ? 60.0 : -60.0), l = P.x - x0, y = P.y;
+      #else
+      vec2 z = P - uTam*0.5; float an = atan(z.y, z.x), l = length(z) - (uTam.x*0.5 - 21.0) - sin(an*7.0 + s*3.14)*9.0, y = an*100.0;
+      #endif
+      float g = 1.0 - smoothstep(1.7, 2.7, abs(l)); col *= 1.0 - 0.4*gl(l - 2.5, 3.5); col = mix(col, vec3(0.20,0.50,0.12)*(1.1 - l*0.22), g); float k = floor(y/19.0), sg = mod(k, 2.0)*2.0 - 1.0; vec2 h = vec2(l*sg, (y - (k + 0.5)*19.0)); h = vec2(h.x*0.85 + h.y*0.5, h.y*0.85 - h.x*0.5) - vec2(8.0, 0.0); float ho = abs(h.y) - 4.6*sqrt(max(0.0, 1.0 - h.x*h.x/64.0)); float hm = (1.0 - smoothstep(-0.7, 0.5, ho))*step(abs(h.x), 8.0); col = mix(col, mix(vec3(0.24,0.62,0.16), vec3(0.62,0.90,0.30), step(0.0, h.y))*(0.6 + 0.5*wr)*(1.0 - 0.35*gl(h.y, 0.7)), hm); }
+    #endif
+    { vec2 q = P/52.0; vec2 c = floor(q); float h = az(c + 0.7); vec2 f = (fract(q) - 0.5 - (vec2(az(c + 2.0), az(c + 6.0)) - 0.5)*0.45)*52.0; float d = length(f), an = atan(f.y, f.x), pe = 8.0*(0.55 + 0.45*abs(cos(an*2.5 + h*9.0))); if(h > 0.60){ col *= 1.0 - 0.35*(1.0 - smoothstep(6.0, 11.0, length(f - vec2(1.5, 2.5)))); vec3 cf = fract(h*17.0) < 0.4 ? vec3(1.0,0.55,0.75) : fract(h*17.0) < 0.7 ? vec3(1.0,0.97,0.90) : vec3(0.78,0.60,1.0); col = mix(col, cf*(0.68 + 0.05*d), 1.0 - smoothstep(-0.7, 0.5, d - pe)); col = mix(col, vec3(1.0,0.80,0.20), 1.0 - smoothstep(1.9, 2.8, d)); } } // florecitas
+    col += E*0.4; col += cuarto(r, 0.3)*0.04;
+  #elif MAT == 25
+    float hu = fb(P*0.014 + vec2(ru(P*0.018), ru(P*0.018 + 7.0))*1.6); col = vec3(0.022,0.012,0.045) + vec3(0.42,0.10,0.72)*pow(hu*1.25, 4.0)*0.95 + vec3(0.75,0.30,1.0)*gl(hu - 0.55, 0.018)*0.28; col *= 0.6 + 0.7*wr; col += vec3(0.55,0.22,0.95)*pow(1.0 - N.z, 1.8)*0.75; col *= mix(0.6, 1.0, ao); col += cuarto(r, 0.012)*(F + 0.10) + vec3(0.9,0.8,1.0)*sp*0.4;
+  #elif MAT == 26
+    vec2 z = (P - uTam*vec2(0.5, 0.60))/uTam.x; z = vec2(z.x*0.94 + z.y*0.34, (z.y*0.94 - z.x*0.34)*1.25); float d = length(z), an = atan(z.y, z.x) - log(d + 0.05)*2.4; float br = pow(0.5 + 0.5*cos(an*2.0), 2.2)*exp(-d*1.6), ne = fb(P*0.013 + 3.0), nb = fb(P*0.021 + 9.0); col = mix(vec3(0.02,0.015,0.08), vec3(0.10,0.06,0.30), ne); col += vec3(0.95,0.35,0.80)*pow(ne*1.25, 4.0)*0.75 + vec3(0.20,0.45,1.0)*pow(nb*1.25, 4.0)*0.85; col += mix(vec3(0.55,0.50,1.0), vec3(1.0,0.75,0.95), nb)*br*(0.45 + nb)*0.95; col += E; col *= 0.7 + 0.42*wr; col += vec3(0.50,0.45,1.0)*pow(1.0 - N.z, 1.8)*0.6; col *= mix(0.65, 1.0, ao); col += cuarto(r, 0.013)*(F + 0.09) + vec3(1.0)*sp*0.3;
+  #else
+    float oo = o + (fb(P*0.03) - 0.5)*0.10; vec3 v = vor(P/27.0); if(oo < 0.13){ col = mix(vec3(0.26,0.23,0.24), vec3(0.58,0.52,0.48), fb(P*0.07))*(0.35 + 0.85*wr)*ao; }
+    else if(oo < 0.24){ float b = (oo - 0.13)/0.11, li = 0.5 + 0.5*cos(b*31.0 + fb(P*0.05)*3.0); col = mix(mix(vec3(0.97,0.93,0.95), vec3(0.75,0.45,0.80), b), vec3(0.45,0.22,0.62), li*0.55)*(0.55 + 0.5*wr)*ao + cuarto(r, 0.05)*0.10; }
+    else { vec3 ar = 0.5 + 0.5*cos(6.2831*(P.x*0.0016 + P.y*0.0024 + v.z*0.30 + vec3(0.0, 0.33, 0.67))); col = mix(vec3(0.70,0.42,0.95), ar, 0.72)*(0.26 + 0.95*wr*wr)*(0.72 + 0.55*v.z); col += (ar*0.5 + 0.4)*(1.0 - smoothstep(0.0, 0.05, v.y))*0.42; col += vec3(1.0)*smoothstep(0.62, 0.9, dot(N, normalize(vec3(-0.5, 0.6, 0.62))))*0.38; col *= mix(0.55, 1.0, ao)*smoothstep(0.20, 0.31, oo); col += cuarto(r, 0.03)*(F*0.6 + 0.05) + E*0.8; }
+  #endif
+  #if PIEZA == 1
+    col = mix(col, mix(uC, uCl, 0.35)*(0.30 + 0.80*wr), 0.42) + cuarto(r, 0.02)*0.07; // que el botón no se pierda en el fondo
+  #endif
+  } else
 #endif
   if(mat < 0.5){ // plástico brillante de juguete
     vec3 viva = mix(vec3(dot(base, vec3(0.33))), base, 1.22); col = viva*(0.30 + 0.86*wr*wr + 0.14*wr); col = mix(col, viva*viva*0.95, 0.5*(1.0 - wr)); col += uCl*0.16*gl(length((P - uTam*vec2(0.3, 0.16))/uTam), 0.3); col += base*vec3(0.5,0.3,0.5)*smoothstep(0.2, -0.9, N.y)*0.28; // rebote del piso
@@ -143,19 +259,19 @@ void main(){
     float hueco = 1.0 - smoothstep(4.4, 5.4, ab); vec3 luz = uC*0.95 + uCl*0.5*gl(g, 2.0); col = mix(col, vec3(1.0,0.97,0.9), (1.0 - smoothstep(5.4, 7.6, ab))*(g > 0.0 ? 0.75 : 0.2)); col = mix(col, luz*(0.6 + 0.6*ru(P*0.05)), hueco); // adentro se asoma la luz de tu Mono
   #endif
   } else { // metal cepillado para rayos y aros
-    vec2 z = P - uTam*0.5; float ce = ru(vec2(length(z)*2.2, atan(z.y, z.x)*2.0))*0.5 + ru(P*vec2(0.05, 1.7))*0.5; vec3 R = metal(normalize(r + vec3(0.0, 0.12 + (ce - 0.5)*0.25, 0.0))); vec3 to = uMat > 3.5 && uMat < 4.5 ? vec3(0.34,0.35,0.42) : uMat > 4.5 ? vec3(0.86,0.62,0.36) : vec3(0.74,0.76,0.84); col = (R*0.55 + 0.3 + 0.2*wr)*to*(0.88 + ce*0.2)*ao;
+    vec2 z = P - uTam*0.5; float ce = ru(vec2(length(z)*2.2, atan(z.y, z.x)*2.0))*0.5 + ru(P*vec2(0.05, 1.7))*0.5; vec3 R = metal(normalize(r + vec3(0.0, 0.12 + (ce - 0.5)*0.25, 0.0))); vec3 to = uMat > 3.5 && uMat < 4.5 ? vec3(0.34,0.35,0.42) : HUEVO ? vec3(0.86,0.62,0.36) : uMat > 19.5 ? mix(vec3(0.60,0.60,0.70), uC, 0.32) : vec3(0.74,0.76,0.84); col = (R*0.55 + 0.3 + 0.2*wr)*to*(0.88 + ce*0.2)*ao;
   }
 #if PIEZA == 0
   if(uBocina > 0.5){ vec2 q = P - vec2(uTam.x*0.5, uTam.y - 45.0); vec2 c = floor(q/11.0 + 0.5); float hy = abs(c.y), hx = abs(c.x); float ok = step(hx, 4.0 - hy*1.0)*step(hy, 1.0); float d = length(q - c*11.0); float ho = (1.0 - smoothstep(2.6, 3.5, d))*ok; col = mix(col, vec3(0.03,0.03,0.05), ho*0.88); col += vec3(1.0)*gl(d - 3.7, 0.6)*ok*smoothstep(0.0, 3.0, q.y - c.y*11.0)*0.22; } // bocina
 #endif
 #if PIEZA == 2
-  { float z = 1.0 - smoothstep(-1.0, 1.0, caja(P - vec2(uTam.x*0.5, 63.0), vec2(uTam.x*0.5 - 15.0, 50.0), 14.0)); float y = mod(P.y - 13.0, 20.0) - 10.0; float s = caja(vec2(P.x - uTam.x*0.5, y), vec2(uTam.x*0.5 - 23.0, 5.5), 5.5); if(z > 0.0){ float g = 0.35 + 0.65*wr; vec3 go = (uMat > 4.5 ? uC*0.62 : vec3(0.10,0.10,0.13))*(g + 0.12) + cuarto(r, 0.2)*0.07; col = mix(col, mix(col*0.42, go, 1.0 - smoothstep(-0.5, 1.0, s)), z); } } // hule antiderrapante
+  { float z = 1.0 - smoothstep(-1.0, 1.0, caja(P - vec2(uTam.x*0.5, 63.0), vec2(uTam.x*0.5 - 15.0, 50.0), 14.0)); float y = mod(P.y - 13.0, 20.0) - 10.0; float s = caja(vec2(P.x - uTam.x*0.5, y), vec2(uTam.x*0.5 - 23.0, 5.5), 5.5); if(z > 0.0){ float g = 0.35 + 0.65*wr; vec3 go = (HUEVO ? uC*0.62 : vec3(0.10,0.10,0.13))*(g + 0.12) + cuarto(r, 0.2)*0.07; col = mix(col, mix(col*0.42, go, 1.0 - smoothstep(-0.5, 1.0, s)), z); } } // hule antiderrapante
 #endif
   col = max(col, 0.0); col = mix(col, 1.0 - exp(-col*1.35), smoothstep(0.75, 1.6, fibra(col))); col += (az(P*3.7) - 0.5)*0.008;
   gl_FragColor = vec4(clamp(col, 0.0, 1.0)*al, al);
 }`;
   // --- El taller: dibuja por rebanadas y sin prisa, para que un teléfono modesto no se trabe ni se rinda ---
-  const VERSION = 2, raiz = document.documentElement, urls = {}, puestas = {};
+  const VERSION = 4, raiz = document.documentElement, urls = {}, puestas = {};
   let gl = null, lienzoGL, rapido, programas = {}, placaT, calidad = 1, avance = '';
   const pausa = (ms = 0) => new Promise(ok => setTimeout(ok, ms));
   const CAMBIO = new Error('cambio'); // el Mono o el material cambiaron a medio dibujo
@@ -173,11 +289,11 @@ void main(){
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   }
   // un programa chiquito por pieza y material: el teléfono solo prepara lo que va a usar
-  async function programa(pieza, mat) {
-    const k = pieza + mat;
+  async function programa(pieza, mat, capa) {
+    const k = pieza + mat + (capa ? 'b' : '');
     if (!programas[k]) {
       const p = gl.createProgram();
-      for (const [t, f] of [[gl.VERTEX_SHADER, 'attribute vec2 p; varying vec2 vUv; void main(){ vUv = p*0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }'], [gl.FRAGMENT_SHADER, `#define PIEZA ${PIEZAS[pieza]}\n#define MAT ${mat}\n${FRAG}`]]) { const x = gl.createShader(t); gl.shaderSource(x, f); gl.compileShader(x); gl.attachShader(p, x); p.x = x; }
+      for (const [t, f] of [[gl.VERTEX_SHADER, 'attribute vec2 p; varying vec2 vUv; void main(){ vUv = p*0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }'], [gl.FRAGMENT_SHADER, `#define PIEZA ${PIEZAS[pieza]}\n#define MAT ${mat}\n#define CAPA ${capa ? 1 : 0}\n${FRAG}`]]) { const x = gl.createShader(t); gl.shaderSource(x, f); gl.compileShader(x); gl.attachShader(p, x); p.x = x; }
       gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); programas[k] = p;
     }
     const p = programas[k];
@@ -190,12 +306,15 @@ void main(){
     return p;
   }
   const rgb = v => { const dev = $('device'), c = Object.assign(document.createElement('i'), { style: `color:var(${v})` }); dev.append(c); const l = getComputedStyle(c).color.match(/[\d.]+/g).map(Number); c.remove(); return l.slice(0, 3).map(x => x / 255); };
-  const claveDe = () => [getComputedStyle($('device')).getPropertyValue('--shell').trim(), material].join();
+  // el raro que trae puesta la de su elemento usa los colores del elemento, no los suyos
+  const especial = () => window.carcasaEspecial?.() || null;
+  const claveDe = () => { const el = especial(); return el ? ['elemento', el.n, ...el.colores].join() : [getComputedStyle($('device')).getPropertyValue('--shell').trim(), material].join(); };
+  const deHex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
   // o: tam, esq [x, arriba, abajo], bisel [cx, cy, mitad, mitad], botones, bocina, escala (puntos por px)
   let filas = 32;
   async function dibujar(pieza, o, clave) {
-    const colores = ['--shell', '--shell-d', '--shell-l'].map(rgb), mat = MATS[material];
-    await abrirTaller(); const p = await programa(pieza, mat), U = n => gl.getUniformLocation(p, n);
+    const el = especial(), a = el && deHex(el.colores[0]), colores = el ? [a, a.map(x => x * 0.45), deHex(el.colores[1])] : ['--shell', '--shell-d', '--shell-l'].map(rgb), mat = el ? 20 + el.n : MATS[material];
+    await abrirTaller(); const p = await programa(pieza, mat, o.capa), U = n => gl.getUniformLocation(p, n);
     const w = Math.round(o.tam[0] * (o.escala || 2) * calidad), h = Math.round(o.tam[1] * (o.escala || 2) * calidad);
     lienzoGL.width = w; lienzoGL.height = h; gl.viewport(0, 0, w, h); gl.useProgram(p); gl.clearColor(0, 0, 0, 0); gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform2f(U('uTam'), ...o.tam); ['uC', 'uCd', 'uCl'].forEach((n, i) => gl.uniform3f(U(n), ...colores[i])); gl.uniform1i(U('uPlaca'), 0);
@@ -210,6 +329,7 @@ void main(){
       if (clave && clave !== claveDe()) throw CAMBIO;
     }
     const c = Object.assign(document.createElement('canvas'), { width: w, height: h }); c.getContext('2d').drawImage(lienzoGL, 0, 0);
+    if (o.capa) return c; // las lucecitas casi no tapan nada: es normal
     const chico = Object.assign(document.createElement('canvas'), { width: 12, height: 12 }).getContext('2d'); chico.drawImage(c, 0, 0, 12, 12);
     if (!chico.getImageData(0, 0, 12, 12).data.some((v, i) => i % 4 === 3 && v > 60)) throw new Error('salió vacía');
     return c;
@@ -221,7 +341,7 @@ void main(){
     const k = [nombre, clave, o.tam].join('|'); if (puestas[nombre] === k) return;
     const caja_ = await guardadas(); let b = await caja_?.match(direccion(k)).then(r => r?.blob()).catch(() => null);
     if (!b) {
-      const c = await dibujar(nombre === 'cascok' ? 'casco' : nombre, o, clave);
+      const c = await dibujar({ cascok: 'casco', brillo: 'casco', brillok: 'casco' }[nombre] || nombre, o, clave);
       b = await new Promise((ok, no) => c.toBlob(x => x ? ok(x) : no(new Error('imagen')), 'image/png'));
       try { await caja_?.put(direccion(k), new Response(b)); const l = await caja_?.keys() || []; for (const r of l.slice(0, Math.max(0, l.length - 120))) await caja_.delete(r); } catch { /* sin espacio: no pasa nada, se vuelve a dibujar */ }
     }
@@ -244,6 +364,7 @@ void main(){
     }
     // y de una vez lo de las carreras, para que ya esté cuando entres
     lista.push(['cascok', { tam: [460, bh + 60], esq: [40, 40, 40], bisel: [230, 34 + bh / 2, bw / 2, bh / 2], bocina: false, escala: e }], ...['aro', 'radios', 'marcas'].map(p => [p, { tam: [240, 240] }]), ['pedal', { tam: [128, 168] }], ...['domo', 'domol'].map(p => [p, { tam: [112, 112] }]));
+    if (especial()) for (const [de, a] of [['casco', 'brillo'], ['cascok', 'brillok']]) { const x = lista.find(l => l[0] === de); if (x) lista.push([a, { ...x[1], capa: true, escala: 1.2 }]); }
     for (let i = 0; i < lista.length; i++) {
       decirAvance(Math.round(i / lista.length * 100) + '%'); await pieza(...lista[i], clave);
       if (puestas.boton && puestas.casco) raiz.classList.add('esculpido'); // cada cambio entra solo cuando su imagen ya está

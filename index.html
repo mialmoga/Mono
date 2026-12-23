@@ -180,6 +180,7 @@ let lista = '';
 const maestrias = new Map(); // medirla cuesta, así que se recuerda
 function maestriaDe(c) { const k = c.n + ':' + c.w; if (!maestrias.has(k)) maestrias.set(k, Cerebro.maestria(c)); return maestrias.get(k); }
 function lcd() {
+  window.revisarCarcasa?.();
   const s = Juego.s;
   const items = Juego.todas.map(e => !e.nacida ? 'huevo' : nombreDe(e) + (e.muerta ? ' †' : Math.min(...Object.values(e.n)) < 25 ? ' !' : ''));
   if (lista !== items + '|' + Juego.activa) {

@@ -9,7 +9,7 @@ async function armarFoto() {
   // carcasa: un poco más ancha y alta que la pantalla, para que las esquinas no se salgan
   await pintarCarcasa(g, color);
   const texto = (t, y, px, c) => { g.fillStyle = c; g.textAlign = 'center'; g.font = `${px}px 'Press Start 2P', monospace`; g.fillText(t, 540, y, 760); };
-  texto('MONO', 188, 48, material === 'cromada' ? '#1c1b29' : '#ffffff');
+  texto('MONO', 188, 48, material === 'cromada' && !window.carcasaEspecial?.() ? '#1c1b29' : '#ffffff');
   // pantalla: cielo de la hora, el mismo dibujo que ves en el juego y los datos
   // todo lo de la pantalla se dibuja a 760 y se encoge para que quepa bien dentro
   g.save(); g.translate(540, 635); g.scale(0.92, 0.92); g.translate(-540, -650);
