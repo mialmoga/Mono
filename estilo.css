@@ -115,7 +115,7 @@ body:has(#mando:not([hidden])) #salida button{font-size:6px;padding:4px}
 #lcd #jugadas.rejilla button.otra{grid-column:1/-1;height:auto;font-size:8px;justify-self:center}
 #lcd[data-fondo=playa] #pantalla{background:radial-gradient(circle at 80% 22%,#fff3a8 0 14px,#0000 15px),linear-gradient(#8fd6ff 0 50%,#2f9fd8 50% 64%,#f6e3ac 64%)}
 #lcd[data-fondo=bosque] #pantalla{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 70' shape-rendering='crispEdges'%3E%3Cpath fill='%232f6b45' d='M20 4 32 26H26L36 46H29L40 66H0L11 46H4L14 26H8Z'/%3E%3C/svg%3E") 0 52%/44px 77px repeat-x,linear-gradient(#cdefd2,#8fc58c 60%,#467a45)}
-#lcd[data-fondo=nieve] #pantalla{background:radial-gradient(circle,#fff 0 2.5px,#0000 3px) 0 0/43px 51px,linear-gradient(#8fb4e8,#dbe9fb 60%,#fff)}
+#lcd[data-fondo=nieve] #pantalla{background:linear-gradient(#8fb4e8,#dbe9fb 60%,#fff)}
 #lcd[data-fondo=cuarto] #pantalla{background:linear-gradient(#0000 62%,#8a5a3b 62% 64%,#b98252 64%),repeating-linear-gradient(90deg,#f6d6c4 0 22px,#efc3b2 22px 44px)}
 #lcd[data-fondo=espacio] #pantalla{background:radial-gradient(circle at 20% 24%,#ff9a6b 0 16px,#0000 17px),radial-gradient(circle,#fff 0 1.5px,#0000 2px) 0 0/37px 45px,linear-gradient(#0d0a24,#2c2159)}
 #misiones p{margin:4px;text-align:center;font-size:7px}
@@ -123,8 +123,6 @@ body:has(#mando:not([hidden])) #salida button{font-size:6px;padding:4px}
 #misiones .falta{opacity:.8}
 .brindis{position:absolute;left:6px;right:6px;top:48px;z-index:9;background:#ffe03d;color:#2a1b2e;border:2px solid #2a1b2e;text-align:center;padding:6px;font-size:7px;pointer-events:none}
 .brindis+.brindis{top:76px}
-#lcd.navidad #pantalla::before{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(circle,#fff 0 2px,#0000 2.5px) 0 0/53px 61px,radial-gradient(circle,#fff 0 1.5px,#0000 2px) 17px 23px/71px 47px;animation:nevar 7s linear infinite}
-@keyframes nevar{from{background-position:0 0,17px 23px}to{background-position:53px 305px,88px 258px}}
 #lcd #regalo{position:absolute;left:8px;bottom:64px;z-index:4;font-size:7px;padding:5px;background:#e8432e;color:#fff;border:2px solid #ffe03d}
 #lcd #regalo[hidden]{display:none}
 #pueblobar{display:flex;gap:6px;justify-content:center;align-items:center}
@@ -133,7 +131,6 @@ body:has(#mando:not([hidden])) #salida button{font-size:6px;padding:4px}
 #lcd #pueblomenu{position:absolute;inset:4px;z-index:6;overflow-y:auto;background:var(--lcd);border:2px solid var(--tinta);padding:6px}
 #lcd #pueblomenu[hidden]{display:none}
 #pueblomenu p{margin:4px}
-#lcd.navidad.adentro #pantalla::before,#lcd.navidad.bajoagua #pantalla::before{display:none}
 #lcd #pueblomenu>button{position:sticky;top:0;float:right;z-index:2}
 #lcd #comidas{position:absolute;left:4px;right:4px;top:46px;z-index:6;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--lcd);border:2px solid var(--tinta);padding:4px}
 #lcd #comidas[hidden]{display:none}
@@ -311,7 +308,7 @@ body:has(#device[data-material=cromada]) #pedal{background:repeating-linear-grad
 body:has(#device[data-material=clara]) #volante .aro{border-color:color-mix(in srgb,var(--shell) 55%,transparent)}
 body:has(#device[data-material=clara]) #pedal,body:has(#device[data-material=clara]) #volante i{opacity:.82}
 #lcd.corriendo #pantalla{background:var(--cielo)}
-#lcd.corriendo #clima,#lcd.corriendo #pantalla::before{display:none}
+#lcd.corriendo #clima{display:none}
 #podio{position:absolute;left:10%;right:10%;top:14%;z-index:6;background:var(--lcd);border:3px solid var(--tinta);border-radius:8px;padding:10px;text-align:center;font-size:8px;display:flex;flex-direction:column;gap:6px}
 #podio[hidden]{display:none}
 #podio p{margin:2px 0}
@@ -343,3 +340,10 @@ body:has(#device[data-material=huevo]) #volante .aro{border-color:#f1e6c8;box-sh
 body:has(#device[data-material=huevo]) #volante b{background:radial-gradient(ellipse 14px 12px at 66% 70%,var(--shell) 96%,transparent),radial-gradient(circle at 35% 28%,#fff,#f4ead0 40%,#c9b88f)}
 body:has(#device[data-material=huevo]) #pedal{background:radial-gradient(ellipse 24px 20px at 28% 22%,var(--shell) 96%,transparent 100%),radial-gradient(ellipse 20px 26px at 78% 58%,var(--shell) 96%,transparent 100%),radial-gradient(ellipse 14px 12px at 12% 62%,var(--shell) 96%,transparent 100%),repeating-linear-gradient(180deg,rgba(96,70,30,.22) 0 9px,transparent 9px 26px) 0 0/100% 78% no-repeat,linear-gradient(180deg,#fffdf4,#f4ead0 50%,#cdbb92)}
 body:has(#device[data-material=huevo]) #pedal{color:#6b5530!important;text-shadow:0 1px 0 #fff}
+/* nieve: copos sueltos que bajan despacio meciéndose */
+#nieve{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2;display:none}
+#lcd.navidad #nieve,#lcd[data-fondo=nieve] #nieve{display:block}
+#lcd.adentro #nieve,#lcd.bajoagua #nieve,#lcd.corriendo #nieve{display:none!important}
+#nieve i{position:absolute;top:-4%;border-radius:50%;background:#fff;box-shadow:0 0 2px rgba(110,140,200,.7);animation:copo linear infinite,mecer ease-in-out infinite alternate}
+@keyframes copo{to{top:104%}}
+@keyframes mecer{from{transform:translateX(calc(var(--v) * -1))}to{transform:translateX(var(--v))}}

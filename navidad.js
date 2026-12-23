@@ -1,4 +1,12 @@
 // Temporada de Navidad: adornos del 15 de diciembre al 6 de enero y un regalo diario del 24 al 6
+// Copos al azar (nada de mosaico): cada uno con su tamaño, su paso y su vaivén
+{ const nieve = Object.assign(document.createElement('div'), { id: 'nieve' }), r = (a, b) => a + Math.random() * (b - a);
+  for (let i = 0; i < 26; i++) {
+    const copo = document.createElement('i'), lado = r(2.5, 6), baja = r(11, 20) * (6 / (lado + 2)) ** 0.3, mece = r(2.2, 4.5);
+    copo.style.cssText = `left:${(i + r(0, 1)) / 26 * 100}%;width:${lado}px;height:${lado}px;opacity:${r(0.65, 1)};--v:${r(7, 22)}px;animation-duration:${baja}s,${mece}s;animation-delay:-${r(0, baja)}s,-${r(0, mece * 2)}s`;
+    nieve.append(copo);
+  }
+  $('pantalla').append(nieve); }
 const temporada = (d = new Date()) => d.getMonth() === 11 && d.getDate() >= 15 || d.getMonth() === 0 && d.getDate() <= 6;
 const hayRegalo = (d = new Date()) => d.getMonth() === 11 && d.getDate() >= 24 || d.getMonth() === 0 && d.getDate() <= 6;
 
