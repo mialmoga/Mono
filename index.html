@@ -69,6 +69,7 @@
 <div id="grande"><p id="redaviso"></p><canvas id="qr" hidden></canvas><video id="video" playsinline muted hidden></video>
   <button id="leer" hidden>Escanear respuesta</button><button id="cerrargrande">Cancelar</button></div>
 <script src="three.min.js"></script><script src="brillos.js"></script>
+<script src="facciones.js"></script>
 <script src="criatura.js"></script>
 <script src="tipos.js"></script>
 <script src="evoluciones.js"></script>
@@ -148,7 +149,7 @@ function vestir(m, e) {
   if (e.brote && !m.alas.length) m.brotar();
   if (esVolador(e)) m.alas.forEach(x => { // alas grandes, de tres plumas
     x.g.scale.setScalar(1.35);
-    if (x.g.children.length > 1) return;
+    if (x.g.children.length > 1 || x.g.children[0].userData.entera) return;
     for (const [px, py, giro, k] of [[0.34, -0.06, 1.65, 0.82], [0.27, -0.23, 2.05, 0.62]]) {
       const pluma = x.g.children[0].clone(); pluma.position.set(x.sx * px, py, 0); pluma.rotation.z = -x.sx * giro; pluma.scale.multiplyScalar(k); x.g.add(pluma);
     }

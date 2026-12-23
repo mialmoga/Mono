@@ -106,7 +106,7 @@ float bRed(vec2 p, float t){ float a = bRuido(p + vec2(t*0.35, -t*0.2) + bRuido(
   function hacerDe(malla, nombre) {
     const n = NOMBRES.indexOf(nombre); if (n < 1) return;
     malla.geometry.boundingBox || malla.geometry.computeBoundingBox(); const b = malla.geometry.boundingBox, alta = b.max.y - b.min.y > Math.max(b.max.x - b.min.x, b.max.z - b.min.z) ? 1 : 0;
-    const v = malla.material, m = v.clone(), e = malla.scale; m.flatShading = v.flatShading; m.userData = { esc: [e.x, e.y, e.z], alta }; m.defines = { TOON: '', MATERIAL: n }; malla.material = m;
+    const v = malla.material, m = v.clone(), e = malla.scale.clone(); if (malla.parent?.isMesh) e.multiply(malla.parent.scale); m.flatShading = v.flatShading; m.userData = { esc: [e.x, e.y, e.z], alta }; m.defines = { TOON: '', MATERIAL: n }; malla.material = m;
   }
   // viste un objeto según una receta { color: material, '*': los demás }
   const MADERAS = ['8a5a3b', 'b98252', 'a8714a', '6b4a2b', '8a5a2b', 'a8774a'];

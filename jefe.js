@@ -68,7 +68,7 @@
     const m = Criaturas.crear(semilla, null); m.grupo.scale.multiplyScalar(1.6); escena.add(m.grupo);
     m.ojos.forEach(o => { // cejas de pocos amigos
       const ceja = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 0.06), new THREE.MeshBasicMaterial({ color: '#2a1420' }));
-      ceja.position.set(o.position.x, o.position.y + 0.15, o.position.z + 0.08); ceja.rotation.z = Math.sign(o.position.x || 1) * 0.45; o.parent.add(ceja);
+      ceja.position.set(o.position.x, o.position.y + o.userData.r * 0.95, o.position.z + o.userData.r * 0.45 + 0.03); ceja.rotation.z = Math.sign(o.position.x || 1) * 0.45; o.parent.add(ceja);
     });
     L.boss = { m, nombre: JEFES[semilla % JEFES.length], x: 0, y: 0, vida: VIDA_JEFE, escala: m.grupo.scale.x, golpeado: 0, meta: 0 };
     document.body.classList.add('peleando'); $('vidas').hidden = $('mando').hidden = $('salida').hidden = false; $('btns').style.visibility = 'hidden';
