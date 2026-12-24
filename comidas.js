@@ -42,6 +42,7 @@ function servir(f) {
   if (s.enfermo && f[7]) decir('¡Demasiados dulces! Se enfermó.');
   else if (f[7] && s.dulces > 2) decir('Ya van muchos dulces. Cuidado con la panza.');
   else if (encanta) decir(`¡${nombre} es su comida favorita!`);
+  window.Combo?.toma(id);
   lcd();
 }
 for (const b of document.querySelectorAll('nav button')) b.addEventListener('click', () => despensa.hidden = true);

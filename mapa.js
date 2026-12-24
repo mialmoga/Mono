@@ -99,7 +99,7 @@ function pisar(i) {
     M.tesoro = null; M.mundo.u.uTesoro.value.z = 0; const o = crearCosa('cofre'); o.position.set(M.px, 0, M.pz + 0.46); escena.add(o); M.gira = 0; M.espera = 1.6; sonar('nace'); [523, 659, 784, 1047, 1319].forEach((f, k) => nota(f, f, 0.12, 0.35 + k * 0.1));
     explotar(M.px, 0.2, M.pz + 0.46, ['#8a6242', '#c9a26a'], 14, 2.4); let ya = false;
     animar(3, k => { o.position.y = -0.4 * (1 - Math.min(1, k * 7)); const a = Math.max(0, Math.min(1, (k - 0.16) * 7)); o.userData.tapa.rotation.x = -a * 1.8; if (a > 0.2 && !ya) { ya = true; for (let j = 0; j < 3; j++) explotar(o.position.x, 0.5 + j * 0.15, o.position.z, ['#fff27a', '#ffc21a', '#ffffff'], 14, 4 + j); } o.scale.setScalar(k > 0.9 ? Math.max(0.001, (1 - k) * 10) : 1); }, o);
-    const n = 25 + azarEntero(16), raro = accesorioRaro(0.4); ganar(n); return avisar(raro ? `¡El cofre! ${n} monedas y: ${raro}.` : `¡El cofre! ${n} monedas.`, 5);
+    const n = 25 + azarEntero(16), raro = accesorioRaro(0.4); ganar(n); if (Math.random() < 0.15 && Combo.dar('tacopastor')) return avisar(`¡El cofre! ${n} monedas y ¡un Taco!`, 5); return avisar(raro ? `¡El cofre! ${n} monedas y: ${raro}.` : `¡El cofre! ${n} monedas.`, 5);
   }
   const c = M.cosas.get(i);
   if (!c) return;

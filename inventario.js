@@ -81,6 +81,7 @@ function pintarCosas() {
     titulo('Fondos'), rejilla(fondos),
     titulo(`Peces del mar ${Object.keys(bolsa.acuario || {}).length} de 8`), rejilla(window.Mar?.coleccion(ficha) || []),
     titulo('Poderes'), renglon(poderes),
+    titulo('Combo Taquero'), renglon(`Tacos: ${cuantos('tacopastor')} de 3. MoNo-Colas: ${cuantos('monocola')} de 3. Dale los dos con menos de 10 minutos de diferencia.`),
     titulo('Cosecha y pesca'), renglon(comida || 'Vacía por ahora.'));
 }
 $('vercosas').onclick = () => {

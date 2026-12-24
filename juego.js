@@ -65,8 +65,10 @@ const Juego = (() => {
     edad: 0, n: { comida: 80, energia: 90, animo: 80, limpieza: 100 }, cuidadoSum: 0, cuidadoT: 0,
     entrenos: 0, sobrecomidas: 0, criticoT: 0, forma: null, muerta: false, durmiendo: false, visto: Date.now() });
 
-  function paso(h, hora, atento, solito) {
-    const n = s.n, k = solito ? 0.2 : 1, // si llevas rato fuera, todo se le acaba más despacio: aguanta dos días
+  // el Combo Taquero (combo.js) frena las necesidades de todos hasta cierta hora; al arrancar todavía no hay bolsa y se lee de lo guardado
+  const finCombo = ahora => { try { return Math.min(ahora + 2592e5, (typeof bolsa === 'undefined' ? JSON.parse(localStorage.getItem('mono-tienda')) : bolsa)?.combo || 0); } catch { return 0; } };
+  function paso(h, hora, atento, solito, combo) {
+    const n = s.n, k = (solito ? 0.2 : 1) * (combo ? 1 / 3 : 1), // si llevas rato fuera, todo se le acaba más despacio: aguanta dos días
       toca = leTocaDormir(s, hora);
     if (s.vela) s.vela = Math.max(0, s.vela - h);
     if (!s.durmiendo && !s.vela && !atento && (toca || n.energia < 4)) { s.durmiendo = true; s.solo = 1; }
@@ -111,7 +113,7 @@ const Juego = (() => {
 
   // Avanza todas las criaturas según el reloj
   function avanzar() {
-    const ahora = Date.now();
+    const ahora = Date.now(), fin = finCombo(ahora);
     for (s of g.criaturas) {
       const seg = Math.max(0, (ahora - s.visto) / 1000);
       s.visto = ahora;
@@ -119,7 +121,7 @@ const Juego = (() => {
       const vivo = seg < 5, activo = s === g.criaturas[g.activa];
       let h = Math.min(vivo ? seg * factor / 3600 : seg / 3600, 720);
       if (vivo && activo && factor > 1) adelanto += h - seg / 3600;
-      for (; h > 0 && !s.muerta; h -= 0.25) paso(Math.min(h, 0.25), (horaDe(ahora) + adelanto - h + 7200) % 24, vivo && activo && !!window.atento?.(), ahora - h * 3.6e6 - (g.toque ??= ahora - seg * 1000) > 4 * 3.6e6);
+      for (; h > 0 && !s.muerta; h -= 0.25) paso(Math.min(h, 0.25), (horaDe(ahora) + adelanto - h + 7200) % 24, vivo && activo && !!window.atento?.(), ahora - h * 3.6e6 - (g.toque ??= ahora - seg * 1000) > 4 * 3.6e6, ahora - h * 3.6e6 < fin);
     }
     s = g.criaturas[g.activa];
   }
