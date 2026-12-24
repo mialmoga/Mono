@@ -15,6 +15,7 @@
 <div id="device">
   <div class="brand">MONO</div>
   <div id="bezel"><div id="lcd">
+    <div id="carga" role="status"><i><b></b></i><p>Despertando a MoNo…</p><button hidden onclick="location.reload()">Reintentar</button></div><script>setTimeout(()=>{const c=document.getElementById('carga');if(!c)return;c.querySelector('p').textContent='El internet anda lento. Ya casi…';setTimeout(()=>{const c=document.getElementById('carga');if(c)c.querySelector('button').hidden=false},15000)},9000)</script>
     <div id="pantalla"></div>
     <div id="acciones"></div>
     <div id="arriba"><div id="vidas" hidden><div class="barra"><span></span><i></i></div><div class="barra"><span></span><i></i></div></div></div>
@@ -75,6 +76,26 @@
 </div>
 <div id="grande"><p id="redaviso"></p><canvas id="qr" hidden></canvas><video id="video" playsinline muted hidden></video>
   <button id="leer" hidden>Escanear respuesta</button><button id="cerrargrande">Cancelar</button></div>
+<script>
+{ const st = document.getElementById('stage'), k = Math.min(1, (innerHeight - 12) / st.offsetHeight, (innerWidth - 12) / st.offsetWidth); st.style.transform = `translate(-50%,-50%) scale(${k})`; } // que quepa desde que está cargando
+// Un solo MoNo a la vez: si se abre en otra ventana (la app y Chrome comparten lo guardado), la más nueva manda.
+// La anterior ya no puede guardar nada, para que no le borre avances a la otra.
+(() => {
+  const K = 'mono-quien', yo = Math.random().toString(36).slice(2) + Date.now(); let fuera = false;
+  try { localStorage.setItem(K, yo); } catch { return; }
+  const soyYo = () => { try { return localStorage.getItem(K) === yo; } catch { return true; } };
+  const apartarse = () => {
+    if (fuera) return; fuera = true; document.body.classList.add('enotrolado'); try { audio?.suspend(); } catch {}
+    const d = document.createElement('div'), b = document.createElement('button'); d.id = 'otrolado'; d.innerHTML = '<p>MoNo ya está abierto en otro lado.</p><p>Ciérralo allá o sigue aquí con todo tu avance.</p>'; b.textContent = 'Seguir aquí'; b.onclick = () => location.reload(); d.append(b); document.body.append(d);
+  };
+  const P = Storage.prototype;
+  for (const f of ['setItem', 'removeItem']) { const antes = P[f]; P[f] = function (k, ...x) { if (this === localStorage && /^(mono|tama)/.test(k) && (fuera || !soyYo())) return apartarse(); return antes.call(this, k, ...x); }; }
+  addEventListener('storage', e => { if (e.key === K && !soyYo()) apartarse(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !soyYo()) apartarse(); });
+  addEventListener('pageshow', () => { if (!soyYo()) apartarse(); });
+  window.enOtroLado = () => fuera;
+})();
+</script>
 <script src="three.min.js"></script><script src="brillos.js"></script>
 <script src="facciones.js"></script><script src="huevo.js"></script>
 <script src="pro.js"></script><script src="ridiculo.js"></script><script src="espectros.js"></script><script src="criatura.js"></script>
@@ -526,7 +547,8 @@ const ANDAR = { dormilon: [0.34, 5], tragon: [0.5, 7], jugueton: [0.95, 10.5], t
 let fallas = 0;
 render.setAnimationLoop(ms => {
   if (!window.escenarioListo) return;
-  try { dibujarTodo(ms); } catch (err) { if (fallas++ < 5) console.error('CUADRO', err); try { render.render(escena, camara); } catch {} }
+  if (window.enOtroLado?.()) return;
+  try { dibujarTodo(ms); $('carga')?.remove(); } catch (err) { if (fallas++ < 5) console.error('CUADRO', err); try { render.render(escena, camara); } catch {} }
 });
 function dibujarTodo(ms) {
   t = ms / 1000;
