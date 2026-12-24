@@ -383,6 +383,17 @@ html.esculpido body.corriendo #device[data-material=elemento]::after{background-
 .esculpido #device[data-elemento=rayo]::after{animation:chispea 3.1s linear infinite}
 .esculpido #device[data-elemento=sombra]::after{animation:parpadea 7s linear infinite}
 .esculpido #device[data-elemento=planta]::after{animation-duration:1.7s}
+/* carcasa de fantasma: respira despacio y suben lucecitas */
+.esculpido #device[data-elemento=alma]{box-shadow:none}
+.esculpido #device[data-elemento=alma]::after{animation:late-luz 4.4s ease-in-out infinite alternate}
+html:not(.esculpido) #device[data-elemento=alma]{background:linear-gradient(170deg,#d8fff6,#4fb9ad 45%,#0d4a55)}
+#device[data-elemento=alma] .brand{color:#f4fffc;text-shadow:0 0 6px #05343a,0 1px 0 #05343a,0 -1px 0 #05343a}
+html.esculpido #device[data-material=elemento][data-nivel='4'] .brand{color:#8a5a12;text-shadow:0 1px 0 #fff,0 0 5px #fff}
+.esculpido #device[data-elemento=alma] #btns button{color:#eafffb;text-shadow:0 0 4px #04343a,0 1px 0 #04343a}
+.esculpido #device[data-elemento=alma][data-nivel='4'] #btns button{color:#6b430a;text-shadow:0 1px 0 #fff}
+.almita{position:absolute;bottom:12%;width:9px;height:9px;margin-left:-4px;z-index:-1;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#fff 0 18%,rgba(150,255,235,.75) 35%,transparent 70%);opacity:0;animation:almita 11s linear infinite;will-change:transform,opacity}
+[data-nivel='4'] .almita{background:radial-gradient(circle,#fff 0 18%,rgba(255,214,110,.9) 35%,transparent 70%)}
+@keyframes almita{0%{transform:translate(0,0) scale(var(--t));opacity:0}15%{opacity:.95}50%{transform:translate(5px,-190px) scale(var(--t))}85%{opacity:.8}100%{transform:translate(-2px,-380px) scale(calc(var(--t)*.6));opacity:0}}
 .esculpido #device:is([data-elemento=cosmico],[data-elemento=cristal],[data-elemento=hielo])::after{animation-duration:1.3s}
 .esculpido #device[data-material=elemento] #btns button{color:#fff;text-shadow:0 1px 3px #000,0 0 3px #000}
 .esculpido #device[data-material=elemento] .brand{color:#fff;text-shadow:0 1px 3px #000,0 0 5px rgba(0,0,0,.7)}

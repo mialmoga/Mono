@@ -4,13 +4,17 @@ const PLACA = 'data:image/svg+xml,' + encodeURIComponent("<svg xmlns='http://www
 let limpio = false, material = 'brillante';
 try { limpio = localStorage.getItem('mono-limpio') === '1'; const m = localStorage.getItem('mono-carcasa'); if (m in MATERIALES) material = m; } catch {}
 // Carcasa especial: la de su elemento, solo para los raros (cuerpo de metal, cristal o perla, o los que nacen dorados, sombra o brillantes)
-const DE_ELEMENTO = { fuego: 'lava', agua: 'agua viva', rayo: 'plasma', hielo: 'glaciar', planta: 'selva', sombra: 'obsidiana', cosmico: 'galaxia', cristal: 'geoda' };
+const DE_ELEMENTO = { fuego: 'lava', agua: 'agua viva', rayo: 'plasma', hielo: 'glaciar', planta: 'selva', sombra: 'obsidiana', cosmico: 'galaxia', cristal: 'geoda', alma: 'fantasma' };
 const esRaro = e => { if (!e.nacida) return false; const g = Criaturas.genesDe(e.semilla, e.tipo, e.genes); return !!g.raro || ['metal', 'cristal', 'perla'].includes(g.m1); };
-window.carcasaEspecial = () => { const s = Juego.s; return s.carcasa && esRaro(s) ? Magia.elemento(s) : null; };
+// Los que ya se fueron tienen la suya, de ectoplasma. Progresa con ellos, y si en vida traían carcasa rara la niebla guarda su color
+const traeAlma = s => s.nacida && s.muerta && !s.sinAlma;
+const deAlma = s => { const n = Espectros.nivel(s), suyo = s.carcasa && esRaro(s) ? Magia.elemento({ ...s, muerta: false }).colores[0] : '#2fc4ad'; return { n: n === 4 ? 9 : 8, id: 'alma', nivel: n, colores: [suyo, '#d8fff6'] }; };
+window.carcasaEspecial = () => { const s = Juego.s; if (traeAlma(s)) return deAlma(s); return !s.muerta && s.carcasa && esRaro(s) ? Magia.elemento(s) : null; };
 let lookDe = '';
 window.revisarCarcasa = () => { // al cambiar de Mono, cada quien trae la suya
-  const s = Juego.s, k = [s.id, s.nacida, s.carcasa, s.muerta].join(); if (k === lookDe) return; lookDe = k; pintarLook();
-  if (esRaro(s) && !s.sabeCarcasa) { s.sabeCarcasa = true; Juego.guardar(); setTimeout(() => { if (Juego.s === s && !ocupado()) { decir(`¡${nombreDe(s)} es raro! Tiene carcasa de ${DE_ELEMENTO[Magia.elemento(s).id]}: engrane, Carcasa.`); avisoHasta = Date.now() + 8000; lcd(); } }, 1500); }
+  const s = Juego.s, k = [s.id, s.nacida, s.carcasa, s.muerta, s.sinAlma, Espectros.nivel(s)].join(); if (k === lookDe) return; lookDe = k; pintarLook();
+  if (s.muerta && !s.sabeAlma) { s.sabeAlma = true; Juego.guardar(); setTimeout(() => { if (Juego.s === s && !ocupado()) { decir('Su carcasa se volvió fantasma, como él. Mira bien la niebla…'); avisoHasta = Date.now() + 8000; lcd(); } }, 2500); }
+  if (esRaro(s) && !s.muerta && !s.sabeCarcasa) { s.sabeCarcasa = true; Juego.guardar(); setTimeout(() => { if (Juego.s === s && !ocupado()) { decir(`¡${nombreDe(s)} es raro! Tiene carcasa de ${DE_ELEMENTO[Magia.elemento(s).id]}: engrane, Carcasa.`); avisoHasta = Date.now() + 8000; lcd(); } }, 1500); }
 };
 const guardaLook = () => { try { localStorage.setItem('mono-limpio', limpio ? '1' : '0'); localStorage.setItem('mono-carcasa', material); } catch {} };
 
@@ -23,12 +27,15 @@ let finura = 1; // el dibujo limpio baja solito si el teléfono no alcanza
     if (++vistos >= 90) { if (lentos > 50) { finura = finura > 0.8 ? 0.72 : 0.5; acomodarPantalla(); } lentos = vistos = 0; }
   };
   requestAnimationFrame(mirar); }
+// lucecitas que suben despacio por dentro de la carcasa de fantasma
+function almitas(si) { const d = $('device'), hay = d.querySelectorAll('.almita'); if (!!hay.length === si) return; if (!si) return hay.forEach(x => x.remove()); [3.5, 95.5, 6, 93, 20, 80, 4.5, 94.5].forEach((x, i) => { const o = document.createElement('i'); o.className = 'almita'; o.style.cssText = `left:${x}%;animation-duration:${9 + (i * 2.3) % 6}s;animation-delay:${-(i * 3.7) % 13}s;--t:${(0.7 + (i % 3) * 0.3).toFixed(1)}`; d.append(o); }); }
 function pintarLook() {
   $('lcd').classList.toggle('limpio', limpio);
   // limpio: se dibuja con más puntos de los que caben y el teléfono lo suaviza
   const n = limpio ? Math.round(Math.max(768, Math.min(1280, ($('lcd').clientWidth || 384) * devicePixelRatio * 1.5)) * finura) : 192;
   render.setSize(n, n, false);
   const el = window.carcasaEspecial(); $('device').dataset.material = el ? 'elemento' : material; if (el) $('device').dataset.elemento = el.id; else delete $('device').dataset.elemento;
+  if (el?.id === 'alma') $('device').dataset.nivel = el.nivel; else delete $('device').dataset.nivel; almitas(el?.id === 'alma');
   $('device').style.setProperty('--placa', `url("${PLACA}")`);
   $('estilo').textContent = 'Dibujo: ' + (limpio ? 'limpio' : 'retro');
   $('carcasa').textContent = 'Carcasa: ' + (el ? DE_ELEMENTO[el.id] : MATERIALES[material].toLowerCase());
@@ -36,7 +43,9 @@ function pintarLook() {
 $('estilo').onclick = () => { limpio = !limpio; guardaLook(); pintarLook(); ajustar(); };
 $('carcasa').onclick = () => {
   const l = Object.keys(MATERIALES), s = Juego.s, i = l.indexOf(material);
-  if (s.carcasa && esRaro(s)) { s.carcasa = false; material = l[0]; Juego.guardar(); } // la especial va al final de la vuelta
+  if (s.muerta) { // el fantasma da la vuelta igual: todas las de siempre y al final la suya
+    if (!s.sinAlma) { s.sinAlma = true; material = l[0]; } else if (i === l.length - 1) delete s.sinAlma; else material = l[i + 1]; Juego.guardar();
+  } else if (s.carcasa && esRaro(s)) { s.carcasa = false; material = l[0]; Juego.guardar(); } // la especial va al final de la vuelta
   else if (i === l.length - 1 && esRaro(s)) {
     s.carcasa = true; Juego.guardar();
     if (!s.estreno) { s.estreno = true; Juego.guardar(); sonar('nace'); Magia.grito('¡CARCASA ESPECIAL!', Magia.elemento(s)); }
