@@ -54,6 +54,14 @@
         E5 - G5 B5 - G5 E5 . | D5 - F#5 B5 - F#5 D5 . | C5 E5 G5 C6 - G5 E5 . | B4 D5 G5 B5 - G5 D5 . |
         C6 - A5 E5 A5 - C6 . | A5 - F#5 D5 F#5 - A5 . | B5 A5 G5 D5 G5 A5 B5 D6 | C6 A5 F#5 A5 D5 - - .`],
       R: ['C D G D', 'E5 E5 . G5 C6 . G5 . | F#5 F#5 . A5 D6 . A5 . | G5 B5 D6 B5 G5 . G5 . | D5 . D5 . F#5 A5 D6 .'] },
+    cielo: { bpm: 140, energia: 2, forma: FORMA,
+      A: ['G Em C D G Em C D', `
+        D5 . G5 . B5 - A5 G5 | E5 - G5 . B5 - - . | C6 - B5 A5 G5 - E5 . | F#5 - A5 . D5 - - . |
+        D5 . G5 . B5 - D6 B5 | E6 - D6 B5 G5 - B5 . | C6 B5 A5 G5 E5 - G5 A5 | D6 - A5 F#5 D5 - - .`],
+      B: ['C D G Em C D G D', `
+        E5 G5 C6 . G5 - E5 . | F#5 A5 D6 . A5 - F#5 . | B5 - A5 G5 D5 - G5 . | B5 - G5 E5 B4 - E5 . |
+        C6 C6 . A5 G5 - E5 . | D6 D6 . B5 A5 - F#5 . | G5 - B5 D6 G6 - D6 . | A5 - F#5 D5 A4 - D5 .`],
+      R: ['C D G D', 'C6 . G5 . E5 . G5 . | D6 . A5 . F#5 . A5 . | G6 - D6 B5 G5 - . . | D5 E5 F#5 A5 D6 . . .'] },
     mar: { bpm: 84, energia: 0, forma: FORMA,
       A: ['D Bm G A D F#m G A', `
         F#5 - - A5 - - F#5 - | D5 - - F#5 - - B4 - | B4 - D5 - G5 - - F#5 | E5 - - C#5 A4 - - . |
@@ -303,6 +311,7 @@
     if (lucha) return lucha.fin !== null ? null : lucha.jefe ? 'jefe' : apuros() ? 'apuro' : 'combate';
     if (pelea) return pelea.fin ? null : apuros() ? 'apuro' : 'combate';
     if (carrera) return carrera.fin !== null || carrera.intro > 0 ? null : 'carrera'; // entra con el ¡arrancan!
+    if (vuelo) return vuelo.pausa || vuelo.fase === 'final' ? null : vuelo.jefe ? 'jefe' : 'cielo';
     if (pueblo) return pueblo.enMar ? 'mar' : 'pueblo';
     if (mapa) return 'pueblo';
     if (partida || lluvia || laber || window.hayMesa?.()) return 'juego';
@@ -322,7 +331,7 @@
     }
     if (!escena) return;
     const e = ESCENAS[escena], noche = escena === 'pueblo' && esNoche();
-    const ultima = escena === 'carrera' && carrera.k.find(k => k.yo)?.vuelta >= 2, furia = ultima || escena === 'jefe' && lucha.boss.vida < 200;
+    const ultima = escena === 'carrera' && carrera.k.find(k => k.yo)?.vuelta >= 2, furia = ultima || escena === 'jefe' && (lucha?.boss?.vida < 200 || vuelo?.jefe?.vida < 170);
     const bpm = e.bpm * (sabor === 'tranqui' ? 0.78 : sabor === 'cumbia' && e.energia > 1 ? 0.92 : 1) * (noche ? 0.85 : 1) * (furia ? 1.14 : 1);
     // cuando truena un poder, la música baja y se tapa; bajo el agua también suena más opaca
     const hechizo = $('lcd').classList.contains('hechizo'), hondo = escena === 'mar' || lucha?.agua || pelea?.agua || $('lcd').classList.contains('bajoagua');

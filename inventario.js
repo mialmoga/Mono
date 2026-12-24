@@ -75,6 +75,7 @@ function pintarCosas() {
   const mios = ARTICULOS.filter(a => bolsa.comprados.includes(a[0])).length, casa = MUEBLES.filter(m => (bolsa.muebles?.[m[0]] || 0) + enCasa(m[0]) > 0).length;
   $('cosas').replaceChildren(
     renglon(`Monedas: ${bolsa.monedas}. Medallas: ${bolsa.medallas?.length || 0} de ${MEDALLAS.length}.`),
+    renglon(`Cupones: ${bolsa.cupones || 0}. Se canjean en Avioncitos, 10 por moneda.`),
     titulo(`Accesorios ${mios} de ${ARTICULOS.length}`), rejilla(accs),
     titulo(`Muebles ${casa} de ${MUEBLES.length}`), rejilla(muebles),
     titulo('Fondos'), rejilla(fondos),

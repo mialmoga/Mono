@@ -241,10 +241,11 @@ function moverPalanca(e) {
   const r = zona.getBoundingClientRect();
   let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1;
   const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
+  { const q = Math.min(1, l), k = q < 0.16 ? 0 : (q - 0.16) / 0.84 / (q || 1); palanca.rx = x * k; palanca.ry = y * k; } // sin escalones, para volar
   palanca.x = Math.abs(x) > 0.25 ? Math.sign(x) : 0; palanca.y = Math.abs(y) > 0.55 ? Math.sign(y) : 0;
   zona.firstChild.style.transform = `translate(${x * 24}px,${y * 24}px)`;
 }
-const soltarPalanca = () => { palanca.x = palanca.y = 0; zona.firstChild.style.transform = ''; };
+const soltarPalanca = () => { palanca.x = palanca.y = palanca.rx = palanca.ry = 0; zona.firstChild.style.transform = ''; };
 zona.addEventListener('pointerdown', e => { zona.setPointerCapture(e.pointerId); moverPalanca(e); });
 zona.addEventListener('pointermove', e => { if (zona.hasPointerCapture(e.pointerId)) moverPalanca(e); });
 zona.addEventListener('pointerup', soltarPalanca); zona.addEventListener('pointercancel', soltarPalanca);

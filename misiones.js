@@ -1,11 +1,11 @@
 // Misiones del día y medallas. Los demás archivos avisan con evento('nombre')
 const DIARIAS = [['comer', 'Dale de comer 3 veces', 3, 8], ['banar', 'Báñalo', 1, 6], ['mimo', 'Hazle 10 mimos', 10, 8], ['jugar', 'Juega con él 2 veces', 2, 8],
   ['dulce', 'Regálale 2 dulces', 2, 6], ['lluvia', 'Juega a la lluvia', 1, 10], ['explorar', 'Sal a explorar', 1, 10], ['practicar', 'Practica su mente 3 veces', 3, 12],
-  ['entrenar', 'Entrénalo 2 veces', 2, 10], ['ganar', 'Gana una competencia', 1, 15], ['favor', 'Haz un favor a un vecino', 1, 12]]; // [evento, texto, veces, monedas]
+  ['entrenar', 'Entrénalo 2 veces', 2, 10], ['ganar', 'Gana una competencia', 1, 15], ['favor', 'Haz un favor a un vecino', 1, 12], ['volar', 'Vuela en avioncito', 1, 10]]; // [evento, texto, veces, monedas]
 const MEDALLAS = [['huevo', 'Primer nacimiento', 1, 20], ['comer', 'Cocinero', 50, 30], ['banar', 'Muy limpio', 20, 30], ['mimo', 'Apapachador', 200, 30],
   ['dulce', 'Goloso', 25, 20], ['explorar', 'Explorador', 15, 40], ['practicar', 'Cerebrito', 40, 50], ['ganar', 'Campeón', 10, 50], ['ganar', 'Leyenda', 50, 150],
   ['cria', 'Criador', 3, 50], ['cromos', 'Coleccionista', 15, 60], ['favor', 'Buen vecino', 15, 60], ['torneo', 'Campeón del pueblo', 6, 100],
-  ['cosechar', 'Granjero', 20, 40], ['pescar', 'Pescador', 30, 40], ['flor', 'Buen recuerdo', 7, 30]];
+  ['cosechar', 'Granjero', 20, 40], ['pescar', 'Pescador', 30, 40], ['flor', 'Buen recuerdo', 7, 30], ['volar', 'Aviador', 20, 40]];
 const hoy = () => new Date().toLocaleDateString('sv'); // AAAA-MM-DD local
 
 // Las 3 de hoy salen de la fecha: no cambian aunque cierres el juego
