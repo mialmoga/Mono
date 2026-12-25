@@ -29,7 +29,7 @@ window.Mudanza = (() => {
   const DIA = 864e5, el = (tag, texto, clase) => { const o = document.createElement(tag); if (texto) o.textContent = texto; if (clase) o.className = clase; return o; };
   const boton = (texto, f, clase) => { const b = el('button', texto, clase); b.onclick = f; return b; };
   const COMPARTIR = '<svg viewBox="0 0 24 24" width="22" height="22" aria-label="Compartir"><path d="M12 15V3m0 0L8 7m4-4 4 4M7 10H5v11h14V10h-2" fill="none" stroke="#1b7cf0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  let hoja = null;
+  let hoja = null, copioAntes = !!bolsa.iph?.copio;
   const quitar = () => { hoja?.remove(); hoja = null; };
   function abrir(titulo, ...x) { quitar(); hoja = el('div'); hoja.id = 'mudanza'; const c = el('div'); c.append(el('h2', titulo), ...x); hoja.append(c); document.body.append(hoja); return c; }
 
@@ -38,7 +38,7 @@ window.Mudanza = (() => {
   async function copiar(b) {
     const texto = paquete(); let ok = false; try { await navigator.clipboard.writeText(texto); ok = true; } catch {}
     if (!ok) { const a = el('textarea'); a.value = texto; a.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.append(a); a.select(); try { ok = document.execCommand('copy'); } catch {} a.remove(); }
-    b.textContent = ok ? '¡Copiado!' : 'No se pudo. Usa el archivo'; b.classList.toggle('bien', ok); sonar(ok ? 'nace' : 'no'); if (!ok) b.onclick = () => descargar('respaldo');
+    b.textContent = ok ? '¡Copiado!' : 'No se pudo. Usa el archivo'; b.classList.toggle('bien', ok); sonar(ok ? 'nace' : 'no'); if (ok) { bolsa.iph = { ...bolsa.iph, copio: Date.now() }; guardarBolsa(); } if (!ok) b.onclick = () => descargar('respaldo');
   }
   function luego(dias) { bolsa.iph = { ...bolsa.iph, luego: Date.now() + dias * DIA, n: (bolsa.iph?.n || 0) + 1 }; guardarBolsa(); quitar(); }
   function pasos() {
@@ -46,8 +46,19 @@ window.Mudanza = (() => {
     if (prestado) li('Primero abre esta página en Safari.');
     const b = boton('Copiar a mi Mono', () => copiar(b)); li(b);
     li('Toca Compartir ', icono, '. Si no lo ves, está en el botón «···».'); li('Escoge «Agregar a inicio» y deja prendido «Abrir como app web».'); li('Abre el ícono nuevo y toca «Traer a mi Mono». No copies otra cosa antes.');
-    const pie = el('div', '', 'pie'); pie.append(boton('Luego', () => luego(2))); if (bolsa.iph?.n) pie.append(boton('Ya lo hice', () => luego(3650)));
+    const pie = el('div', '', 'pie'); pie.append(boton('Luego', () => luego(2))); if (bolsa.iph?.n || bolsa.iph?.copio) pie.append(boton('Ya me mudé', mudarse));
     abrir('¡Que no se borre tu Mono!', el('p', 'En iPhone, el navegador puede borrar lo guardado si pasas como una semana sin jugar. Con su propio ícono está más seguro:'), l, pie);
+  }
+
+  // Safari no puede ver el ícono, pero sí acordarse de que copiaste: así nadie cría al mismo Mono en dos lados
+  function preguntar() {
+    copioAntes = false; const pie = el('div', '', 'pie'); pie.append(boton('Todavía no', pasos));
+    abrir('¿Ya te mudaste al ícono?', el('p', 'Si ya trajiste a tu Mono allá, sigue jugando allá. El de aquí se quedó atrás.'), boton('Ya me mudé', mudarse, 'grande'), pie);
+  }
+  function mudarse() { bolsa.iph = { ...bolsa.iph, mudado: Date.now() }; guardarBolsa(); vive(); }
+  function vive() {
+    const pie = el('div', '', 'pie'); pie.append(boton('Jugar aquí de todos modos', () => { bolsa.iph = { luego: Date.now() + 2 * DIA, n: 1 }; copioAntes = false; guardarBolsa(); quitar(); }));
+    abrir('Tu Mono vive en el ícono', el('p', 'Ciérrame y ábrelo desde tu pantalla de inicio.'), el('p', '¿Borraste el ícono? Aquí sigue el Mono que copiaste.'), pie);
   }
 
   // --- En el ícono nuevo: traer al que estaba en Safari ---
@@ -55,22 +66,30 @@ window.Mudanza = (() => {
     const lista = Juego.leer(texto), extra = JSON.parse(texto).extras || null; // si no es un respaldo bueno, aquí truena y no se toca nada
     const fuera = Juego.importar(lista); restaurar(extra); bolsa.guiado = 'ya'; bolsa.iph = { trajo: Date.now() }; guardarBolsa(); Juego.guardar(); return { n: lista.length - fuera, fuera };
   }
-  function traer() {
-    const aviso = el('p', 'Si sale un botón que dice «Pegar», tócalo.'), entra = texto => { try { const r = meter(texto); aviso.textContent = `${r.n === 1 ? '¡Llegó!' : `¡Llegaron ${r.n}!`} Despertando…${r.fuera ? ` No cupieron ${r.fuera}.` : ''}`; sonar('nace'); setTimeout(() => { bolsa.guiado = 'ya'; guardarBolsa(); location.replace(location.pathname); }, 1300); } catch { aviso.textContent = 'No encontré a tu Mono copiado. Regresa a Safari, toca «Copiar a mi Mono» y vuelve aquí.'; sonar('no'); } };
+  function seguro(texto) { // ya hay partida aquí: que se sepa qué va a cambiar
+    const lista = Juego.leer(texto), iguales = Juego.repetidas(lista), monedas = JSON.parse(texto).extras?.bolsa?.monedas, pie = el('div', '', 'pie');
+    const dice = [`Vas a traer ${lista.length === 1 ? 'un Mono' : `${lista.length} Monos`}.`, iguales ? `${iguales === 1 ? 'Uno ya vive' : `${iguales} ya viven`} aquí y se ${iguales === 1 ? 'cambia por el copiado' : 'cambian por los copiados'}.` : 'Los de aquí se quedan.', ...(Number.isInteger(monedas) ? [`Tus monedas pasan de ${bolsa.monedas} a ${monedas}.`] : [])].join(' ');
+    pie.append(boton('Sí, traer', () => traer(texto)), boton('Mejor no', quitar)); abrir('¿Seguro?', el('p', dice), pie);
+  }
+  function traer(listo) {
+    const aviso = el('p', 'Si sale un botón que dice «Pegar», tócalo.'), entra = (texto, si) => { try { if (!si && Juego.todas.some(e => e.nacida)) return seguro(texto); const r = meter(texto); aviso.textContent = `${r.n === 1 ? '¡Llegó!' : `¡Llegaron ${r.n}!`} Despertando…${r.fuera ? ` No cupieron ${r.fuera}.` : ''}`; sonar('nace'); setTimeout(() => { bolsa.guiado = 'ya'; guardarBolsa(); location.replace(location.pathname); }, 1300); } catch { aviso.textContent = 'No encontré a tu Mono copiado. Regresa a Safari, toca «Copiar a mi Mono» y vuelve aquí.'; sonar('no'); } };
     const pie = el('div', '', 'pie'), arch = Object.assign(el('input'), { type: 'file', hidden: true }); arch.onchange = async () => { const f = arch.files[0]; if (f) entra(await f.text()); };
     pie.append(boton('Tengo un archivo', () => arch.click()), boton(Juego.todas.some(e => e.nacida) ? 'Cerrar' : 'Empezar de cero', () => { bolsa.iph = { cero: Date.now() }; guardarBolsa(); quitar(); }));
-    abrir('¿Ya tenías un Mono?', el('p', 'Si lo criaste en Safari, cópialo allá y tráelo aquí con todo: monedas, cosas y récords.'), boton('Traer a mi Mono', async () => { let x = ''; try { x = await navigator.clipboard.readText(); } catch {} entra(x); }, 'grande'), aviso, pie, arch);
+    abrir('¿Ya tenías un Mono?', el('p', 'Si lo criaste en Safari, cópialo allá y tráelo aquí con todo: monedas, cosas y récords.'), boton('Traer a mi Mono', async () => { let x = ''; try { x = await navigator.clipboard.readText(); } catch {} entra(x); }, 'grande'), aviso, pie, arch); if (typeof listo === 'string') entra(listo, true);
   }
 
   // --- Cuándo aparece ---
   const nacidos = () => Juego.todas.some(e => e.nacida), quieto = () => !hoja && window.escenarioListo && !document.hidden && !ocupado() && $('panel').hidden && !window.enOtroLado?.();
   if (esIOS) {
-    const b = boton(instalada ? 'Traer de Safari' : 'Ponerlo en inicio', instalada ? traer : pasos); b.id = 'iphoneya'; ($('ultimorespaldo') || $('cuales')).after(b);
+    const b = boton(instalada ? 'Traer de Safari' : 'Ponerlo en inicio', () => instalada ? traer() : pasos()); b.id = 'iphoneya'; ($('ultimorespaldo') || $('cuales')).after(b);
     const cada = setInterval(() => {
       if (!quieto()) return;
       if (instalada) { if (!nacidos() && !bolsa.iph) traer(); return clearInterval(cada); }
+      if (bolsa.iph?.mudado) return vive();
+      if (copioAntes) return preguntar();
       if (nacidos() && (Guiado.paso < 0 || performance.now() > 24e4) && Date.now() > (bolsa.iph?.luego || 0)) { pasos(); }
     }, 1500);
+    if (!instalada) document.addEventListener('visibilitychange', () => { if (document.hidden) { if (bolsa.iph?.copio && !bolsa.iph.mudado) copioAntes = true; } else if (copioAntes && hoja) quitar(); });
   }
   // Pedirle al navegador que no tire lo guardado (Firefox no: ahí saca una pregunta)
   if (!/Firefox/.test(ua)) setTimeout(() => { if (nacidos()) navigator.storage?.persist?.().catch(() => {}); }, 8000);
