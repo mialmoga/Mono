@@ -9,7 +9,7 @@ const Guiado = (() => {
     ['¡Yiii!', '¡Ahora a jugar! Pícale a la pelota.', () => boton('Jugar'), 'jugar', 'euforia'],
     ['Aba ba…', 'En el corazón ves cómo me siento y cuánto te quiero.', () => nav('cuidar'), () => document.querySelector('nav [data-ir=cuidar]').getAttribute('aria-pressed') === 'true', 'mimo'],
     ['¿Tatá?', 'Me dio curiosidad el mundo. Vamos a Explorar.', () => $('panel').hidden || $('explorar').offsetParent === null ? nav('jugar') : $('explorar'), 'explorar', 'curioso'],
-    ['¡Bu bu!', 'Si te vas, voy a tocar el vidrio hasta que vuelvas. Y en Guardería, Exportar, está el Respaldo: guárdame ahí.', () => null, 'leido', 'feliz']
+    ['¡Bu bu!', 'Si te vas, voy a tocar el vidrio hasta que vuelvas. Y en la casita, hasta abajo, está Crear respaldo: guárdame ahí.', () => null, 'leido', 'feliz']
   ];
   const caja2 = Object.assign(document.createElement('div'), { id: 'profe', hidden: true }); $('lcd').append(caja2);
   let paso = -1, dedo = null, espera = 0, visto = -1;

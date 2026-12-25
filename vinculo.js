@@ -185,17 +185,19 @@
   bolsa.respDesde ??= Date.now();
   const hace = ms => { const d = Math.floor((Date.now() - ms) / DIA); return d < 1 ? 'hoy' : d < 2 ? 'ayer' : `hace ${d} días`; };
   const cuando = Object.assign(document.createElement('p'), { id: 'ultimorespaldo' }); $('cuales').after(cuando);
-  const pintarRespaldo = () => cuando.textContent = bolsa.respaldo ? `Último respaldo: ${hace(bolsa.respaldo)}.` : 'Todavía no hay respaldo.';
+  const pintarRespaldo = () => { cuando.textContent = bolsa.respaldo ? `Último respaldo: ${hace(bolsa.respaldo)}.` : 'Todavía no hay respaldo.'; window.pintarRecordar?.(); };
   const descargarAntes = descargar; descargar = tipo => { descargarAntes(tipo); if (tipo === 'respaldo') { bolsa.respaldo = Date.now(); guardarBolsa(); pintarRespaldo(); } };
   function pedirRespaldo() {
     const hoy = new Date().toDateString(); pintarRespaldo();
-    if (ocupado() || Guiado.paso >= 0 || !$('panel').hidden || bolsa.respAviso === hoy || !Juego.todas.some(e => e.nacida && e.edad > 48) || Date.now() - (bolsa.respaldo || bolsa.respDesde) < 7 * DIA) return;
+    if (bolsa.respRec === false || ocupado() || Guiado.paso >= 0 || !$('panel').hidden || bolsa.respAviso === hoy || !Juego.todas.some(e => e.nacida && e.edad > 48) || Date.now() - (bolsa.respaldo || bolsa.respDesde) < 4 * DIA) return;
     bolsa.respAviso = hoy; guardarBolsa();
-    tira.innerHTML = `<p>${bolsa.respaldo ? `Tu último respaldo fue ${hace(bolsa.respaldo)}.` : 'Aún no tienes respaldo.'} Si borras los datos del navegador, me pierdes.</p>`;
-    for (const [txt, f] of [['Guardar', () => descargar('respaldo')], ['Luego', () => {}]]) { const b = document.createElement('button'); b.textContent = txt; b.onclick = () => { tira.hidden = true; f(); }; tira.append(b); }
+    const d = Math.floor((Date.now() - (bolsa.respaldo || bolsa.respDesde)) / DIA), b = (txt, f) => Object.assign(document.createElement('button'), { textContent: txt, onclick: () => { tira.hidden = true; f?.(); } }), c = document.createElement('label'), m = Object.assign(document.createElement('input'), { type: 'checkbox', checked: true });
+    m.onchange = () => { bolsa.respRec = m.checked; guardarBolsa(); window.pintarRecordar?.(); }; c.className = 'recordar'; c.append(m, 'Recordarme en 4 días');
+    tira.replaceChildren(Object.assign(document.createElement('p'), { textContent: bolsa.respaldo ? `Hace ${d} días que no guardas a tus Monos.` : 'Todavía no has guardado a tus Monos.' }), b('Crear respaldo ahora', () => descargar('respaldo')), c, b('Luego'));
     tira.hidden = false; setTimeout(() => tira.hidden = true, 20000);
   }
   pintarRespaldo();
+  pedirRespaldo.pintar = pintarRespaldo;
   Object.assign(window, { probarAsomo: empezar, sentirMono: sentir, relatoMono: relato, pedirRespaldo });
   llegar();
 })();

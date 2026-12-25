@@ -266,7 +266,7 @@ const Juego = (() => {
 
   function leer(texto) {
     const d = JSON.parse(texto), l = d?.criaturas;
-    if (!['mono', 'tamagotchi'].includes(d?.app) || d.v !== 1 || !Array.isArray(l) || !l.length || !l.every(valida)) throw new Error('archivo no válido');
+    if (d?.app !== 'mono' || d.v !== 1 || !Array.isArray(l) || !l.length || !l.every(valida)) throw new Error('archivo no válido');
     return l.map(completar);
   }
   const repetidas = l => l.filter(e => g.criaturas.some(c => c.id === e.id)).length;

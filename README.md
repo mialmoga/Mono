@@ -6,7 +6,7 @@
 
 **Mo**nster **No**ises
 
-Un tamagotchi 3D de monstruitos que gruñen, con pantallita LCD retro.
+Una mascota virtual 3D de monstruitos que gruñen, con pantallita LCD retro.
 Gratis, sin anuncios, sin cuentas y sin compras.
 
 ### [▶ Jugar ahora](https://mialmoga.github.io/Mono/)
@@ -92,7 +92,7 @@ Cómo se juega cada cosa está en la **Libretita**, dentro del juego (el engrane
 
 Todo se guarda en el navegador de tu teléfono y no se manda a ningún servidor. Por lo mismo, si borras los datos del navegador, se pierde.
 
-**Haz un respaldo de vez en cuando:** Guardería → Exportar → Respaldo completo.
+**Haz un respaldo de vez en cuando:** en la casita, **Crear respaldo**. Sale un archivo `.mono`, y con **Importar** lo vuelves a cargar.
 
 Para regalar un MoNo sin tus cosas, exporta solo el personaje: sale una tarjeta coleccionable en PNG con sus datos adentro. Esa sí mándala **como documento**, porque como foto los pierde.
 
