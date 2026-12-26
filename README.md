@@ -78,7 +78,7 @@ San Valentín, primavera, fiestas patrias, Halloween, Día de Muertos (con el re
 
 ## Dos teléfonos juntos
 
-En el mismo wifi o hotspot, y los dos con la misma versión: uno crea la sala, el otro se une y se escanean los QR (pide permiso de cámara). Así pueden pelear en vivo, correr, apostar, criar, intercambiar, pasear por el pueblo del otro y enfrentar a un jefe entre los dos.
+En el mismo wifi o hotspot, y los dos con la misma versión: los dos tocan **Conectar** y ponen los teléfonos frente a frente, para que se vean con la cámara de adelante (pide permiso). Así pueden pelear en vivo, correr, apostar, criar, intercambiar, pasear por el pueblo del otro y enfrentar a un jefe entre los dos.
 
 Ojo: al rato de despedirse, puede que el MoNo de tu amigo te haya dejado una travesura en casa.
 

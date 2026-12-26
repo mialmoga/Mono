@@ -43,7 +43,7 @@
   <div class="fila"><button id="iniciar">¡A pelear!</button></div>
 </div></section><section data-tab="jugar pelear"><div class="fila"><button id="otrotel">Otro teléfono</button></div></section><div id="red" hidden>
   <p id="redestado" aria-live="polite"></p>
-  <div class="fila" id="sala"><button id="crear">Crear sala</button><button id="unir">Unirme</button></div>
+  <div class="fila" id="sala"><button id="crear">Conectar</button></div>
   
   
   <div id="duelo" hidden><div class="fila"><select id="mia" aria-label="Tu criatura"></select><select id="miest" aria-label="Tu estrategia"></select></div>
@@ -74,8 +74,8 @@
 </div>
 <div id="ajustes"><button id="engrane" aria-label="Ajustes" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10 2h4l.5 3 1.7.7 2.5-1.8 2.8 2.8-1.8 2.5.7 1.8 3 .5v4l-3 .5-.7 1.8 1.8 2.5-2.8 2.8-2.5-1.8-1.8.7-.4 3h-4l-.5-3-1.8-.7-2.5 1.8-2.8-2.8 1.8-2.5-.7-1.8-3-.5v-4l3-.5.7-1.8-1.8-2.5 2.8-2.8 2.5 1.8 1.8-.7zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg></button><div id="tools" hidden><button id="sonido"></button><button id="musica"></button><button id="modo"></button><button id="estilo"></button><button id="carcasa"></button><button id="foto">Foto</button><button id="guia">Guía</button></div></div>
 </div>
-<div id="grande"><p id="redaviso"></p><canvas id="qr" hidden></canvas><video id="video" playsinline muted hidden></video>
-  <button id="leer" hidden>Escanear respuesta</button><button id="cerrargrande">Cancelar</button></div>
+<div id="grande"><canvas id="qr" hidden></canvas><p id="redaviso"></p><video id="video" playsinline muted hidden></video>
+  <button id="cerrargrande">Cancelar</button></div>
 <script>
 { const st = document.getElementById('stage'), k = Math.min(1, (innerHeight - 12) / st.offsetHeight, (innerWidth - 12) / st.offsetWidth); st.style.transform = `translate(-50%,-50%) scale(${k})`; } // que quepa desde que está cargando
 // Un solo MoNo a la vez: si se abre en otra ventana (la app y Chrome comparten lo guardado), la más nueva manda.
@@ -459,7 +459,7 @@ const redDice = txt => $('redestado').textContent = txt;
 function redInicio(txt) {
   miListo = suListo = null; redDice(txt);
   $('sala').hidden = $('texto').hidden = false;
-  $('qr').hidden = $('leer').hidden = $('duelo').hidden = true;
+  $('qr').hidden = $('duelo').hidden = true; $('grande').classList.remove('visto');
   $('mio').value = $('suyo').value = '';
 }
 function llenar() {
@@ -471,18 +471,19 @@ Object.assign(Red.en, {
   video: $('video'), estado: redDice,
   qr(codigo) {
     $('mio').value = codigo;
-    const q = qrcode(0, 'L'); q.addData(codigo); q.make();
+    const q = qrcode(0, 'M'); q.addData(codigo, 'Alphanumeric'); q.make();
     const n = q.getModuleCount(), lienzo = $('qr'), g = lienzo.getContext('2d');
     lienzo.width = lienzo.height = (n + 8) * 6;
     g.fillStyle = '#fff'; g.fillRect(0, 0, lienzo.width, lienzo.height); g.fillStyle = '#000';
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect((x + 4) * 6, (y + 4) * 6, 6, 6);
     lienzo.hidden = false;
-    $('leer').hidden = Red.rol !== 'crear';
-    if (Red.rol === 'crear') redDice('1. El otro escanea este QR. 2. Toca «Escanear respuesta».');
   },
+  visto() { if (!$('grande').classList.contains('visto')) { $('grande').classList.add('visto'); sonar('mimo'); } },
+  reinicio() { $('grande').classList.remove('visto'); },
   abierto() {
+    $('grande').classList.remove('visto'); sonar('nace');
     host = Red.rol === 'crear';
-    $('sala').hidden = $('texto').hidden = $('qr').hidden = $('leer').hidden = true;
+    $('sala').hidden = $('texto').hidden = $('qr').hidden = true;
     $('duelo').hidden = false; llenar(); redDice('Conectados. Elige tu Mono y reta.'); miReto = suReto = null; pintarReto();
   },
   mensaje(m) {
@@ -515,14 +516,12 @@ function intentar() {
 $('otrotel').onclick = () => {
   $('red').hidden = !$('red').hidden; $('retar').hidden = true;
   if ($('red').hidden) return;
-  if ($('duelo').hidden) redInicio('En un teléfono «Crear sala» y en el otro «Unirme».');
+  if ($('duelo').hidden) redInicio('Los dos toquen Conectar y pongan los teléfonos frente a frente.');
   else llenar();
 };
-$('crear').onclick = () => { $('sala').hidden = true; Red.crear(); };
-$('unir').onclick = () => { $('sala').hidden = true; Red.unirse(); };
-$('leer').onclick = () => { $('qr').hidden = true; Red.escanear(); };
+$('crear').onclick = () => { $('sala').hidden = true; Red.conectar(); };
 $('usar').onclick = () => Red.recibir($('suyo').value);
-$('cortar').onclick = () => { window.Carreras?.cortado(); window.amigoCerrado?.(); window.Jefe?.olvidar(); Red.cortar(); redInicio(''); $('red').hidden = true; };
+$('cortar').onclick = () => { $('grande').classList.remove('visto'); window.Carreras?.cortado(); window.amigoCerrado?.(); window.Jefe?.olvidar(); Red.cortar(); redInicio(''); $('red').hidden = true; };
 $('listo').onclick = () => {
   Juego.avanzar();
   const e = Juego.todas.find(x => String(x.id) === $('mia').value);

@@ -50,7 +50,7 @@
       arrancar(mio, mono);
     }
   };
-  // si quien no creó la sala invitó, el anfitrión arranca al tocar «Unirme»
+  // si quien contestó el saludo invitó, el anfitrión arranca al tocar «Unirme»
   function arrancar(mio, otro) {
     const s = crypto.getRandomValues(new Uint32Array(1))[0];
     Red.enviar({ t: 'jefe', k: 'ini', a: mio, b: otro, s });
