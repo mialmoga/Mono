@@ -52,7 +52,7 @@
     <div class="fila"><select id="pred" class="poder" data-para="red" aria-label="Power-up" hidden></select></div>
     <div class="fila"><select id="puesta" aria-label="Tu apuesta" hidden></select><button id="retarred">Retar</button><button id="aceptarreto" hidden>Aceptar reto</button><button id="norreto" hidden>No</button></div>
     <div class="fila"><select id="juegored" aria-label="Juego"></select><button id="invitar">Invitar a jugar</button><button id="aceptar" hidden>Aceptar</button></div>
-    <div class="fila"><button id="navalred">Naval</button><button id="loteriared">Lotería</button><button id="cartasred">Cartas</button></div>
+    <div class="fila"><button id="navalred">Naval</button><button id="loteriared">Lotería</button><button id="cartasred">Cartas</button></div><div class="fila"><button id="esconred">Escondidas</button></div>
     <div class="fila"><button id="visita">Pueblo juntos</button><button id="recado">Recadito</button><button id="trueque">Intercambio</button></div>
     <div class="fila"><button id="jefe">Jefe entre dos</button></div>
     <div class="fila"><button id="criarred">Criar juntos</button><button id="criarok" hidden>Aceptar cría</button></div></div>
@@ -493,6 +493,7 @@ Object.assign(Red.en, {
   mensaje(m) {
     if (m.t === 'mesa') return window.mensajeMesa?.(m);
     if (m.t === 'kart') return window.Carreras?.mensaje(m);
+    if (m.t === 'escon') return window.Escondidas?.mensaje(m);
     if (m.t === 'amigo') return window.mensajeAmigo?.(m);
     if (m.t === 'jefe') return window.mensajeJefe?.(m);
     if (['invita', 'acepta', 'jugada', 'salgo'].includes(m.t)) return mensajeJuego(m);
@@ -505,7 +506,7 @@ Object.assign(Red.en, {
     if (!miListo) redDice('Tu rival ya está listo.');
     intentar();
   },
-  cerrado() { window.Carreras?.cortado(); window.mesaCerrada?.(); window.amigoCerrado?.(); window.Jefe?.olvidar(); miReto = suReto = null; pintarReto(); cortarLucha(); if (partida?.yo != null) terminar(); $('aceptar').hidden = true; redInicio('Se cerró la conexión.'); }
+  cerrado() { window.Carreras?.cortado(); window.Escondidas?.cortado(); window.mesaCerrada?.(); window.amigoCerrado?.(); window.Jefe?.olvidar(); miReto = suReto = null; pintarReto(); cortarLucha(); if (partida?.yo != null) terminar(); $('aceptar').hidden = true; redInicio('Se cerró la conexión.'); }
 });
 function intentar() {
   if (!miListo || !suListo || pelea || partida) return;
