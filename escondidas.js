@@ -26,7 +26,7 @@ window.Escondidas = (() => {
 
   // --- Ruiditos con lugar: se oyen del lado donde están y más quedito si están lejos ---
   function salida(x, z, fuerza = 1) {
-    if (mudo || !audio) return null; const E = escondite, dx = x - E.x, dz = z - E.z, d = Math.hypot(dx, dz), a = audio.createGain(), p = audio.createStereoPanner?.();
+    if (mudo || !audio) return null; const E = escondite, dx = x - E.x, dz = z - E.z, d = Math.hypot(dx, dz), a = audio.createGain(), p = audio.createStereoPanner?.(); setTimeout(() => { a.disconnect(); p?.disconnect(); }, 1500);
     a.gain.value = fuerza * entre(1.15 - d / 11, 0.05, 1); if (p) { p.pan.value = entre((dx * Math.cos(E.gira) - dz * Math.sin(E.gira)) / Math.max(d, 0.5), -1, 1) * 0.95; a.connect(p); p.connect(audio.destination); } else a.connect(audio.destination); return a;
   }
   function tono(s, f0, f1, t0, dur, vol, onda = 'triangle') { const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + t0; o.type = onda; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(s); o.start(t); o.stop(t + dur + 0.02); }

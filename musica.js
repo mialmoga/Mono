@@ -181,7 +181,7 @@
     const ONDAS = { p25: pulso(0.25), p12: pulso(0.125) };
 
     // Cada escena estrena sus canales; al cambiar de lugar, los viejos se desvanecen
-    let banda = null;
+    let banda = null, elVol = null, elCorte = null, elRitmo = null;
     function estrenar(nuevoSabor, energia) {
       callar();
       const todo = nodo('Gain', { gain: nuevoSabor === 'clasica' ? 1.5 : 1 }, mezcla), canales = {};
@@ -210,7 +210,7 @@
     function pega(cual, ini, vol, canal = 'perc', ritmo = 1) {
       const s = ctx.createBufferSource(), g = ctx.createGain();
       s.buffer = T[cual]; s.playbackRate.value = ritmo; g.gain.value = vol * (0.88 + Math.random() * 0.24);
-      s.connect(g).connect(banda.canales[canal]); s.start(ini);
+      s.connect(g).connect(banda.canales[canal]); s.start(ini); s.onended = () => g.disconnect(); // al acabar se desconecta: si no, se juntan cientos y el sonido se traba
     }
     // nota con uno o más osciladores: [onda, multiplicador, volumen]
     function toca(ini, dur, m, vol, canal, { capas, ataque = 0.01, sosten = 0.7, suelta = 0.08, corte = 0, brillo = 1, vibra = 0 }) {
@@ -223,11 +223,12 @@
       g.connect(banda.canales[canal]);
       let lfo = null;
       if (vibra && dur > 0.28) { lfo = nodo('Oscillator', { frequency: 5.6 }); const h = nodo('Gain', { gain: 0 }); h.gain.setValueAtTime(0, ini + 0.14); h.gain.linearRampToValueAtTime(vibra, ini + 0.34); lfo.connect(h); lfo.start(ini); lfo.stop(fin + suelta); lfo = h; }
+      let quedan = capas.length; const sueltos = []; const acaba = () => { if (--quedan) return; g.disconnect(); if (entra !== g) entra.disconnect(); lfo?.disconnect(); sueltos.forEach(x => x.disconnect()); };
       for (const [onda, mult, v] of capas) {
         const o = ctx.createOscillator(); if (ONDAS[onda]) o.setPeriodicWave(ONDAS[onda]); else o.type = onda;
         o.frequency.value = f * mult; lfo?.connect(o.detune);
-        if (v === 1) o.connect(entra); else o.connect(nodo('Gain', { gain: v }, entra));
-        o.start(ini); o.stop(fin + suelta);
+        if (v === 1) o.connect(entra); else { const x = nodo('Gain', { gain: v }, entra); sueltos.push(x); o.connect(x); }
+        o.start(ini); o.stop(fin + suelta); o.onended = acaba;
       }
     }
     const I = {
@@ -312,8 +313,8 @@
       }
       if (e === ESCENAS.mar && Math.random() < 0.09) for (let k = 0; k < 3; k++) pega('gota', ini + k * 0.09, 0.022 - k * 0.005, k % 2 ? 'izq' : 'der', 0.8 + Math.random() * 0.9 + k * 0.2);
     }
-    return { estrenar, callar, corchea, tono: (vol, corte) => { mezcla.gain.setTargetAtTime(vol, ctx.currentTime, 0.1); filtro.frequency.setTargetAtTime(corte, ctx.currentTime, 0.12); },
-      ritmo: c => eco.delayTime.setTargetAtTime(Math.min(0.9, c * 1.5), ctx.currentTime, 0.05) };
+    return { estrenar, callar, corchea, tono: (vol, corte) => { if (vol !== elVol) { elVol = vol; mezcla.gain.setTargetAtTime(vol, ctx.currentTime, 0.1); } if (corte !== elCorte) { elCorte = corte; filtro.frequency.setTargetAtTime(corte, ctx.currentTime, 0.12); } }, // solo cuando cambia: antes se apuntaba 12 veces por segundo
+      ritmo: c => { if (c === elRitmo) return; elRitmo = c; eco.delayTime.setTargetAtTime(Math.min(0.9, c * 1.5), ctx.currentTime, 0.05); } };
   }
 
   // --- Quién toca y cuándo ---

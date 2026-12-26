@@ -9,7 +9,7 @@ function nota(f0, f1, dur, espera = 0, onda = 'square') {
   const o = audio.createOscillator(), v = audio.createGain(), ini = audio.currentTime + espera;
   o.type = onda; o.frequency.setValueAtTime(f0, ini); o.frequency.exponentialRampToValueAtTime(f1, ini + dur);
   v.gain.setValueAtTime(0.08, ini); v.gain.exponentialRampToValueAtTime(0.001, ini + dur);
-  o.connect(v).connect(audio.destination); o.start(ini); o.stop(ini + dur);
+  o.connect(v).connect(audio.destination); o.start(ini); o.stop(ini + dur); o.onended = () => v.disconnect();
 }
 const CUIDADOS = { comer: [180, 150, 180], dormir: [520, 390, 260], jugar: [523, 659, 523, 784], banar: [1200, 1400, 1000, 1500], entrenar: [392, 523, 659], mimo: [1047, 1319], nace: [523, 659, 784, 1047, 784, 1047], no: [220, 165] };
 function sonar(id) {
