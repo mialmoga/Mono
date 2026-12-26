@@ -170,6 +170,9 @@ const esVolador = e => !e.muerta && conAlas(e);
 const conAletas = e => { if (e.aletas) return true; if (conAlas(e)) return false; const g = Criaturas.genesDe(e.semilla, e.tipo, e.genes); return g.orejas === 'fin' || g.forma === 'gota' && e.semilla % 2 === 0; };
 const esAcuatico = e => !e.muerta && conAletas(e);
 
+// Lo que se mueve solo se acomoda al dibujarse: sin esto, una foto de un solo cuadro lo agarra a medio armar
+const acomodarPiezas = raiz => raiz.traverse(o => o.onBeforeRender());
+
 // Aplica evolución y tamaño según la fase; devuelve la altura original
 function vestir(m, e) {
   m.etapa(Juego.fase(e));
@@ -195,6 +198,7 @@ function vestir(m, e) {
   if (e.muerta) { m.fantasma(); Espectros.vestir(cuerpo, e, tam); }
   cuerpo.scale.multiplyScalar({ bebé: 0.54, niño: 0.68, joven: 0.85, adulto: 1, viejo: 0.95, fantasma: 0.95 }[Juego.fase(e)]);
   m.grupo.add(cuerpo);
+  acomodarPiezas(m.grupo);
   return tam.y;
 }
 

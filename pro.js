@@ -1,7 +1,7 @@
 // Accesorios de lujo: se mueven solos donde sea que ande tu Mono. Y las armas de los power-ups: el escudo de hierro y la bazuca.
 const Pro = (() => {
   const PI = Math.PI, T = () => Brillos.uT.value, V3 = THREE.Vector3;
-  const luz = (geo, c, op = 1, suma) => new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: c, transparent: op < 1 || suma, opacity: op, depthWrite: op >= 1 && !suma, side: THREE.DoubleSide, blending: suma ? THREE.AdditiveBlending : THREE.NormalBlending }));
+  const luz = (geo, c, op = 1, suma) => new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: c, transparent: op < 1 || !!suma, opacity: op, depthWrite: op >= 1 && !suma, side: THREE.DoubleSide, blending: suma ? THREE.AdditiveBlending : THREE.NormalBlending }));
   // cada pieza avisa cuándo se dibuja: así se anima sin que nadie la lleve apuntada
   const vive = (malla, f) => { malla.frustumCulled = false; malla.onBeforeRender = () => f(T()); };
   const grupo = (p, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); p.add(g); return g; };

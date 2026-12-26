@@ -23,6 +23,7 @@ window.revisarPremios = revisarPremios;
 // Foto chica de un objeto suelto (muebles, comida)
 function miniatura(objeto) {
   const otra = new THREE.Scene(), a = new THREE.AmbientLight(0xffffff, 0.38), b = new THREE.DirectionalLight(0xffffff, 0.7); b.position.set(2.5, 5, 4);
+  acomodarPiezas(objeto);
   const caja = new THREE.Box3().setFromObject(objeto), centro = caja.getCenter(new THREE.Vector3()), r = caja.getSize(new THREE.Vector3()).length() / 2 || 1;
   const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50), d = r / Math.sin(Math.PI / 12) * 0.95;
   cam.position.set(centro.x + d * 0.35, centro.y + d * 0.35, centro.z + d * 0.87); cam.lookAt(centro);
