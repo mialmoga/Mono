@@ -25,7 +25,7 @@ let finura = 1; // el dibujo limpio baja solito si el teléfono no alcanza
     requestAnimationFrame(mirar); const dt = ya - antes; antes = ya;
     if (!limpio || finura <= 0.5 || dt > 300 || $('lcd').classList.contains('hechizo')) { lentos = vistos = 0; return; }
     if (dt > 30) lentos++;
-    if (!escondite && ++vistos >= 90) { if (lentos > 50) { finura = finura > 0.8 ? 0.72 : 0.5; acomodarPantalla(); } lentos = vistos = 0; }
+    if (!escondite && !pintura && ++vistos >= 90) { if (lentos > 50) { finura = finura > 0.8 ? 0.72 : 0.5; acomodarPantalla(); } lentos = vistos = 0; }
   };
   requestAnimationFrame(mirar); }
 // lucecitas que suben despacio por dentro de la carcasa de fantasma
@@ -34,7 +34,7 @@ function pintarLook() {
   $('lcd').classList.toggle('limpio', limpio);
   // limpio: se dibuja con más puntos de los que caben y el teléfono lo suaviza
   const n = limpio ? Math.round(Math.max(768, Math.min(1280, ($('lcd').clientWidth || 384) * devicePixelRatio * 1.5)) * finura) : 192;
-  if (!escondite) render.setSize(n, n, false); // en escondidas el lienzo es de otra forma
+  if (!escondite && !pintura) render.setSize(n, n, false); // en escondidas el lienzo es de otra forma
   const el = window.carcasaEspecial(); $('device').dataset.material = el ? 'elemento' : material; if (el) $('device').dataset.elemento = el.id; else delete $('device').dataset.elemento;
   if (el?.id === 'alma') $('device').dataset.nivel = el.nivel; else delete $('device').dataset.nivel; almitas(el?.id === 'alma');
   $('device').style.setProperty('--placa', `url("${PLACA}")`);

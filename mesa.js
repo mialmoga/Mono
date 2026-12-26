@@ -67,7 +67,9 @@ function abrirMesa(j) {
 function invitarMesa(j) {
   clearInterval(mesa?.reloj); clearTimeout(mesa?.espera); mesa = { j, red: true };
   const opciones = APUESTAS.map(n => { const b = bot(n ? `${n} monedas` : 'Sin apuesta', () => enviarInvitacion(j, n)); b.disabled = n > bolsa.monedas; return fila(b); });
-  mostrarMesa(nodo('p', { className: 'titulo', textContent: MESAS[j] }), nodo('p', { textContent: `¿Qué apuestan? Tienes ${bolsa.monedas}.` }), ...opciones);
+  // escondidas: se escoge antes de empezar si el micrófono cuenta
+  const extra = []; if (j === 'escondidas') { const c = nodo('input', { type: 'checkbox', checked: !!bolsa.esconMic }); c.onchange = () => { bolsa.esconMic = c.checked; guardarBolsa(); Escondidas.conMic(c.checked); }; Escondidas.conMic(c.checked); extra.push(nodo('label', { className: 'recordar' }, c, 'Con micrófono: si haces ruido, te oyen')); }
+  mostrarMesa(nodo('p', { className: 'titulo', textContent: MESAS[j] }), ...extra, nodo('p', { textContent: `¿Qué apuestan? Tienes ${bolsa.monedas}.` }), ...opciones);
 }
 function enviarInvitacion(j, p) {
   const pista = j === 'karts' ? $('kpista').value || 'pueblo' : undefined, no = APARTE[j]?.().puede(pista);
@@ -368,12 +370,13 @@ function mensajeMesa(msg) {
     const si = bot('Aceptar', () => {
       const no = APARTE[msg.j]?.().puede(pista);
       if (no) { sonar('no'); si.textContent = no; return; }
+      if (msg.j === 'escondidas') Escondidas.conMic(msg.x?.mic === true); // manda quien invitó
       const semilla = crypto.getRandomValues(new Uint32Array(1))[0];
       mandar({ k: 'va', j: msg.j, p, semilla, c: miCarta(), x: paqueteDe(msg.j, pista) });
       arranca(msg.j, semilla, pista, msg.x, msg.c, p);
     });
     si.disabled = p > bolsa.monedas;
-    const texto = `Tu rival te invita a jugar ${MESAS[msg.j]}${karts ? ` en ${Carreras.pistaNombre(pista)}` : ''}${p ? ` por ${p} monedas` : ''}.${si.disabled ? ` No te alcanza: tienes ${bolsa.monedas}.` : ''}`;
+    const texto = `Tu rival te invita a jugar ${MESAS[msg.j]}${karts ? ` en ${Carreras.pistaNombre(pista)}` : ''}${msg.j === 'escondidas' && msg.x?.mic === true ? ' con micrófono (si haces ruido, te oyen)' : ''}${p ? ` por ${p} monedas` : ''}.${si.disabled ? ` No te alcanza: tienes ${bolsa.monedas}.` : ''}`;
     return mostrarMesa(nodo('p', { textContent: texto }), fila(si));
   }
   if (!m?.red) return;

@@ -3,7 +3,7 @@
 // Se juega con el teléfono acostado: si la pantalla sigue parada, el juego se gira solo (sirve igual en iPhone o con el giro bloqueado).
 window.Escondidas = (() => {
   const DURA = 120, CUANTOS = 3, COSAS_REALES = 15, OJOS = 0.92, PASO = 2.5, ALCANCE = 9, TAU = Math.PI * 2;
-  const TIPOS = ['maceta', 'bote', 'barril', 'cajas'], CUENTA = 15, RUIDO = 20, INICIO = [9.9, 4.4]; // entre dos: segundos para esconderse y cada cuánto se te sale un ruidito
+  const TIPOS = ['maceta', 'bote', 'barril', 'cajas'], CUENTA = 20, RUIDO = 20, INICIO = [9.9, 4.4]; // entre dos: segundos para esconderse y cada cuánto se te sale un ruidito
   const LIM = [-0.6, -4.7, 13.2, 6]; // la plaza y sus orillas: x1, z1, x2, z2
   const azar = (a = 1, b = 0) => b + Math.random() * (a - b), entre = (v, a, b) => Math.max(a, Math.min(b, v)), una = l => l[Math.floor(Math.random() * l.length)];
   let caja, hud, tapa, dedo, casaLienzo;
@@ -36,9 +36,10 @@ window.Escondidas = (() => {
     achu: s => { tono(s, 420, 760, 0, 0.22, 0.1); aire(s, 0.24, 0.26, 0.55, 2600); tono(s, 900, 300, 0.24, 0.16, 0.16, 'sawtooth'); },
     tiembla: s => [0, 0.07, 0.14, 0.21].forEach(t => aire(s, t, 0.05, 0.3, 1300)),
     pasitos: s => [0, 0.12, 0.24, 0.36, 0.48].forEach((t, i) => aire(s, t, 0.05, 0.35, i % 2 ? 500 : 700)),
+    uhah: (s, k = 1) => [[300, 430, 0, 0.1], [300, 430, 0.15, 0.1], [430, 820, 0.31, 0.2], [820, 480, 0.52, 0.16]].forEach(([a, b, t, d]) => { tono(s, a * k, b * k, t, d, 0.2, 'sawtooth'); tono(s, a * k * 0.5, b * k * 0.5, t, d, 0.16); }), // cada Mono con su tono
     oye: s => { tono(s, 300, 190, 0, 0.16, 0.22, 'sawtooth'); tono(s, 240, 140, 0.17, 0.24, 0.22, 'sawtooth'); }
   };
-  const suena = (que, c, f) => { const s = salida(c.x, c.z, f); if (s) SONAR[que](s); };
+  const suena = (que, c, f) => { const s = salida(c.x, c.z, f); if (s) SONAR[que](s, c.mono ? 0.8 + (c.mono.e.semilla >>> 0) % 7 * 0.09 : 1); };
 
   // --- Armar la plaza ---
   const PARED = (x, z, r) => escondite.muros.some(m => x > m[0] - r && x < m[2] + r && z > m[1] - r && z < m[3] + r);
@@ -71,7 +72,7 @@ window.Escondidas = (() => {
 
   // --- Entrar y salir ---
   function pantalla() {
-    caja = el('div'); caja.id = 'escondite'; hud = { tiempo: el('div', 'etiempo', '', caja), van: el('div', 'evan', '', caja), dice: el('div', 'edice', '', caja), mira: el('i', 'emira', '', caja), palo: el('div', 'epalo', '', caja), tira: el('button', 'etira', '¡PUM!', caja), pausa: el('button', 'epausa', 'II', caja), ojos: el('div', 'eojos', '', caja), ropa: el('div', 'eropa', '', caja) }; for (const [t_, n] of [['maceta', 'Maceta'], ['bote', 'Bote'], ['barril', 'Barril'], ['cajas', 'Fruta']]) { const b = el('button', '', n, hud.ropa); b.dataset.t = t_; b.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); disfrazar(t_); }); } el('i', '', '', hud.palo); hud.dice.setAttribute('role', 'status'); hud.pausa.setAttribute('aria-label', 'Pausa');
+    caja = el('div'); caja.id = 'escondite'; hud = { tiempo: el('div', 'etiempo', '', caja), van: el('div', 'evan', '', caja), dice: el('div', 'edice', '', caja), mira: el('i', 'emira', '', caja), palo: el('div', 'epalo', '', caja), tira: el('button', 'etira', '¡PUM!', caja), pausa: el('button', 'epausa', 'II', caja), ojos: el('div', 'eojos', '', caja), ropa: el('div', 'eropa', '', caja), shh: el('div', 'eshh', '¡Shhh! ¡Te van a escuchar!', caja), nivel: el('div', 'enivel', '', caja) }; el('i', '', '', hud.nivel); hud.shh.hidden = hud.nivel.hidden = true; for (const [t_, n] of [['maceta', 'Maceta'], ['bote', 'Bote'], ['barril', 'Barril'], ['cajas', 'Fruta']]) { const b = el('button', '', n, hud.ropa); b.dataset.t = t_; b.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); disfrazar(t_); }); } el('i', '', '', hud.palo); hud.dice.setAttribute('role', 'status'); hud.pausa.setAttribute('aria-label', 'Pausa');
     tapa = el('div', 'etapa', '', caja); document.body.append(caja); hud.pausa.onclick = pausar;
     hud.tira.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); tirar(); });
     caja.addEventListener('pointerdown', e => { if (!escondite || !puedeMover() || e.target.closest('button')) return; const [x, y] = local(e); const d = dedo; try { caja.setPointerCapture(e.pointerId); } catch {} if (x < ancho() * 0.45 && !d.palo) { d.palo = { id: e.pointerId, x, y, dx: 0, dy: 0 }; hud.palo.style.left = x + 'px'; hud.palo.style.top = y + 'px'; hud.palo.classList.add('ya'); } else if (!d.ve) d.ve = { id: e.pointerId, x, y }; });
@@ -93,7 +94,7 @@ window.Escondidas = (() => {
     dedo = { palo: null, ve: null, teclas: {} }; caja.hidden = false; hud.ojos.hidden = true; hud.ojos.textContent = ''; casaLienzo = render.domElement.parentNode; caja.prepend(render.domElement); hud.ropa.hidden = true; hud.tira.textContent = '¡PUM!'; caja.classList.remove('escondido'); armarMundo(); medir();
   }
   function limpiar() { const E = escondite; if (!E.S) return; E.P.soltar(); E.S.traverse(o => { o.geometry?.dispose(); }); E.bolaMat.dispose(); E.auraMat.dispose(); E.S = null; }
-  function salir() { if (!escondite) return; limpiar(); escondite = null; caja.hidden = true; casaLienzo.append(render.domElement); pintarLook(); ajustar(); lcd(); }
+  function salir() { if (!escondite) return; soltarMic(); hud.shh.hidden = hud.nivel.hidden = true; limpiar(); escondite = null; caja.hidden = true; casaLienzo.append(render.domElement); pintarLook(); ajustar(); lcd(); }
   function mostrarTapa(...hijos) { tapa.hidden = !hijos.length; tapa.replaceChildren(...hijos); caja.classList.toggle('quieta', !!hijos.length); if (hijos.length) soltarDedos(); }
   const soltarDedos = () => { dedo.palo = dedo.ve = null; hud.palo.classList.remove('ya'); hud.palo.firstChild.style.transform = ''; };
   function portada() {
@@ -132,18 +133,33 @@ window.Escondidas = (() => {
 
   // --- Entre dos teléfonos ---
   // El que creó la sala reparte las cosas; el que busca lleva el reloj, los tiros y a los dos de relleno; el que se esconde, solo su lugar.
+  // El micrófono es opcional y los dos tienen que querer. Solo mide qué tan fuerte suena: no graba ni manda tu voz, nomás avisa «hizo ruido».
+  let quiereMic = false, oreja = null;
+  async function pedirMic() {
+    soltarMic(); let f; try { f = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } }); } catch { return false; }
+    try { const s = audio.createMediaStreamSource(f), b = audio.createBiquadFilter(), a = audio.createAnalyser(), z = audio.createGain(); b.type = 'bandpass'; b.frequency.value = 900; b.Q.value = 0.4; a.fftSize = 2048; z.gain.value = 0; s.connect(b); b.connect(a); a.connect(z); z.connect(audio.destination); oreja = { f, s, z, a, d: new Float32Array(2048), ruido: 0.012, sordo: 1, nivel: 0 }; return true; }
+    catch { f.getTracks().forEach(p => p.stop()); return false; }
+  }
+  function soltarMic() { if (!oreja) return; oreja.f.getTracks().forEach(p => p.stop()); oreja.s.disconnect(); oreja.z.disconnect(); oreja = null; }
+  const tapaOreja = s => { if (oreja) oreja.sordo = Math.max(oreja.sordo, s); }; // que no se delate con lo que suena en los teléfonos
+  function escuchar(dt) {
+    const o = oreja, E = escondite; o.sordo -= dt; o.a.getFloatTimeDomainData(o.d); let s = 0; for (const v of o.d) s += v * v; const n = Math.sqrt(s / o.d.length), tope = Math.max(0.028, o.ruido * 3.4);
+    o.ruido += (n - o.ruido) * Math.min(1, dt * (n < o.ruido * 2 ? 1.6 : 0.3)); o.nivel += (entre(n / tope, 0, 1) - o.nivel) * Math.min(1, dt * 14); hud.nivel.firstChild.style.transform = `scaleX(${o.nivel.toFixed(2)})`;
+    if (n > tope && o.sordo <= 0) { const f = entre(n / tope, 1, 3); o.sordo = 2.4; E.el.temblor = 0.7; E.shh = 1.7; suena('uhah', E.el, 0.35); mandar({ k: 'r', q: 'uhah', f: r2(0.7 + f * 0.45) }); navigator.vibrate?.([40, 40, 40]); }
+  }
   const mandar = o => Red.enviar({ t: 'escon', s: escondite.red.semilla, ...o });
   const num = (v, a, b) => Number.isFinite(v) ? entre(v, a, b) : 0, r2 = v => Math.round(v * 100) / 100;
   function empezarRed(semilla, x, puesta) {
     let e; try { [e] = Juego.leer(JSON.stringify({ app: 'mono', v: 1, criaturas: [x.mono] })); } catch {} if (!e?.nacida) { decir('No llegó bien el Mono de tu rival. ¿Tienen la misma versión?'); return lcd(); }
-    abrir({ semilla, puesta, rival: { e, nombre: nombreDe(e) }, ronda: 0, puntos: [0, 0], oido: 0, llama: 0, burlas: 0 }); const E = escondite; E.fase = 'espera';
+    abrir({ semilla, puesta, rival: { e, nombre: nombreDe(e) }, ronda: 0, puntos: [0, 0], oido: 0, llama: 0, burlas: 0, pide: quiereMic, mic: false }); const E = escondite; E.fase = 'espera';
     E.riv = { m: habitante(e), x: INICIO[0], z: INICIO[1], g: 0.9, tx: INICIO[0], tz: INICIO[1], tg: 0.9 }; if (e.muerta) E.riv.m.fantasma(); E.S.add(E.riv.m.grupo);
     if (!Juego.s.muerta) { Juego.s.n.energia = Math.max(0, Juego.s.n.energia - 5); Juego.guardar(); }
-    mostrarTapa(el('h1', '', 'ESCONDIDAS'), el('p', 'erec', `Contra ${E.red.rival.nombre}${puesta ? `, por ${puesta} monedas` : ''}`), el('p', '', host ? 'Primero buscas tú y luego te escondes.' : 'Primero te escondes tú y luego buscas.'), el('p', '', 'Gana quien aguante más tiempo escondido.'));
+    mostrarTapa(el('h1', '', 'ESCONDIDAS'), el('p', 'erec', `Contra ${E.red.rival.nombre}${puesta ? `, por ${puesta} monedas` : ''}`), el('p', '', host ? 'Primero buscas tú y luego te escondes.' : 'Primero te escondes tú y luego buscas.'), el('p', '', 'Gana quien aguante más tiempo escondido.'), ...(quiereMic ? [el('p', 'erec', 'Con micrófono: si haces ruido de verdad, tu Mono también. Solo mide el volumen; tu voz no se graba ni se manda.')] : []));
+    if (quiereMic) pedirMic().then(si => { if (escondite !== E) return soltarMic(); E.red.mic = si; E.red.pide = false; });
   }
   function repartir(ronda) { // solo quien creó la sala
     const E = escondite; quitarCosas(); [E.x, E.z] = INICIO; for (let i = 0; i < 15; i++) meterCosa(TIPOS[i < 2 ? Math.floor(azar(4)) : i % 4]);
-    const h = lugar() || [4, 2.6], c = E.cosas.map(c => [TIPOS.indexOf(c.tipo), r2(c.x), r2(c.z), r2(c.m.rotation.y)]); mandar({ k: 'mundo', r: ronda, c, h: h.map(r2) }); montar(ronda, c, h);
+    const h = lugar() || [4, 2.6], c = E.cosas.map(c => [TIPOS.indexOf(c.tipo), r2(c.x), r2(c.z), r2(c.m.rotation.y)]); mandar({ k: 'mundo', r: ronda, c, h: h.map(r2), m: E.red.mic ? 1 : 0 }); montar(ronda, c, h);
   }
   function quitarCosas() { const E = escondite; for (const c of E.cosas) { E.S.remove(c.g); c.g.traverse(o => o.geometry?.dispose()); } E.cosas = []; }
   function montar(ronda, lista, h) {
@@ -151,8 +167,8 @@ window.Escondidas = (() => {
     lista.forEach(([t_, x, z, a], i) => ponerCosa(TIPOS[t_], x, z, a, i < 2 ? { nombre: VECINOS[i][1], e: { semilla: VECINOS[i][2], tipo: null, nacida: true, edad: 150, muerta: false, forma: null } } : null));
     E.el = ponerCosa('maceta', h[0], h[1], 0, E.busco ? R.rival : { e: Juego.s, nombre: nombreDe(Juego.s) }); E.el.yo = true; E.el.tx = h[0]; E.el.tz = h[1];
     [E.x, E.z] = E.busco ? INICIO : h; Object.assign(E.riv, { x: INICIO[0], z: INICIO[1], tx: INICIO[0], tz: INICIO[1], g: 0.9, tg: 0.9 }); E.vx = E.vz = 0; E.gira = 0.9; E.sube = E.busco ? -0.05 : -0.1;
-    Object.assign(E, { fase: 'cuenta', cuenta: 0, queda: DURA, frio: 0, multa: 0, ruido: RUIDO, dijo: 0 }); R.quieta = false; mostrarTapa(); caja.classList.toggle('escondido', !E.busco); hud.ojos.hidden = !E.busco; hud.ojos.textContent = ''; hud.ropa.hidden = E.busco; hud.tira.textContent = E.busco ? '¡PUM!' : 'JEJE'; marcarRopa(); pintarHud();
-    decirle(E.busco ? '' : 'Escoge tu disfraz y busca dónde quedarte.', 5);
+    Object.assign(E, { fase: 'cuenta', cuenta: 0, queda: DURA, frio: 0, multa: 0, ruido: RUIDO, dijo: 0 }); R.quieta = false; if (!R.mic) soltarMic(); else { oreja?.f.getAudioTracks().forEach(p => p.enabled = !E.busco); tapaOreja(1); } E.shh = 0; hud.nivel.hidden = E.busco || !R.mic; mostrarTapa(); caja.classList.toggle('escondido', !E.busco); hud.ojos.hidden = !E.busco; hud.ojos.textContent = ''; hud.ropa.hidden = E.busco; hud.tira.textContent = E.busco ? '¡PUM!' : 'JEJE'; marcarRopa(); pintarHud();
+    decirle(E.busco ? '' : quiereMic && !R.mic && !ronda ? 'Sin micrófono: a uno le faltó dar permiso. Escoge tu disfraz.' : 'Escoge tu disfraz y busca dónde quedarte.', 5);
   }
   const marcarRopa = () => { for (const b of hud.ropa.children) b.setAttribute('aria-pressed', b.dataset.t === escondite.el?.tipo); };
   function vestirCosa(c, tipo) { if (c.tipo === tipo) return; const E = escondite; c.g.remove(c.m); c.m.traverse(o => o.geometry?.dispose()); c.tipo = tipo; c.m = cosa(tipo); c.g.add(c.m); }
@@ -160,7 +176,7 @@ window.Escondidas = (() => {
   function burlar() {
     const E = escondite; if (E.fase !== 'busca' || E.frio > 0) return; E.frio = 5; if (E.red.burlas < 8) E.red.burlas++; ruidito('risa', true); decirle('¡Jeje! Te oyó más fuerte. +5 cupones', 2);
   }
-  function ruidito(q, fuerte) { const E = escondite, c = E.el; c.temblor = 0.6; if (q === 'achu') c.salto = 0.3; suena(q, c, 0.8); mandar({ k: 'r', q, f: fuerte ? 1 : 0 }); }
+  function ruidito(q, fuerte) { const E = escondite, c = E.el; c.temblor = 0.6; if (q === 'achu') c.salto = 0.3; tapaOreja(1.4); suena(q, c, 0.8); mandar({ k: 'r', q, f: fuerte ? 1 : 0 }); }
   function pillado(c) { const E = escondite; mandar({ k: 'fin', q: r2(E.queda), p: 1 }); finRonda(E.queda, true); }
   function finRonda(queda, atrapado) {
     const E = escondite, R = E.red, aguanto = Math.round(DURA - entre(queda, 0, DURA)); if (E.fase !== 'busca') return; E.fase = 'entre'; E.fin = 4.2; const quien = E.busco === host ? 1 : 0; R.puntos[quien] = atrapado ? Math.min(DURA - 1, aguanto) : DURA; // 0: quien creó la sala
@@ -178,14 +194,15 @@ window.Escondidas = (() => {
   }
   function mensaje(m) {
     const E = escondite, R = E?.red; if (!R || m.s !== R.semilla) return; R.oido = 0; const en = i => Number.isInteger(i) ? E.cosas[i] : null;
-    if (m.k === 'listo') { if (host && E.fase === 'espera' && !R.va) { R.va = true; setTimeout(() => { if (escondite === E) repartir(0); }, 1600); } return; }
-    if (m.k === 'mundo') { const c = Array.isArray(m.c) ? m.c.slice(0, 20).filter(x => Array.isArray(x) && TIPOS[x[0]]).map(x => [x[0], num(x[1], LIM[0], LIM[2]), num(x[2], LIM[1], LIM[3]), num(x[3], 0, 7)]) : []; if (!host && c.length > 2 && [0, 1].includes(m.r)) montar(m.r, c, [num(m.h?.[0], LIM[0], LIM[2]), num(m.h?.[1], LIM[1], LIM[3])]); return; }
+    if (m.k === 'listo') { if (host && E.fase === 'espera' && !R.va && !R.pide) { R.va = true; R.mic = R.mic && !!m.m; setTimeout(() => { if (escondite === E) repartir(0); }, 1600); } return; }
+    if (m.k === 'mundo') { const c = Array.isArray(m.c) ? m.c.slice(0, 20).filter(x => Array.isArray(x) && TIPOS[x[0]]).map(x => [x[0], num(x[1], LIM[0], LIM[2]), num(x[2], LIM[1], LIM[3]), num(x[3], 0, 7)]) : []; if (!host && c.length > 2 && [0, 1].includes(m.r)) R.mic = R.mic && !!m.m, montar(m.r, c, [num(m.h?.[0], LIM[0], LIM[2]), num(m.h?.[1], LIM[1], LIM[3])]); return; }
     if (m.k === 'salgo') { const n = m.n && E.fase !== 'final' ? R.puesta : 0; if (E.fase === 'final') return; if (n) pagar(n); salir(); sonar('nace'); decir(n ? `Tu rival se rindió: +${n} monedas.` : 'Tu rival salió del juego.'); return lcd(); }
     if (m.k === 'final' && !host) { R.puntos = [num(m.p?.[0], 0, DURA), num(m.p?.[1], 0, DURA)]; return E.fase === 'entre' && terminarRed(); }
     if (m.k === 'p' && E.busco && E.el) { E.el.tx = num(m.x, LIM[0], LIM[2]); E.el.tz = num(m.z, LIM[1], LIM[3]); if (TIPOS.includes(m.d) && E.fase === 'cuenta') vestirCosa(E.el, m.d); return; }
     if (m.k === 'p' && !E.busco) { Object.assign(E.riv, { tx: num(m.x, LIM[0], LIM[2]), tz: num(m.z, LIM[1], LIM[3]), tg: num(m.g, -1e4, 1e4) }); if (E.fase === 'busca') E.queda = num(m.q, 0, DURA); return; }
     if (E.fase !== 'busca') return;
-    if (E.busco) { if (m.k === 'r' && SONAR[m.q]) { E.el.temblor = 0.7; if (m.q === 'achu') E.el.salto = 0.3; suena(m.q, E.el, m.f ? 1.9 : 1.1); } return; }
+    if (E.busco) { if (m.k === 'r' && SONAR[m.q]) { E.el.temblor = 0.7; if (m.q === 'achu') E.el.salto = 0.3; suena(m.q, E.el, m.q === 'uhah' ? num(m.f, 0.7, 2.2) : m.f ? 1.9 : 1.1); } return; }
+    tapaOreja(0.7);
     if (m.k === 'tiro') { const v = (l, a) => [0, 1, 2].map(i => num(l?.[i], -a, a)), g = new THREE.Group(); g.add(new THREE.Mesh(E.bolaGeo, E.bolaMat)); g.position.set(...v(m.p, 40)); E.S.add(g); E.balas.push({ g, va: new THREE.Vector3(...v(m.v, 1)), d: 0, ajena: true }); const s = salida(E.riv.x, E.riv.z, 1); if (s) tono(s, 900, 240, 0, 0.13, 0.12, 'square'); return; }
     if (m.k === 'fin') return finRonda(num(m.q, 0, DURA), !!m.p);
     const c = en(m.i); if (!c || c.yo) return;
@@ -193,7 +210,7 @@ window.Escondidas = (() => {
     else if (m.k === 'b' && !c.hallado) { if (SONAR[m.q]) { c.temblor = 0.6; if (m.q === 'achu') c.salto = 0.3; suena(m.q, c, 0.8); } else { c.x = num(m.x, LIM[0], LIM[2]); c.z = num(m.z, LIM[1], LIM[3]); c.g.position.set(c.x, 0, c.z); } }
   }
   function cuadroRed(E, tt, dt) {
-    const R = E.red; R.oido += dt; if ((R.llama -= dt) < 0) { R.llama = E.fase === 'espera' ? 1 : 0.09; if (E.fase === 'espera') mandar({ k: 'listo' }); else if (E.fase === 'cuenta' || E.fase === 'busca') mandar(E.busco ? { k: 'p', x: r2(E.x), z: r2(E.z), g: r2(E.gira), q: r2(E.queda) } : { k: 'p', x: r2(E.x), z: r2(E.z), d: E.el.tipo }); }
+    const R = E.red; R.oido += dt; if ((R.llama -= dt) < 0) { R.llama = E.fase === 'espera' ? 1 : 0.09; if (E.fase === 'espera') R.pide || mandar({ k: 'listo', m: R.mic ? 1 : 0 }); else if (E.fase === 'cuenta' || E.fase === 'busca') mandar(E.busco ? { k: 'p', x: r2(E.x), z: r2(E.z), g: r2(E.gira), q: r2(E.queda) } : { k: 'p', x: r2(E.x), z: r2(E.z), d: E.el.tipo }); }
     // si el otro se quedó callado (cambió de app, se le fue la red), se avisa
     const quieta = R.oido > 6 && E.fase !== 'final'; if (quieta !== !!R.quieta) { R.quieta = quieta; if (quieta) decirle('Tu amigo no contesta. Esperándolo…', 1e6); else decirle(''); }
     if (E.fase === 'cuenta') { const n = Math.floor(E.cuenta); E.cuenta += dt; const m = Math.floor(E.cuenta), quedan = Math.max(0, CUENTA - m); if (E.busco) hud.ojos.textContent = m < CUENTA ? m + 1 : '¡Ahí voy!'; else { hud.tiempo.textContent = quedan; hud.tiempo.classList.toggle('poco', quedan < 6); } if (n !== m) nota(E.busco || quedan < 6 ? 420 + m * 14 : 260, 420 + m * 14, 0.07, 0, 'triangle');
@@ -202,6 +219,7 @@ window.Escondidas = (() => {
     if (E.busco) { const c = E.el, dx = c.tx - c.x, dz = c.tz - c.z, l = Math.hypot(dx, dz); if (!c.hallado) { c.x += dx * f; c.z += dz * f; c.g.position.set(c.x, 0, c.z); c.anda = l > 0.05; if (c.anda && E.fase === 'busca' && (c.pisa = (c.pisa || 0) - dt) < 0) { c.pisa = 0.5; suena('pasitos', c, 0.6); } } if (E.fase === 'busca' && E.queda <= 0) { mandar({ k: 'fin', q: 0, p: 0 }); finRonda(0, false); } }
     else { const c = E.el, r = E.riv; if (!c.hallado) { c.x = E.x; c.z = E.z; c.g.position.set(c.x, 0, c.z); c.anda = Math.hypot(E.vx, E.vz) > 0.35; } r.anda = Math.hypot(r.tx - r.x, r.tz - r.z) > 0.05; r.x += (r.tx - r.x) * f; r.z += (r.tz - r.z) * f; r.g += (r.tg - r.g) * f; E.queda = Math.max(0.1, E.queda);
       if (E.fase === 'busca' && (E.ruido -= dt) < 0) { E.ruido = RUIDO; ruidito(una(['achu', 'tiembla']), false); decirle('¡Se te salió un ruidito!', 1.8); } }
+    if (R.mic && oreja && !E.busco && E.fase === 'busca') escuchar(dt); E.shh = (E.shh || 0) - dt; { const no = E.shh <= 0 || E.fase !== 'busca'; if (hud.shh.hidden !== no) hud.shh.hidden = no; }
     if (E.fase === 'entre' && (E.fin -= dt) < 0) { E.fin = 1e9; if (host) { if (R.ronda === 0) repartir(1); else { mandar({ k: 'final', p: R.puntos }); terminarRed(); } } }
   }
 
@@ -249,5 +267,5 @@ window.Escondidas = (() => {
   const tecla = si => e => { if (!escondite) return; const k = { ArrowUp: 'w', ArrowDown: 's', ArrowLeft: 'a', ArrowRight: 'd' }[e.key] || e.key.toLowerCase(); if ('wasd'.includes(k)) dedo.teclas[k] = si; if (si && e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); tirar(); } };
   addEventListener('keydown', tecla(true)); addEventListener('keyup', tecla(false));
   $('escondidasbtn').onclick = entrar;
-  return { entrar, salir, cuadro, tirar, empezarRed, mensaje, disfrazar, puede: () => impide() || '', paquete: () => ({ mono: Juego.s }), libre: () => { if (escondite?.fase === 'final') salir(); }, cortado: () => { if (escondite?.red && escondite.fase !== 'final') { salir(); decir('Se cerró la conexión.'); lcd(); } } };
+  return { entrar, salir, cuadro, tirar, conMic: si => { quiereMic = !!si; }, get oreja() { return oreja; }, empezarRed, mensaje, disfrazar, puede: () => impide() || '', paquete: () => ({ mono: Juego.s, mic: quiereMic }), libre: () => { if (escondite?.fase === 'final') salir(); }, cortado: () => { if (escondite?.red && escondite.fase !== 'final') { salir(); decir('Se cerró la conexión.'); lcd(); } } };
 })();
