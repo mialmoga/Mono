@@ -22,6 +22,7 @@ const mandar = o => Red.enviar({ t: 'mesa', ...o });
 
 function mostrarMesa(...hijos) {
   const salir = bot('Salir', () => {
+    if (mesa?.alSalir) return mesa.alSalir();
     if (!enPartida(mesa)) return cerrarMesa(true);
     if (!mesa.rindiendo) { mesa.rindiendo = Date.now(); salir.textContent = `¿Rendirte? -${mesa.puesta}`; return; }
     if (Date.now() - mesa.rindiendo < 400) return; // un doble toque sin querer no cuenta

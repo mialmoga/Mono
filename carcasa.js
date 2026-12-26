@@ -15,7 +15,7 @@ function pintarModo() { $('lcd').classList.toggle('mono', lcdVerde); $('modo').t
 $('modo').onclick = () => { lcdVerde = !lcdVerde; try { localStorage.setItem('mono-lcd', lcdVerde ? '1' : '0'); } catch {} pintarModo(); };
 pintarModo();
 new MutationObserver(() => $('redaviso').textContent = $('redestado').textContent).observe($('redestado'), { childList: true });
-$('cerrargrande').onclick = () => $('cortar').click();
+$('cerrargrande').onclick = () => window.Bandos?.buscando ? Bandos.dejar() : window.Bandos?.sala ? (Red.cortar(), redInicio(''), $('red').hidden = true) : $('cortar').click();
 
 // Pantalla grande: al Explorar y en el Pueblo el juguete se estira para aprovechar el teléfono
 const GRANDE = { lado: 22, arriba: 46, abajo: 158 };

@@ -2,7 +2,8 @@
 // Los dos hacen lo mismo: enseñan su saludo y buscan el del otro. Entre ellos deciden quién contesta.
 // El QR lleva solo el saludo de la conexión; los Monos y todo lo demás viajan después, ya conectados.
 // Red.en = { estado(txt), qr(codigo), video (elemento), abierto(), mensaje(obj), cerrado(), visto() }
-const Red = (() => {
+// Cada hacerRed() es un cable con un teléfono; Red es el de siempre y bandos.js usa otro para el tercero.
+function hacerRed() {
   const VERSION = 1, HOLA = 0, RESPUESTA = 1, ESPERA = 20000;
   let pc = null, canal = null, rol = null, flujo = null, yo = 0, aQuien = 0, sordo = false, reloj = 0, vuelta = 0;
   const en = {};
@@ -117,4 +118,5 @@ const Red = (() => {
   }
   function cortar() { vuelta = 0; sordo = false; apagar(); soltar(); }
   return { en, conectar, recibir, cortar, get rol() { return rol; }, enviar: o => canal?.readyState === 'open' && canal.send(JSON.stringify(o)), leer_: desempacar };
-})();
+}
+const Red = hacerRed();
