@@ -362,7 +362,8 @@
     motor.tono(hechizo ? 0.4 : 0.8, hechizo ? 900 : hondo ? 2600 : 18000);
     const c = 30 / bpm; motor.ritmo(c);
     if (cuando < audio.currentTime) cuando = audio.currentTime + 0.05;
-    while (cuando < audio.currentTime + 0.3) { motor.corchea(e, sabor, paso, cuando, c, { noche, furia, sube: ultima ? 1 : 0 }); cuando += c; paso = (paso + 1) % (e.compases.length * 8); }
+    const adelanto = pintura || escondite ? 0.65 : 0.3; // en primera persona el teléfono va cargado: se apartan más notas
+    while (cuando < audio.currentTime + adelanto) { motor.corchea(e, sabor, paso, cuando, c, { noche, furia, sube: ultima ? 1 : 0 }); cuando += c; paso = (paso + 1) % (e.compases.length * 8); }
   }, 80);
 
   const boton = $('musica');
