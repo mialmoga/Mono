@@ -58,8 +58,8 @@ function pintarCosas() {
   const accs = ARTICULOS.map(([id, nombre, precio, pide]) => {
     const tiene = bolsa.comprados.includes(id);
     return ficha(retrato({ semilla: modelo.semilla, tipo: modelo.tipo, genes: modelo.genes, forma: null, acc: id }), nombre,
-      tiene ? s.acc === id ? 'Puesto' : 'Poner' : pista('acc', id, precio, pide), !tiene,
-      tiene && puede ? () => { if (Ridiculo.no(s)) return; s.acc = s.acc === id ? null : id; sonar('mimo'); Juego.guardar(); armar(); pintarCosas(); lcd(); } : null);
+      tiene ? [Desgaste.gastado(id) ? '' : s.acc === id ? 'Puesto' : 'Poner', Desgaste.dice(id)].filter(Boolean).join(', ') : pista('acc', id, precio, pide), !tiene,
+      tiene && puede ? () => { if (Ridiculo.no(s) || !Desgaste.arreglar(id)) return; s.acc = s.acc === id ? null : id; sonar('mimo'); Juego.guardar(); armar(); pintarCosas(); lcd(); } : null);
   });
   const muebles = MUEBLES.map(([id, nombre, precio]) => {
     const guardados = bolsa.muebles?.[id] || 0, puestos = enCasa(id), tiene = guardados + puestos > 0;

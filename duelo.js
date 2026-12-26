@@ -3,7 +3,7 @@ let miReto = null, suReto = null, seguro = '';
 
 const nombrePuesta = p => !p ? '' : p[0] === 'c' ? Ridiculo.nombre(p.slice(2)) : p[0] === 'm' ? `$${p.slice(1)}` : ARTICULOS.find(a => a[0] === p.slice(2))[1];
 const puestaValida = p => ['m10', 'm25', 'm50'].includes(p) || ARTICULOS.some(a => 'a:' + a[0] === p);
-const puedoPoner = p => p[0] === 'c' ? true : p[0] === 'm' ? bolsa.monedas >= +p.slice(1) : bolsa.comprados.includes(p.slice(2));
+const puedoPoner = p => p[0] === 'c' ? true : p[0] === 'm' ? bolsa.monedas >= +p.slice(1) : bolsa.comprados.includes(p.slice(2)) && !Desgaste.gastado(p.slice(2));
 
 // --- Ligas: lo que se juega «a muerte» depende de la edad ---
 const EDAD_VETERANO = 240; // horas: 10 días

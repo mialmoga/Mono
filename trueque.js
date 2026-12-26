@@ -85,7 +85,7 @@
     enviar('toferta', { ...T.mio, d: T.mio.cromo ? album[T.mio.cromo] : null }); pintarTrato();
   }
   function pintarTrato() {
-    const accs = bolsa.comprados.filter(id => cambiable(id) && !T.suyos.acc.has(id)), cromos = Object.keys(album).filter(k => !T.suyos.album.has(k) && nombreCromo(k));
+    const accs = bolsa.comprados.filter(id => cambiable(id) && !Desgaste.gastado(id) && !T.suyos.acc.has(id)), cromos = Object.keys(album).filter(k => !T.suyos.album.has(k) && nombreCromo(k));
     const s = T.suyo, recibe = [s.acc && nombreAcc(s.acc), s.cromo && `cromo ${nombreCromo(s.cromo)}`].filter(Boolean).join(' y ');
     const si = boton(T.yo ? 'Esperando…' : 'Aceptar', aceptar);
     si.disabled = T.yo || !(T.mio.acc || T.mio.cromo || s.acc || s.cromo);

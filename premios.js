@@ -30,13 +30,13 @@ function pintarTienda() {
     const b = document.createElement('button'); b.className = 'articulo'; b.setAttribute('aria-pressed', s.acc === id);
     b.append(retrato({ semilla: s.semilla, tipo: s.tipo, genes: s.genes, forma: null, acc: id }));
     b.append(Object.assign(document.createElement('span'), { textContent: nombre }),
-      Object.assign(document.createElement('small'), { textContent: s.acc === id ? 'Puesto' : tiene ? 'Poner' : bloqueado ? `${pide} cromos` : `$${precio}` }));
+      Object.assign(document.createElement('small'), { textContent: tiene ? [Desgaste.gastado(id) ? '' : s.acc === id ? 'Puesto' : 'Poner', Desgaste.dice(id)].filter(Boolean).join(', ') : bloqueado ? `${pide} cromos` : `$${precio}` }));
     b.onclick = () => {
       if (bloqueado) { decir(`Se desbloquea con ${pide} cromos del álbum.`); sonar('no'); return lcd(); }
       if (!bolsa.comprados.includes(id)) {
         if (bolsa.monedas < precio) { decir(`Te faltan ${precio - bolsa.monedas} monedas. Juega a la lluvia.`); sonar('no'); return lcd(); }
         bolsa.monedas -= precio; bolsa.comprados.push(id); guardarBolsa(); s.acc = id; sonar('nace');
-      } else { if (Ridiculo.no(s)) return; s.acc = s.acc === id ? null : id; sonar('mimo'); }
+      } else { if (Ridiculo.no(s) || !Desgaste.arreglar(id)) return; s.acc = s.acc === id ? null : id; sonar('mimo'); }
       Juego.guardar(); armar(); pintarTienda(); lcd();
     };
     rejilla.append(b);

@@ -1,7 +1,7 @@
 // Tiro al pato: apuntas con la mano frente a la cámara y disparas gritando «¡pium!». También se juega con el dedo.
 // La cámara y el micrófono se prenden solo aquí y nada se graba ni sale del teléfono. Los patos caen en paracaídas y se van flotando.
 window.Patos = (() => {
-  const W = 200, TAU = Math.PI * 2, TINTA = '#2a1b3a', POR_RONDA = 10, TIROS = 3;
+  const W = 200, TAU = Math.PI * 2, TINTA = '#2a1b3a', POR_RONDA = 10, TIROS = 3, VIDAS = 5, CADA = 100, PREMIO = 20, TOPE_INF = 300; // en el infinito: monedas por cada tantos patos y tope del día
   const azar = (a = 1, b = 0) => b + Math.random() * (a - b), entre = (v, a, b) => Math.max(a, Math.min(b, v)), una = l => l[Math.floor(Math.random() * l.length)];
   const PATOS = { verde: { puntos: 100, cup: 3, v: 1, r: 17 }, cafe: { puntos: 150, cup: 4, v: 1.18, r: 16 }, dorado: { puntos: 500, cup: 12, v: 1.5, r: 15 } };
   const meta = r => Math.min(9, 5 + Math.ceil(r / 2));
@@ -43,6 +43,7 @@ window.Patos = (() => {
     hacer('mira', 46, 46, x => { for (const [l, c] of [[5, TINTA], [2.4, c2]]) { x.lineWidth = l; x.strokeStyle = c; x.beginPath(); x.arc(0, 0, 14, 0, TAU); for (let i = 0; i < 4; i++) { const a = i * TAU / 4; x.moveTo(Math.cos(a) * 9, Math.sin(a) * 9); x.lineTo(Math.cos(a) * 19, Math.sin(a) * 19); } x.stroke(); } ovalo(x, 0, 0, 2, 2, '#ff3f5f', 0.8); });
     hacer('orbe', 12, 12, x => { ovalo(x, 0, 0, 4.6, 4.6, c1); ovalo(x, -1.2, -1.4, 1.6, 1.4, '#fff', 0); });
     hacer('seco', 12, 12, x => ovalo(x, 0, 0, 4.2, 4.2, 'rgba(42,27,58,.45)', 0));
+    for (const [n, c] of [['vida', '#ff4f7b'], ['hueco', 'rgba(255,255,255,.28)']]) hacer(n, 18, 16, x => { x.beginPath(); x.moveTo(0, 6); x.bezierCurveTo(-11, -1, -5, -9, 0, -3.5); x.bezierCurveTo(5, -9, 11, -1, 0, 6); forma(x, c, n === 'vida' ? 1.3 : 0); });
     for (const [n, c] of [['si', '#ffd23f'], ['no', '#ff5d6c'], ['falta', 'rgba(255,255,255,.45)']]) hacer(n, 16, 13, x => { ovalo(x, -1.5, 1.5, 4.6, 3.2, c, n === 'falta' ? 0 : 1); ovalo(x, 2.6, -1.8, 2.5, 2.4, c, n === 'falta' ? 0 : 1); poli(x, [[4.6, -2.6], [7, -1.4], [4.6, -0.6]], c, n === 'falta' ? 0 : 0.7); });
   }
 
@@ -122,17 +123,17 @@ window.Patos = (() => {
 
   // --- La partida ---
   const guardado = () => bolsa.patos ??= { rec: 0, ronda: 0, n: 0 };
-  const nuevo = modo => ({ fase: 'portada', modo, t: 0, ronda: 1, van: 0, dio: 0, marcas: [], patos: [], tiros: 0, espera: 1, puntos: 0, cupones: 0, corcholatas: 0, racha: 0, mira: { x: W / 2, y: H * 0.4, k: 1, t: 9 }, rayos: [], fx: [], letras: [], burla: 0, cara: 'smile', caraT: 0, ensayo: 0, frio: 0 });
+  const nuevo = modo => ({ fase: 'portada', modo, inf: !!guardado().sinfin, vidas: VIDAS, limpios: 0, monedas: 0, t: 0, ronda: 1, van: 0, dio: 0, marcas: [], patos: [], tiros: 0, espera: 1, puntos: 0, cupones: 0, corcholatas: 0, racha: 0, mira: { x: W / 2, y: H * 0.4, k: 1, t: 9 }, rayos: [], fx: [], letras: [], burla: 0, cara: 'smile', caraT: 0, ensayo: 0, frio: 0 });
   const letra = (texto, x, y, c = '#fff') => patos.letras.push({ texto, x: entre(x, 26, W - 26), y, c, t: 0 });
   const plumas = (x, y, cs, n) => { for (let i = 0; i < n; i++) patos.fx.push({ x, y, vx: azar(60, -60), vy: azar(20, -70), c: una(cs), g: azar(TAU), t: 0, dura: azar(1.1, 0.6) }); };
   const gesto = (cara, s) => { patos.cara = cara; patos.caraT = s; };
   function cartel(texto) { const d = Object.assign(document.createElement('div'), { className: 'vcartel', textContent: texto }); $('lcd').append(d); setTimeout(() => d.remove(), 1700); }
   function decirle(texto) { if (aviso.textContent !== texto) aviso.textContent = texto; aviso.hidden = !texto; }
-  function empezarRonda() { const P = patos; Object.assign(P, { fase: 'juega', van: 0, dio: 0, marcas: [], patos: P.patos.filter(p => p.estado === 'flota'), espera: 1.5, tiros: 0 }); cartel('RONDA ' + P.ronda); sordo(0.7); SONIDOS.entrada(); marcador(); }
+  function empezarRonda() { const P = patos; Object.assign(P, { fase: 'juega', van: 0, dio: 0, marcas: [], patos: P.patos.filter(p => p.estado === 'flota'), espera: 1.5, tiros: 0 }); cartel(P.inf ? '¡HASTA DONDE LLEGUES!' : 'RONDA ' + P.ronda); sordo(0.7); SONIDOS.entrada(); marcador(); }
   function soltar() {
-    const P = patos, n = Math.min(P.ronda >= 3 ? 2 : 1, POR_RONDA - P.van); P.tiros = TIROS * n; P.lote = n;
-    for (let i = 0; i < n; i++) { const k = Math.random(), tipo = k < 0.07 ? 'dorado' : k < 0.2 + P.ronda * 0.05 ? 'cafe' : 'verde', lado = una([-1, 1]), v = Math.min(150, 50 + P.ronda * 10) * PATOS[tipo].v, a = azar(1.25, 0.7);
-      P.patos.push({ tipo, i: P.van + i, x: azar(W - 40, 40), y: agua() - 4, vx: Math.cos(a) * v * lado, vy: -Math.sin(a) * v, v, vida: Math.max(4, 7.6 - P.ronda * 0.4), gira: azar(1.6, 0.9), t: azar(3), estado: 'vuela' }); }
+    const P = patos, n = P.inf ? P.van < 25 ? 1 : P.van < 90 ? 2 : 3 : Math.min(P.ronda >= 3 ? 2 : 1, POR_RONDA - P.van); if (P.inf) P.ronda = 1 + Math.floor(P.van / 10); P.tiros = TIROS * n; P.lote = n;
+    for (let i = 0; i < n; i++) { const k = Math.random(), tipo = k < 0.07 ? 'dorado' : k < Math.min(0.6, 0.2 + P.ronda * 0.05) ? 'cafe' : 'verde', lado = una([-1, 1]), v = (P.inf ? Math.min(195, 58 + P.van * 0.62) : Math.min(150, 50 + P.ronda * 10)) * PATOS[tipo].v, a = azar(1.25, 0.7);
+      P.patos.push({ tipo, i: P.van + i, x: azar(W - 40, 40), y: agua() - 4, vx: Math.cos(a) * v * lado, vy: -Math.sin(a) * v, v, vida: P.inf ? Math.max(3.6, 7.4 - P.van * 0.018) + (n - 1) * 0.6 : Math.max(4, 7.6 - P.ronda * 0.4), gira: azar(1.6, 0.9), t: azar(3), estado: 'vuela' }); }
     P.van += n; cuac(una([1, 1.15, 0.9]));
   }
   const cuac = (k = 1) => { sordo(0.22); nota(520 * k, 330 * k, 0.09, 0, 'sawtooth'); nota(470 * k, 290 * k, 0.11, 0.12, 'sawtooth'); };
@@ -147,12 +148,18 @@ window.Patos = (() => {
   }
   function rayo() { const P = patos; P.rayos.push({ x: P.mira.x, y: P.mira.y, t: 0 }); P.mira.t = 0; P.mira.k = 0.65; gesto('open', 0.3); sordo(0.3); nota(1500, 260, 0.13, 0, 'square'); nota(2100, 500, 0.08, 0.01, 'triangle'); if (navigator.vibrate) navigator.vibrate(18); }
   function atinar(p) {
-    const P = patos, D = PATOS[p.tipo]; p.estado = 'cae'; p.t = 0; p.vy = -34; P.dio++; P.racha++; P.marcas[p.i] = true; const pts = Math.round(D.puntos * (1 + (P.ronda - 1) * 0.1) * (1 + Math.min(5, P.racha - 1) * 0.1) / 10) * 10; P.puntos += pts; pagar(D.cup);
+    const P = patos, D = PATOS[p.tipo]; p.estado = 'cae'; p.t = 0; p.vy = -34; P.dio++; P.racha++; P.marcas[p.i] = true; const pts = Math.round(D.puntos * (1 + Math.min(10, P.ronda - 1) * 0.1) * (1 + Math.min(5, P.racha - 1) * 0.1) / 10) * 10; P.puntos += pts; pagar(D.cup); if (P.inf) sumarInfinito();
     plumas(p.x, p.y, [COLORES[p.tipo][0], COLORES[p.tipo][1], '#fff'], 12); letra('+' + pts, p.x, p.y - 16, p.tipo === 'dorado' ? '#ffe14d' : '#fff'); if (P.racha > 1 && P.racha % 5 === 0) cartel(`¡${P.racha} SEGUIDOS!`); if (p.tipo === 'dorado') cartel('¡PATO DE ORO!');
     sordo(0.4); nota(700, 1300, 0.1, 0.06, 'triangle'); nota(420, 180, 0.16, 0.16, 'sawtooth'); if (P.tiros < 1) P.patos.forEach(q => { if (q.estado === 'vuela') huir(q); });
   }
+  // el camino a las 100 se guarda entre partida y partida
+  function sumarInfinito() {
+    const P = patos, v = guardado(); v.van = (v.van || 0) + 1; if (++P.limpios % 25 === 0 && P.vidas < VIDAS) { P.vidas++; cartel('¡+1 VIDA!'); nota(660, 1320, 0.2, 0.2, 'triangle'); }
+    if (v.van < CADA) return; v.van = 0; const ya = bolsa.infDia?.f === hoy() ? bolsa.infDia.n : 0, da = Math.min(PREMIO, TOPE_INF - ya);
+    if (da > 0) { bolsa.infDia = { f: hoy(), n: ya + da }; bolsa.monedas += da; P.monedas += da; cartel(`¡${CADA} PATOS! +$${da}`); sordo(0.9); SONIDOS.gana(); } else cartel(`¡${CADA} PATOS!`); guardarBolsa();
+  }
   function pagar(n) { const da = Aviones.cobrar(n); patos.cupones += da; patos.corcholatas += n - da; patos.puntos += (n - da) * 10; }
-  function huir(p) { const P = patos; p.estado = 'huye'; p.vy = -170; p.vx *= 0.4; P.marcas[p.i] = false; P.racha = 0; P.fallo = true; letra('¡Se fue!', p.x, p.y - 14, '#ffb4c0'); }
+  function huir(p) { const P = patos; p.estado = 'huye'; p.vy = -170; p.vx *= 0.4; P.marcas[p.i] = false; P.racha = 0; P.fallo = true; if (P.inf) { P.vidas--; P.limpios = 0; } letra('¡Se fue!', p.x, p.y - 14, '#ffb4c0'); }
   function cerrarRonda() {
     const P = patos, pide = meta(P.ronda), bien = P.dio >= pide; P.fase = 'entre'; P.espera = 2.6;
     if (P.dio === POR_RONDA) { P.puntos += 1000; pagar(10); cartel('¡PERFECTO! +1000'); if (!guardado().perfecta) { guardado().perfecta = true; window.anotarDiario?.(Juego.s.id, 'Diez de diez en el tiro al pato.'); } } else cartel(`${P.dio} DE ${POR_RONDA}`);
@@ -178,7 +185,8 @@ window.Patos = (() => {
     P.patos = P.patos.filter(p => !p.fuera);
     if (P.fase === 'juega' && !P.patos.some(p => p.estado === 'vuela' || p.estado === 'huye' || p.estado === 'cae')) {
       if (P.fallo) { P.fallo = false; P.burla = 1.7; P.espera = Math.max(P.espera, 1.9); gesto('sad', 1.6); sordo(1.1); for (let i = 0; i < 5; i++) nota(980 - i * 60, 700 - i * 50, 0.09, i * 0.15, 'triangle'); }
-      else if ((P.espera -= dt) < 0) { if (P.van >= POR_RONDA) cerrarRonda(); else if (!perdida) { P.espera = 0.7; soltar(); marcador(); } }
+      else if (P.inf && P.vidas < 1) { if (P.burla <= 0) return terminar(); }
+      else if ((P.espera -= dt) < 0) { if (!P.inf && P.van >= POR_RONDA) cerrarRonda(); else if (!perdida) { P.espera = P.inf ? 0.45 : 0.7; soltar(); marcador(); } }
     }
     if (P.fase === 'entre' && (P.espera -= dt) < 0) { if (P.sigue) { P.ronda++; empezarRonda(); } else terminar(); }
     P.burla -= dt; for (const l of ['rayos', 'fx', 'letras']) for (const f of P[l]) f.t += dt;
@@ -204,7 +212,10 @@ window.Patos = (() => {
     for (const q of P.fx) { g.save(); g.globalAlpha = 1 - q.t / q.dura; g.translate(q.x, q.y); g.rotate(q.g); g.fillStyle = q.c; g.beginPath(); g.ellipse(0, 0, 3.4, 1.7, 0, 0, TAU); g.fill(); g.restore(); }
     for (const l of P.letras) { g.globalAlpha = Math.min(1, (1 - l.t) * 3); letrero(l.texto, l.x, l.y - l.t * 16, l.c); } g.globalAlpha = 1;
     if (P.modo === 'mano' && ['juega', 'ensayo', 'entre'].includes(P.fase) || m.t < 0.45) { g.globalAlpha = P.modo === 'mano' && ahora() - punto.visto > 1.1 ? 0.35 : 1; pon('mira', m.x, m.y, 0, m.k); g.globalAlpha = 1; }
-    if (P.fase === 'juega' || P.fase === 'entre') { for (let i = 0; i < POR_RONDA; i++) pon(P.marcas[i] === true ? 'si' : P.marcas[i] === false ? 'no' : 'falta', 17 + i * 13.2, 36); g.fillStyle = '#ffe14d'; g.fillRect(17 + (meta(P.ronda) - 1) * 13.2 + 6, 30, 1.4, 13); const n = TIROS * (P.lote || 1); for (let i = 0; i < n; i++) pon(i < P.tiros ? 'orbe' : 'seco', W - 14 - (i % 3) * 11, 36 + Math.floor(i / 3) * 12); }
+    if (P.fase === 'juega' || P.fase === 'entre') {
+      if (P.inf) { for (let i = 0; i < VIDAS; i++) pon(i < P.vidas ? 'vida' : 'hueco', 17 + i * 16, 36); const u = (guardado().van || 0) / CADA; g.fillStyle = 'rgba(27,16,48,.55)'; g.fillRect(9, 47, 80, 6); g.fillStyle = '#ffd23f'; g.fillRect(10, 48, 78 * u, 4); letrero(`${guardado().van || 0}/${CADA}`, 108, 53, '#ffd23f', 5); }
+      else { for (let i = 0; i < POR_RONDA; i++) pon(P.marcas[i] === true ? 'si' : P.marcas[i] === false ? 'no' : 'falta', 17 + i * 13.2, 36); g.fillStyle = '#ffe14d'; g.fillRect(17 + (meta(P.ronda) - 1) * 13.2 + 6, 30, 1.4, 13); }
+      const n = TIROS * (P.lote || 1); for (let i = 0; i < n; i++) pon(i < P.tiros ? 'orbe' : 'seco', W - 14 - (i % 3) * 11, 36 + Math.floor(i / 3) * 12); }
   }
   function letrero(texto, x, y, c, t = 7) { g.textAlign = 'center'; g.font = t + "px 'Press Start 2P', monospace"; g.lineWidth = 2.6; g.lineJoin = 'round'; g.strokeStyle = TINTA; g.strokeText(texto, x, y); g.fillStyle = c; g.fillText(texto, x, y); }
 
@@ -222,10 +233,11 @@ window.Patos = (() => {
     if (!patos) return; const w = $('lcd').clientWidth, h = $('lcd').clientHeight, s = limpio ? 3 : 1.5; H = Math.round(W * h / w); lienzo.width = W * s; lienzo.height = Math.round(H * s); lienzo.classList.toggle('retro', !limpio); S = s;
     pintarSprites(); pintarFondo(); mono ??= Aviones.retratar(Juego.s, 58);
   }
-  function marcador() { hud.ronda.textContent = 'Ronda ' + patos.ronda; hud.puntos.textContent = patos.puntos.toLocaleString('es-MX'); }
+  function marcador() { hud.ronda.textContent = patos.inf ? `Patos ${patos.dio}` : 'Ronda ' + patos.ronda; hud.puntos.textContent = patos.puntos.toLocaleString('es-MX'); }
   function portada() {
-    apagar(); decirle(''); patos = nuevo('dedo'); hud.caja.hidden = gatillo.hidden = true; tapa.hidden = false; const v = guardado(), cup = bolsa.cupones || 0;
-    tapa.replaceChildren(el('h2', '', 'Tiro al'), el('h1', '', 'PATO'), el('div', 'vhueco'), el('p', '', v.rec ? `Récord: ${v.rec.toLocaleString('es-MX')}, ronda ${v.ronda}` : 'Tres tiros por pato. ¡Que no se te vaya!'), btn('Con la mano y ¡PIUM!', () => jugar('mano'), 'vgrande pmano'), btn('Con el dedo', () => jugar('dedo'), 'vcanje'),
+    apagar(); decirle(''); patos = nuevo('dedo'); hud.caja.hidden = gatillo.hidden = true; tapa.hidden = false; const v = guardado(), cup = bolsa.cupones || 0, inf = !!v.sinfin, dos = el('div', 'pmodos');
+    for (const [texto, si] of [['Rondas', false], ['Infinito', true]]) { const b = btn(texto, () => { v.sinfin = si; guardarBolsa(); sonar('mimo'); portada(); }); b.setAttribute('aria-pressed', si === inf); dos.append(b); }
+    tapa.replaceChildren(el('h2', '', 'Tiro al'), el('h1', '', 'PATO'), el('div', 'vhueco'), dos, el('p', '', inf ? v.inf ? `Récord: ${v.inf} patos` : 'Cinco vidas. Cada vez más difícil.' : v.rec ? `Récord: ${v.rec.toLocaleString('es-MX')}, ronda ${v.ronda}` : 'Tres tiros por pato. ¡Que no se te vaya!'), ...(inf ? [el('p', 'vcup', `$${PREMIO} cada ${CADA} patos. Llevas ${v.van || 0}. Hoy: $${bolsa.infDia?.f === hoy() ? bolsa.infDia.n : 0} de $${TOPE_INF}`)] : []), btn('Con la mano y ¡PIUM!', () => jugar('mano'), 'vgrande pmano'), btn('Con el dedo', () => jugar('dedo'), 'vcanje'),
       el('p', 'pnota', 'Para jugar con la mano se usan la cámara y el micrófono. Nada se graba ni sale de tu teléfono.'), el('p', 'vcup', `Cupones: ${cup}. Se canjean en Avioncitos.`), btn('Salir', salir, 'vchico'));
   }
   async function jugar(modo) {
@@ -241,8 +253,8 @@ window.Patos = (() => {
     tapa.replaceChildren(el('h2', '', 'Pausa'), btn('Seguir', async () => { tapa.hidden = true; if (P.modo === 'mano' && !await prender()) { P.modo = 'dedo'; gatillo.hidden = true; } if (patos !== P) return; decirle(''); P.oye = !!oido; P.pausa = false; antes = 0; }, 'vgrande'), btn('Terminar', () => { P.pausa = false; terminar(); }, 'vchico'));
   }
   function terminar() {
-    const P = patos, s = Juego.s, v = guardado(), record = P.puntos > v.rec, modo = P.modo; P.fase = 'final'; apagar(); v.rec = Math.max(v.rec, P.puntos); v.ronda = Math.max(v.ronda, P.ronda); v.n++; if (!s.muerta) s.n.animo = Math.min(100, s.n.animo + Math.min(15, 4 + P.ronda * 2)); guardarBolsa(); Juego.guardar(); decirle(''); hud.caja.hidden = gatillo.hidden = true; tapa.hidden = false;
-    tapa.replaceChildren(el('h2', '', `Llegaste a la ronda ${P.ronda}`), el('h1', 'vnum', P.puntos.toLocaleString('es-MX')), el('p', record ? 'vrecord' : '', record ? '¡Nuevo récord!' : `Récord: ${v.rec.toLocaleString('es-MX')}`), el('p', 'pcup', `+${P.cupones} cupones`), ...(P.corcholatas ? [el('p', '', `Corcholatas: ${P.corcholatas}. Ya juntaste los cupones de hoy.`)] : []), btn('Otra vez', () => jugar(modo), 'vgrande'), btn('Listo', portada, 'vchico'));
+    const P = patos, s = Juego.s, v = guardado(), record = P.inf ? P.dio > (v.inf || 0) : P.puntos > v.rec, modo = P.modo; P.fase = 'final'; apagar(); if (P.inf) { v.inf = Math.max(v.inf || 0, P.dio); v.infPts = Math.max(v.infPts || 0, P.puntos); } else { v.rec = Math.max(v.rec, P.puntos); v.ronda = Math.max(v.ronda, P.ronda); } v.n++; if (!s.muerta) s.n.animo = Math.min(100, s.n.animo + Math.min(15, 4 + P.ronda * 2)); guardarBolsa(); Juego.guardar(); decirle(''); hud.caja.hidden = gatillo.hidden = true; tapa.hidden = false;
+    tapa.replaceChildren(el('h2', '', P.inf ? `${P.puntos.toLocaleString('es-MX')} puntos` : `Llegaste a la ronda ${P.ronda}`), el('h1', 'vnum', P.inf ? `${P.dio} ${P.dio === 1 ? 'PATO' : 'PATOS'}` : P.puntos.toLocaleString('es-MX')), el('p', record ? 'vrecord' : '', record ? '¡Nuevo récord!' : P.inf ? `Récord: ${v.inf} patos` : `Récord: ${v.rec.toLocaleString('es-MX')}`), el('p', 'pcup', `+${P.cupones} cupones`), ...(P.monedas ? [el('p', 'pcup', `+${P.monedas} monedas`)] : []), ...(P.inf ? [el('p', '', `Te faltan ${CADA - (v.van || 0)} patos para $${PREMIO}.`)] : []), ...(P.corcholatas ? [el('p', '', `Corcholatas: ${P.corcholatas}. Ya juntaste los cupones de hoy.`)] : []), btn('Otra vez', () => jugar(modo), 'vgrande'), btn('Listo', portada, 'vchico'));
   }
   function mostrar(si) { for (const c of ['peleando', 'explorando', 'volando', 'tirando']) document.body.classList.toggle(c, si); $('mando').hidden = !si; $('btns').style.visibility = si ? 'hidden' : ''; }
   function entrar() {
