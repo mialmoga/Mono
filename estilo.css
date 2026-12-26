@@ -687,3 +687,23 @@ body.explorando #lcd #pueblomenu .rival{font-size:9px;padding:9px 8px}
 .edos{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start;max-width:640px;font-size:10px}.edos>div{display:flex;flex-direction:column;gap:8px}.emonos{display:flex;gap:7px;justify-content:center}#pintura .emonos button{padding:11px 13px;font-size:13px}#pintura .emonos button[aria-pressed=true]{background:#ffd23f;box-shadow:0 4px 0 #c98a12}.epuesto{display:flex;flex-direction:column;gap:9px}#pintura .epuesto button{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 11px;font-size:9px;text-align:left}.epuesto b{font-weight:400}.epuesto small{font-size:7.5px;color:#7a2a5c}.ebotones{display:flex;gap:14px;align-items:center}#pintura .etapa{padding:10px 24px;font-size:10px;gap:8px}
 #pintura .eextra{min-width:96px;padding:15px 8px}#pintura .edef{bottom:22px}#pintura .ebaz{bottom:80px}#pintura .eextra.falta{opacity:.5;background:#cfc9dc;box-shadow:0 4px 0 #8d86a0}#pintura .efuera{display:none;position:absolute;left:20px;top:12px}#pintura.mirando .efuera{display:block}
 #mesa .fila:has(.op){flex-wrap:wrap}#lcd #mesa .op{background:var(--lcd);color:var(--tinta);padding:7px 8px;font-size:8.5px}#lcd #mesa .op[aria-pressed=true]{background:var(--tinta);color:var(--lcd)}#lcd #mesa .grandote{font-size:10.5px;padding:11px 14px;flex:1}#lcd #mesa .grandote:disabled{opacity:.55}#mesa .amigo{font-size:9px}#lcd #mesa .amigo button{font-size:8px;padding:3px 6px}
+#conbarra,#condice,.deados{display:none}
+.conamigos #panel{--lcd:#ffd9c7;--tinta:#55204f;color:var(--tinta);padding-top:0}
+.conamigos #panel>section:is([data-tab~=jugar],[data-tab~=pelear]):not(.deados),.conamigos #red{display:none!important}
+.conamigos .deados:not([hidden]){display:block}
+.conamigos #conbarra{display:flex;position:sticky;top:0;z-index:3;align-items:center;gap:8px;margin:0 -8px 8px;padding:5px 9px;background:var(--tinta);color:var(--lcd);text-align:left}
+.cara{width:34px;height:34px;flex:none;border-radius:50%;background:#fff6;overflow:hidden}.cara canvas{width:100%;height:100%;display:block}
+#conbarra .quienes{flex:1;min-width:0}#conbarra b{display:block;font-size:11px;font-weight:400;line-height:1.5;color:#ffe14d}#conbarra span{display:block;font-size:7.5px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lcd #conbarra button{font-size:7px;padding:6px 6px;background:none;color:inherit;border:2px solid currentColor}
+.conamigos #condice:not([hidden]){display:block;margin:0 6px 8px;padding:7px 8px;font-size:8.5px;text-align:center;background:#fff8;border:2px dashed var(--tinta)}
+.deados .rejilla.lado .cuadro:first-child{grid-column:1/-1}#panel .deados .inicio>.rejilla:first-child{margin:3px 0 0}
+#lcd #panel.detres .cuadro[data-dos]{opacity:.38}
+.hoja p{margin:4px 8px 8px;font-size:8.5px}.pregunta{text-align:center}.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 6px 13px}
+#lcd :is(.hoja,#llamada) .op{background:var(--claro,#fff4ec);color:var(--tinta);border:2px solid var(--tinta);padding:9px 10px;font-size:8.5px;line-height:1.4}#lcd :is(.hoja,#llamada) .op[aria-pressed=true]{background:var(--tinta);color:var(--lcd)}#lcd .hoja .op.grande{padding:13px 4px;font-size:9px}
+#lcd :is(.hoja,#llamada) .grandote{display:block;width:calc(100% - 16px);margin:6px 8px 14px;padding:13px;font-size:11px;background:var(--tinta);color:var(--lcd);border:0}
+#lcd .hoja .vuelve{display:block;font-size:8.5px;padding:7px 9px;background:none;color:var(--tinta);border:0;text-decoration:underline}#lcd .hoja .llano{display:block;margin:0 auto 12px;padding:9px 12px;font-size:8.5px;background:none;color:var(--tinta);border:2px dashed var(--tinta)}
+#llamada{--lcd:#ffd9c7;--tinta:#55204f;--claro:#fff4ec;position:absolute;inset:0;z-index:12;padding:14px 10px;overflow-y:auto;text-align:center;background:var(--lcd);color:var(--tinta);border:4px solid var(--tinta)}#llamada[hidden]{display:none}
+#llamada .cara{width:84px;height:84px;margin:0 auto 6px}#llamada .pide{font-size:10.5px;line-height:1.7;margin:4px 4px 12px}#llamada .falla{font-size:8.5px;color:#a3123a}#llamada .falla:empty{display:none}#lcd #llamada .fila{display:flex;align-items:stretch;gap:8px}#lcd #llamada .fila button{flex:1;margin:0;width:auto;font-size:10px;padding:12px 6px}
+.conamigos #lcd #pasear{--lcd:#ffd9c7;--tinta:#55204f;inset:auto 0 0;padding:16px 10px;border-width:4px;font-size:10.5px}.conamigos #lcd #pasear button{padding:11px 14px;margin-top:6px;background:var(--tinta);color:var(--lcd)}
+#grande #texto{max-width:360px;font-size:9px}#grande #texto textarea{width:100%;height:44px}
+#lcd #llamada .fila .claro{background:none;color:var(--tinta);border:2px solid var(--tinta)}

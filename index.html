@@ -488,12 +488,13 @@ Object.assign(Red.en, {
     $('grande').classList.remove('visto'); sonar('nace');
     host = Red.rol === 'crear';
     $('sala').hidden = $('texto').hidden = $('qr').hidden = true;
-    $('duelo').hidden = false; llenar(); redDice('Conectados. Elige tu Mono y reta.'); miReto = suReto = null; pintarReto(); window.Bandos?.abierto();
+    $('duelo').hidden = false; llenar(); redDice('¡Conectados! Escojan a qué jugar.'); miReto = suReto = null; pintarReto(); window.Bandos?.abierto();
   },
   mensaje(m) {
     if (m.t === 'mesa') return window.mensajeMesa?.(m);
     if (m.t === 'kart') return window.Carreras?.mensaje(m);
     if (m.t === 'escon') return window.Escondidas?.mensaje(m);
+    if (m.t === 'nop') return redDice('Ahorita no puede. Será a la próxima.');
     if (m.t === 'pinta') return window.Bandos?.mensaje(m, 1);
     if (m.t === 'amigo') return window.mensajeAmigo?.(m);
     if (m.t === 'jefe') return window.mensajeJefe?.(m);
@@ -656,4 +657,4 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 <script src="caja.js"></script>
 <script src="arcade.js"></script><script src="duelo.js"></script><script src="mundo.js"></script><script src="laberinto.js"></script><script src="mente-ui.js"></script>
 <script src="mapa.js"></script><script src="misiones.js"></script><script src="navidad.js"></script><script src="comidas.js"></script><script src="pueblito.js"></script><script src="pueblo.js"></script><script src="torneo.js"></script><script src="huerto.js"></script><script src="inventario.js"></script><script src="mesa.js"></script><script src="minijuegos.js"></script><script src="foto.js"></script><script src="guia.js"></script><script src="fiestas.js"></script><script src="clima.js"></script><script src="amigos.js"></script><script src="trueque.js"></script>
-<script src="carcasa.js"></script><script src="look.js"></script><script src="jefe.js"></script><script src="diario.js"></script><script src="musica.js"></script><script src="evolucion.js"></script><script src="mar.js"></script><script src="carta.js"></script><script src="carreras.js"></script><script src="combo.js"></script><script src="rutas.js"></script><script src="aviones.js"></script><script src="desgaste.js"></script><script src="patos.js"></script><script src="escondidas.js"></script><script src="pintura.js"></script><script src="bandos.js"></script><script src="casco.js"></script><script src="escenario.js"></script><script src="chismes.js"></script><script src="rivales.js"></script><script src="reto.js"></script><script src="travesuras.js"></script><script src="cartas.js"></script><script src="final.js"></script><script src="guiado.js"></script><script src="vinculo.js"></script><script src="mudanza.js"></script><script src="menus.js"></script><script>window.escenarioListo = true;</script></body></html>
+<script src="carcasa.js"></script><script src="look.js"></script><script src="jefe.js"></script><script src="diario.js"></script><script src="musica.js"></script><script src="evolucion.js"></script><script src="mar.js"></script><script src="carta.js"></script><script src="carreras.js"></script><script src="combo.js"></script><script src="rutas.js"></script><script src="aviones.js"></script><script src="desgaste.js"></script><script src="patos.js"></script><script src="escondidas.js"></script><script src="pintura.js"></script><script src="bandos.js"></script><script src="casco.js"></script><script src="escenario.js"></script><script src="chismes.js"></script><script src="rivales.js"></script><script src="reto.js"></script><script src="travesuras.js"></script><script src="cartas.js"></script><script src="final.js"></script><script src="guiado.js"></script><script src="vinculo.js"></script><script src="mudanza.js"></script><script src="menus.js"></script><script src="conamigos.js"></script><script>window.escenarioListo = true;</script></body></html>

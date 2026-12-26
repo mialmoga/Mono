@@ -1,4 +1,6 @@
 // Retos entre dos teléfonos: arcade en vivo o automática, por nada, por apuesta o a muerte.
+// a muerte solo peleando: nadie se muere por perder al gato
+const conMuerte = forma => forma === 'arcade' || forma === 'auto';
 let miReto = null, suReto = null, seguro = '';
 
 const nombrePuesta = p => !p ? '' : p[0] === 'c' ? Ridiculo.nombre(p.slice(2)) : p[0] === 'm' ? `$${p.slice(1)}` : ARTICULOS.find(a => a[0] === p.slice(2))[1];
@@ -86,7 +88,7 @@ $('norreto').onclick = () => { suReto = null; Red.enviar({ t: 'noreto' }); pinta
 function leerRival(m) {
   const [criatura] = Juego.leer(JSON.stringify({ app: 'mono', v: 1, criaturas: [m.criatura] }));
   if (!['arcade', 'auto', 'laberinto', 'gato', 'ppt'].includes(m.forma) || !['nada', 'apuesta', 'muerte', 'favor'].includes(m.riesgo) || !Peleas.ESTRATEGIAS[m.estrategia]) return;
-  if (m.riesgo === 'apuesta' && !puestaValida(m.puesta) || m.riesgo === 'favor' && !Ridiculo.IDS.some(id => 'c:' + id === m.puesta) || m.riesgo === 'muerte' && criatura.muerta) return;
+  if (m.riesgo === 'apuesta' && !puestaValida(m.puesta) || m.riesgo === 'favor' && !Ridiculo.IDS.some(id => 'c:' + id === m.puesta) || m.riesgo === 'muerte' && (criatura.muerta || !conMuerte(m.forma))) return;
   return { criatura, puesta: m.riesgo === 'apuesta' || m.riesgo === 'favor' ? m.puesta : null, estrategia: m.estrategia, poder: PODERES.some(p => p[0] === m.poder) ? m.poder : '', forma: m.forma, riesgo: m.riesgo, semilla: m.semilla >>> 0 };
 }
 
@@ -94,7 +96,7 @@ function mensajeReto(m) {
   if (m.t === 'noreto') { miReto = null; suReto = null; pintarReto(); return redDice('No se hizo el reto.'); }
   if (m.t === 'va') { const el = suReto, yo = miReto; suReto = miReto = null; if (el && yo) pelearReto(yo, el, yo.semilla); return; }
   const el = leerRival(m);
-  if (!el) return;
+  if (!el) return m.t === 'reto' ? Red.enviar({ t: 'noreto' }) : undefined;
   if (m.t === 'reto') {
     if (ocupado() || window.hayMesa?.()) return Red.enviar({ t: 'noreto' });
     suReto = el; miReto = null; irA('pelear'); $('red').hidden = false; llenar(); pintarReto();

@@ -32,6 +32,9 @@
     respaldo: '###########.|#.#....#..##|#.#..#.#...#|#.#....#...#|#.######...#|#..........#|#.########.#|#.#......#.#|#.#.####.#.#|#.#......#.#|############',
     importar: '.....##.....|.....##.....|.....##.....|..########..|...######...|....####....|.....##.....|#..........#|#..........#|############',
     exportar: '.....##.....|....####....|...######...|..########..|.....##.....|.....##.....|.....##.....|#..........#|#..........#|############',
+    jefe: '#..........#|##........##|.##.####.##.|..########..|.##########.|.#..####..#.|.#.#.##.#.#.|.##########.|.##########.|.#.#.##.#.#.|.##########.|..##....##..',
+    trueque: '........#...|........##..|.##########.|.###########|.##########.|........##..|...##...#...|..##........|.##########.|###########.|.##########.|..##........',
+    recado: '############|##........##|#.##....##.#|#...#..#...#|#....##....#|#..........#|#..........#|#..........#|############',
     tarjetas: '..#########.|..#.......#.|########..#.|#......#..#.|#.#..#.#..#.|#......#..#.|#.####.#..#.|#......####.|########....'
   };
   const DICE = { arcade: 'Tú lo controlas', pelear: 'Míralos pelear solos', retotar: 'Manda un reto por WhatsApp', retoabrir: '¿Te mandaron un reto?', otrotel: 'En vivo, con alguien más' };
@@ -40,6 +43,7 @@
     f.forEach((r, y) => { for (const m of r.matchAll(/#+/g)) p += `M${m.index} ${y + y0}h${m[0].length}v1h-${m[0].length}z`; });
     return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" shape-rendering="crispEdges"><path d="${p}"/></svg>`)}")`;
   }
+  window.iconoMono = mascara;
   const el = (tag, clase, texto) => { const o = document.createElement(tag); if (clase) o.className = clase; if (texto) o.textContent = texto; return o; };
   const vestir_ = (id, ancho) => { const b = $(id); b.classList.add('cuadro'); if (ancho) b.classList.add('ancho'); b.style.setProperty('--ico', mascara(id)); if (DICE[id]) b.dataset.dice = DICE[id]; return b; };
   const grupo = (titulo, ids, ...abajo) => { const r = el('div', 'rejilla'); r.style.setProperty('--n', ids.length); r.append(...ids.map(id => vestir_(id))); return [...(titulo ? [el('h2', 'grupo', titulo)] : []), r, ...abajo.map(x => typeof x === 'string' ? $(x) : x)]; };

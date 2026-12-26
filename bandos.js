@@ -1,7 +1,7 @@
 // La salita de Guerra de pintura con amigos: 2 o 3 teléfonos. Quien la abre es el centro; si suma a un tercero, le pasa los mensajes al otro.
 // Cables: 1 es la conexión de siempre (Red), 2 es la del tercero (solo la tiene quien lo sumó).
 window.Bandos = (() => {
-  const Tercero = hacerRed(); let S = null, dos = false, buscando = false, enJuego = null;
+  const Tercero = hacerRed(); let S = null, dos = false, somosTres = 0, buscando = false, enJuego = null;
   const uno = () => !$('duelo').hidden, cables = () => [...(uno() ? [1] : []), ...(dos ? [2] : [])], alCable = (c, o) => (c === 2 ? Tercero : Red).enviar(o), yoMero = () => nombreDe(Juego.s), cfg = () => bolsa.pinturaRed ??= { modo: 'todos', monos: 6, bots: 4 };
   const manda = (o, salvo) => { if (S && !S.jefe) return Red.enviar(o); cables().forEach(c => c !== salvo && alCable(c, o)); };
 
@@ -47,17 +47,20 @@ window.Bandos = (() => {
   function sumar() { if (buscando || dos && uno()) return;
     // si se fue el primero y quedó el tercero, el lugar libre es el de siempre
     if (dos) { $('red').hidden = false; $('sala').hidden = true; return Red.conectar(); }
-    buscando = true; const r = $('red'), t = $('texto'); r.hidden = false; t.hidden = false; $('mio').value = $('suyo').value = ''; redDice('Que tu otro amigo toque Conectar y pongan los teléfonos frente a frente.'); Tercero.conectar(); }
-  function guardar() { buscando = false; $('texto').hidden = uno(); $('qr').hidden = true; $('grande').classList.remove('visto'); $('mio').value = $('suyo').value = ''; }
+    buscando = true; const r = $('red'), t = $('texto'); r.hidden = false; t.hidden = false; $('cerrargrande').before(t); $('mio').value = $('suyo').value = ''; redDice('Que tu otro amigo toque Conectar y pongan los teléfonos frente a frente.'); Tercero.conectar(); }
+  function guardar() { buscando = false; $('cortar').parentNode.before($('texto')); $('texto').hidden = uno(); $('qr').hidden = true; $('grande').classList.remove('visto'); $('mio').value = $('suyo').value = ''; }
   function dejar() { Tercero.cortar(); guardar(); redDice('Conectados.'); pintar(); }
   Object.assign(Tercero.en, { video: Red.en.video, estado: redDice, qr: c => Red.en.qr(c), visto: () => Red.en.visto(), reinicio: () => Red.en.reinicio(),
-    abierto() { dos = true; guardar(); sonar('nace'); redDice('¡Ya son tres!'); if (S?.jefe) { S.gente[2] = {}; S.v++; difundir(); pintar(); } },
-    mensaje(m) { if (m.t === 'pinta') return mensaje(m, 2); if (m.t === 'mesa' && m.k === 'invita') Tercero.enviar({ t: 'mesa', k: 'no' }); if (['mesa', 'reto', 'invita', 'cria', 'listo', 'jefe', 'amigo'].includes(m.t)) Tercero.enviar({ t: 'pinta', k: 'solo' }); },
+    abierto() { dos = true; guardar(); avisar(uno() ? 3 : 2); Tercero.enviar({ t: 'amigo', k: 'yo', m: Juego.s.nacida ? Juego.s : null }); sonar('nace'); redDice('¡Ya son tres!'); if (S?.jefe) { S.gente[2] = {}; S.v++; difundir(); pintar(); } },
+    mensaje(m) { if (m.t === 'pinta') return mensaje(m, 2); if (m.t === 'mesa' && m.k === 'invita') Tercero.enviar({ t: 'mesa', k: 'no' }); if (m.t === 'amigo' && m.k === 'vamos') Tercero.enviar({ t: 'amigo', k: 'no' }); if (['mesa', 'reto', 'invita', 'cria', 'listo', 'jefe'].includes(m.t) || m.t === 'amigo' && ['vamos', 'tabrir', 'recado'].includes(m.k)) Tercero.enviar({ t: 'pinta', k: 'solo' }); },
     cerrado() { cortado(2); } });
 
   // --- Mensajes ---
+  function avisar(n) { ponTres(n); cables().forEach(c => alCable(c, { t: 'pinta', k: 'tres', n })); }
+  function ponTres(n) { somosTres = n === 3 || n === 2 ? n : 0; window.ConAmigos?.pintar(); }
   function mensaje(m, c) {
     if (m.k === 'solo') return brindis('De a tres, por ahora solo Guerra de pintura.');
+    if (m.k === 'tres') return dos ? undefined : ponTres(m.n);
     if (m.k === 'sala') return invitan(m, c);
     if (!S || m.s !== S.s) return;
     if (S.jefe) {
@@ -80,12 +83,12 @@ window.Bandos = (() => {
     irA(null); cerrar(); if (!igual) Red.enviar({ t: 'pinta', k: 'aqui', s: S.s, n: yoMero(), m: bolsa.monedas }); pintar();
   }
   function cortado(c) {
-    if (c === 2) { if (buscando) guardar(); dos = false; Tercero.cortar(); } const id = enJuego?.[c]; if (enJuego) delete enJuego[c];
+    if (c === 2) { if (buscando) guardar(); dos = false; Tercero.cortar(); } if (c === 2) avisar(0); else if (dos) avisar(2); else ponTres(0); const id = enJuego?.[c]; if (enJuego) delete enJuego[c];
     if (S && !S.jefe && c === 1) { S = null; if (mesa?.j === 'pintura') cerrarMesa(); return Pintura.cortado(0); }
     if (S?.jefe) { delete S.gente[c]; if (id) Pintura.cortado(id); if (!pintura && mesa?.j === 'pintura') { const queda = c === 1 ? dos : uno(); if (queda) { S.v++; setTimeout(() => { if (S?.jefe && !pintura) { difundir(); pintar(); } }, 60); } else dejarSala(); } }
   }
-  function colgar() { if (pintura?.red && pintura.fase !== 'final') { S?.jefe ? manda({ t: 'pinta', s: S.s, k: 'adios' }) : 0; Pintura.salir(); } dejarSala(); if (buscando) guardar(); dos = false; Tercero.cortar(); }
-  function abierto() { if (S?.jefe && !pintura) { S.gente[1] = {}; S.v++; difundir(); pintar(); } }
+  function colgar() { if (pintura?.red && pintura.fase !== 'final') { S?.jefe ? manda({ t: 'pinta', s: S.s, k: 'adios' }) : 0; Pintura.salir(); } dejarSala(); if (buscando) guardar(); dos = false; Tercero.cortar(); ponTres(0); }
+  function abierto() { if (dos) { avisar(3); } if (S?.jefe && !pintura) { S.gente[1] = {}; S.v++; difundir(); pintar(); } }
   $('pinturared').onclick = abrir;
-  return { abrir, abierto, otra, dejarSala, manda, mensaje, cortado, colgar, dejar, recibir: t => Tercero.recibir(t), get buscando() { return buscando; }, get sala() { return S; } };
+  return { abrir, abierto, otra, dejarSala, manda, mensaje, cortado, colgar, dejar, recibir: t => Tercero.recibir(t), get tres() { return somosTres; }, get buscando() { return buscando; }, get sala() { return S; } };
 })();

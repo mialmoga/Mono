@@ -377,7 +377,7 @@ function mensajeMesa(msg) {
       arranca(msg.j, semilla, pista, msg.x, msg.c, p);
     });
     si.disabled = p > bolsa.monedas;
-    const texto = `Tu rival te invita a jugar ${MESAS[msg.j]}${karts ? ` en ${Carreras.pistaNombre(pista)}` : ''}${msg.j === 'escondidas' && msg.x?.mic === true ? ' con micrófono (si haces ruido, te oyen)' : ''}${p ? ` por ${p} monedas` : ''}.${si.disabled ? ` No te alcanza: tienes ${bolsa.monedas}.` : ''}`;
+    const texto = `${window.amigoActual?.() || 'Tu amigo'} te invita a jugar ${MESAS[msg.j]}${karts ? ` en ${Carreras.pistaNombre(pista)}` : ''}${msg.j === 'escondidas' && msg.x?.mic === true ? ' con micrófono (si haces ruido, te oyen)' : ''}${p ? ` por ${p} monedas` : ''}.${si.disabled ? ` No te alcanza: tienes ${bolsa.monedas}.` : ''}`;
     return mostrarMesa(nodo('p', { textContent: texto }), fila(si));
   }
   if (!m?.red) return;
