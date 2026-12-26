@@ -655,3 +655,10 @@ body.explorando #lcd #pueblomenu .rival{font-size:9px;padding:9px 8px}
 /* frente a frente: el QR hasta arriba, donde queda la cámara del otro */
 #grande{justify-content:flex-start;gap:12px;padding:max(10px,env(safe-area-inset-top)) 10px 14px;font-size:11px;line-height:1.7}#grande #qr{width:min(96vw,64vh);border-radius:10px}#grande.visto #qr{outline:6px solid #7be08a}#grande #redaviso{margin:0;min-height:3.4em;max-width:360px;display:flex;align-items:center}
 #grande #video{width:min(34vw,20vh);aspect-ratio:1;object-fit:cover;transform:scaleX(-1);border-radius:50%;border:4px solid #56549a;image-rendering:auto}#grande.visto #video{border-color:#7be08a}
+
+/* tiro al pato */
+.tirando #palanca,.tirando #mando .veructo{display:none}
+#lcd .paviso{position:absolute;left:12px;right:12px;top:24%;z-index:6;padding:11px 12px;border-radius:12px;background:rgba(27,16,48,.82);color:#ffe14d;font-size:11px;line-height:1.7;text-align:center;pointer-events:none}#lcd .paviso[hidden]{display:none}
+.pgatillo{position:absolute;right:40px;top:26px;width:112px;height:88px;border:0;border-radius:44px;font:inherit;font-size:12px;color:#fff;text-shadow:1px 1px 0 #1b1030,-1px 0 0 #1b1030;touch-action:none;--p:0%;background:linear-gradient(0deg,#ffb52e var(--p),#e8432e var(--p));box-shadow:0 5px 0 rgba(0,0,0,.35),inset 0 0 0 4px rgba(255,255,255,.3)}.pgatillo:active{translate:0 3px}.pgatillo[hidden],.pespejo[hidden]{display:none}
+.pespejo{position:absolute;left:44px;top:22px;width:96px;height:96px;border-radius:50%;overflow:hidden;border:4px solid #56549a;background:#1b1030}.pespejo.vista{border-color:#7be08a}.pespejo video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.vtapa .pnota{max-width:300px;font-size:8px;line-height:1.7}.vtapa .pcup{font-size:13px;color:#ffb347}#lcd #panel .lado #patosbtn{grid-column:1/-1}

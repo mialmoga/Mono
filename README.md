@@ -90,7 +90,7 @@ Cómo se juega cada cosa está en la **Libretita**, dentro del juego (el engrane
 
 ## Tus datos son tuyos
 
-Todo se guarda en el navegador de tu teléfono y no se manda a ningún servidor. Por lo mismo, si borras los datos del navegador, se pierde.
+Todo se guarda en el navegador de tu teléfono y no se manda a ningún servidor. La cámara y el micrófono se usan nada más donde hacen falta, y lo que ven y oyen tampoco sale de ahí. Por lo mismo, si borras los datos del navegador, se pierde.
 
 **Haz un respaldo de vez en cuando:** en la casita, **Crear respaldo**. Sale un archivo `.mono`, y con **Importar** lo vuelves a cargar.
 
@@ -98,7 +98,7 @@ Para regalar un MoNo sin tus cosas, exporta solo el personaje: sale una tarjeta 
 
 ## Para curiosos
 
-Es HTML, CSS y JavaScript, sin compilar nada. Los monstruos, los escenarios, la música y las voces se generan con código. Usa [Three.js](https://threejs.org), jsQR y qrcode.js, incluidos en la carpeta.
+Es HTML, CSS y JavaScript, sin compilar nada. Los monstruos, los escenarios, la música y las voces se generan con código. Usa [Three.js](https://threejs.org), jsQR, qrcode.js y [MediaPipe Hands](https://github.com/google-ai-edge/mediapipe) (para ver la mano en Tiro al pato), incluidos en la carpeta.
 
 - **Publicarlo:** sube la carpeta completa a cualquier hosting estático, como GitHub Pages.
 - **Modificarlo:** si cambias archivos, sube el número de versión del caché en `sw.js`.

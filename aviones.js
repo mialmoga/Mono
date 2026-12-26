@@ -252,6 +252,7 @@ window.Aviones = (() => {
 
   // --- Cositas ---
   const cosa = (x, y, tipo) => ({ x, y, tipo, vx: azar(46, -46), vy: azar(-20, -70), t: 0 });
+  const cobrar = n => { const da = entre(TOPE - hoyVan(), 0, n); if (da) { bolsa.cupDia = { f: hoy(), n: hoyVan() + da }; bolsa.cupones = (bolsa.cupones || 0) + da; } return da; }; // los da cualquier maquinita, con el mismo tope del día
   const hoyVan = () => bolsa.cupDia?.f === hoy() ? bolsa.cupDia.n : 0;
   const suelta = (V, x, y, n) => { for (let i = 0; i < n; i++) V.cosas.push(cosa(x, y, 'premio')); };
   const bum = (V, x, y, c, n) => { for (let i = 0; i < n && V.fx.length < 130; i++) { const a = azar(TAU), v = azar(90, 20); V.fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c, r: azar(3.2, 1.2), t: 0, dura: azar(0.55, 0.25) }); } };
@@ -425,5 +426,5 @@ window.Aviones = (() => {
   document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });
   addEventListener('keydown', e => { if (vuelo && (e.key === 'z' || e.key === ' ')) { e.preventDefault(); eructar(); } });
   $('aviones').onclick = entrar;
-  return { entrar, salir, empezar, eructar, cuadro, canjear, terminar, escoger, escogerRuta, ruge, get ruta() { return ruta.id; }, TOPE };
+  return { cobrar, retratar, entrar, salir, empezar, eructar, cuadro, canjear, terminar, escoger, escogerRuta, ruge, get ruta() { return ruta.id; }, TOPE };
 })();

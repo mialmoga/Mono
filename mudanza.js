@@ -13,6 +13,7 @@ window.Mudanza = (() => {
     for (const k of ['cupDia', 'carreras', 'mesas', 'retos', 'pescas', 'peces', 'perlas']) { const d = b[k]; if (fecha(d?.f) && entero(d.n, 9999) && !(bolsa[k]?.f > d.f) && !(bolsa[k]?.f === d.f && bolsa[k].n >= d.n)) bolsa[k] = { f: d.f, n: d.n }; } // lo ya ganado hoy sigue contando
     for (const id of ['tacopastor', 'monocola']) if (fecha(b.comboDia?.[id]) && !(bolsa.comboDia?.[id] >= b.comboDia[id])) bolsa.comboDia = { ...bolsa.comboDia, [id]: b.comboDia[id] };
     for (const k of ['acuario', 'buceo']) for (const [id, n] of Object.entries(b[k] || {})) if (/^[a-z]{1,20}$/.test(id) && entero(n, 9999)) bolsa[k] = { ...bolsa[k], [id]: Math.max(n, bolsa[k]?.[id] || 0) };
+    const q = b.patos; if (q && typeof q === 'object') { const m = bolsa.patos ??= { rec: 0, ronda: 0, n: 0 }; for (const k of ['rec', 'ronda', 'n']) if (entero(q[k])) m[k] = Math.max(q[k], m[k] || 0); if (q.perfecta) m.perfecta = true; }
     const v = b.vuelo; if (v && typeof v === 'object') {
       const m = bolsa.vuelo ??= {}; m.rec ??= m.mejor ? { pueblo: m.mejor } : {};
       for (const [id, n] of Object.entries(v.rec || (v.mejor ? { pueblo: v.mejor } : {}))) if (['pueblo', 'mar', 'tokio', 'espacio'].includes(id) && entero(n)) m.rec[id] = Math.max(n, m.rec[id] || 0);

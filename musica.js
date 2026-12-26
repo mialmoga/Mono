@@ -332,6 +332,7 @@
     if (lucha) return lucha.fin !== null ? null : lucha.jefe ? 'jefe' : apuros() ? 'apuro' : 'combate';
     if (pelea) return pelea.fin ? null : apuros() ? 'apuro' : 'combate';
     if (carrera) return carrera.fin !== null || carrera.intro > 0 ? null : 'carrera'; // entra con el ¡arrancan!
+    if (patos) return patos.oye || patos.pausa || patos.fase === 'prende' || patos.fase === 'final' ? null : 'cielo'; // con el micrófono abierto, calladita
     if (vuelo) return vuelo.pausa || vuelo.fase === 'final' ? null : vuelo.jefe ? 'jefe' : { mar: 'oleaje', tokio: 'neon', espacio: 'orbita' }[Aviones.ruta] || 'cielo';
     if (pueblo) return pueblo.enMar ? 'mar' : 'pueblo';
     if (mapa) return 'pueblo';
