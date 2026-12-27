@@ -77,8 +77,8 @@ window.Aviones = (() => {
   // --- El piloto: se retrata en 3D una vez, con todo lo que trae puesto ---
   function retratar(e = Juego.s, talla = 31, bocas = ['smile', 'open', 'sad']) {
     const m = Criaturas.crear(e.semilla, e.tipo, e.genes), alto = vestir(m, e), cuerpo = m.grupo.children[m.grupo.children.length - 1], k = cuerpo.scale.y * alto;
-    const E = new THREE.Scene(), a = new THREE.DirectionalLight(0xffffff, 0.75), antes = render.getSize(new THREE.Vector2()), solo = !!e.muerta || esVolador(e); a.position.set(2, 5, 5);
-    E.add(new THREE.AmbientLight(0xffffff, 0.45), a, m.grupo); m.grupo.rotation.x = 0.14;
+    const E = new THREE.Scene(), a = new THREE.DirectionalLight(0xffffff, 0.75 * Math.PI), antes = render.getSize(new THREE.Vector2()), solo = !!e.muerta || esVolador(e); a.position.set(2, 5, 5);
+    E.add(new THREE.AmbientLight(0xffffff, 0.45 * Math.PI), a, m.grupo); m.grupo.rotation.x = 0.14;
     const caja3 = new THREE.Box3().setFromObject(m.grupo), en = caja3.getCenter(new THREE.Vector3()), lado = Math.max(...caja3.getSize(new THREE.Vector3()).toArray().slice(0, 2)) * 1.12;
     const cam = new THREE.OrthographicCamera(-lado / 2, lado / 2, lado / 2, -lado / 2, 0.1, 60); cam.position.set(en.x, en.y, en.z + 20); cam.lookAt(en);
     const u = talla / k, tam = lado * u, px = Math.ceil(tam * S), fotos = {};

@@ -103,6 +103,7 @@ const Facciones = (() => {
       float en(float d, float r){ return 1.0 - smoothstep(r - 0.035, r + 0.035, d); }
       void main(){ vec2 p = vP.xy; float R = mix(1.0, 0.70, uBlanco); vec2 q = (p - vec2(0.0, -0.03*uBlanco))/R; float k = length(q);
         vec3 ir = mix(uIris*0.22, uIris*1.15 + 0.04, smoothstep(0.55, -0.75, q.y)); ir += uIris*0.55*en(length((q - vec2(0.0, -0.62))*vec2(0.75, 1.5)), 0.30); // luz de abajo
+        float an = atan(q.y, q.x); ir *= 0.90 + 0.30*smoothstep(0.35, 0.8, k)*(0.5 + 0.5*sin(an*17.0 + sin(an*5.0)*2.0)); ir += (uIris*0.5 + 0.06)*en(abs(k - 0.70), 0.03)*smoothstep(0.35, -0.6, q.y); // rayitos y aro de luz
         ir = mix(ir, uIris*0.07, smoothstep(0.80, 0.93, k));
         float t = mix(0.60, 0.50, uBlanco), pu; vec2 a = q/t;
         if(uPupila < 0.5) pu = en(k, t);
@@ -117,7 +118,7 @@ const Facciones = (() => {
         float l = uSueno + 0.10*(1.0 - p.x*p.x) - 0.16*p.x*uLado; c = mix(c, uIris*0.03, smoothstep(l - 0.11, l - 0.07, p.y)); c = mix(c, uParpado, smoothstep(l - 0.01, l + 0.03, p.y)); // párpado
         c = mix(vec3(0.011, 0.011, 0.023), c, smoothstep(0.16, 0.24, vCierre)); // cerrado es una rayita
         gl_FragColor = vec4(c, 1.0);
-        #include <encodings_fragment>
+        #include <colorspace_fragment>
       }` });
     hechos.set(clave, m); return m;
   }
@@ -132,7 +133,7 @@ const Facciones = (() => {
 
   // chapitas que se difuminan
   const rubor = c => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: VERT, uniforms: { uC: { value: new THREE.Color(c) } },
-    fragmentShader: 'varying vec3 vP; uniform vec3 uC; void main(){ gl_FragColor = vec4(uC, 0.85*(1.0 - smoothstep(0.35, 1.0, length(vP.xy))));\n#include <encodings_fragment>\n}' });
+    fragmentShader: 'varying vec3 vP; uniform vec3 uC; void main(){ gl_FragColor = vec4(uC, 0.85*(1.0 - smoothstep(0.35, 1.0, length(vP.xy))));\n#include <colorspace_fragment>\n}' });
   const ROSA = rubor('#ff6f9c'), ROJA = rubor('#d42a5c');
   function chapitas(part, par, piel, sitios) { const h = new THREE.Color(piel).getHSL({}, THREE.SRGBColorSpace), m = (h.h > 0.86 || h.h < 0.06) && h.s > 0.3 ? ROJA : ROSA; return sitios.map(([x, y, z, k]) => part(par, lisa, m, { p: [x, y, z], s: [0.13 * k, 0.085 * k, 0.035], r: [0, Math.sign(x) * 0.4, 0], o: 0 })); }
 

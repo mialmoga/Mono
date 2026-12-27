@@ -62,7 +62,7 @@ window.Escondidas = (() => {
     for (const [, nombre, semilla] of VECINOS) l.push({ nombre, e: { semilla, tipo: null, nacida: true, edad: 150, muerta: false, forma: null } }); return l.slice(0, CUANTOS);
   }
   function armarMundo() {
-    const E = escondite, hora = $('lcd').dataset.hora, noche = hora === 'noche'; E.S = new THREE.Scene(); E.S.add(new THREE.AmbientLight(0xffffff, 0.42)); const sol_ = new THREE.DirectionalLight(0xffffff, 0.68); sol_.position.set(2.5, 5, 4); E.S.add(sol_);
+    const E = escondite, hora = $('lcd').dataset.hora, noche = hora === 'noche'; E.S = new THREE.Scene(); E.S.add(new THREE.AmbientLight(0xffffff, 0.42 * Math.PI)); const sol_ = new THREE.DirectionalLight(0xffffff, 0.68 * Math.PI); sol_.position.set(2.5, 5, 4); E.S.add(sol_);
     E.P = Pueblito.hacer({ hora, navidad: temporada(), fiesta: fiestaAhora(), muertos: diaDeMuertos() || fiestaAhora()?.[0] === 'muertos', abierta: () => true }); E.S.add(E.P.g); E.muros = E.P.muros;
     const cielo = Brillos.cielo('pueblo', noche ? ['#141a44', '#5a4f8f'] : hora === 'tarde' ? ['#5a62b8', '#ffc08a'] : ['#3f9fe0', '#d8f2f4']); cielo.frustumCulled = false; cielo.renderOrder = -10; E.S.add(cielo);
     E.cam = new THREE.PerspectiveCamera(58, 2, 0.06, 60); E.cam.rotation.order = 'YXZ'; cerca_(E.S);

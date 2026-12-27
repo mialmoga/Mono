@@ -264,8 +264,8 @@ const fotos = new Map();
 function fotoCarta(c) {
   const clave = `${c.semilla}:${c.acc}:${c.tipo}`;
   if (!fotos.has(clave)) { // más grande que los retratos normales, para lucirlo en el naipe
-    const m = Criaturas.crear(c.semilla, c.tipo, c.genes), E = new THREE.Scene(), a = new THREE.DirectionalLight(0xffffff, 0.7), cam = new THREE.PerspectiveCamera(28, 1.05, 0.1, 50), n = render.domElement.width, l = document.createElement('canvas'); a.position.set(2.5, 5, 4);
-    vestir(m, { semilla: c.semilla, tipo: c.tipo, genes: c.genes, forma: null, acc: c.acc, edad: 200 }); E.add(new THREE.AmbientLight(0xffffff, 0.42), a, m.grupo); m.grupo.rotation.y = 0.22; cam.position.set(0, 1.5, 5.1); cam.lookAt(0, 1.02, 0);
+    const m = Criaturas.crear(c.semilla, c.tipo, c.genes), E = new THREE.Scene(), a = new THREE.DirectionalLight(0xffffff, 0.7 * Math.PI), cam = new THREE.PerspectiveCamera(28, 1.05, 0.1, 50), n = render.domElement.width, l = document.createElement('canvas'); a.position.set(2.5, 5, 4);
+    vestir(m, { semilla: c.semilla, tipo: c.tipo, genes: c.genes, forma: null, acc: c.acc, edad: 200 }); E.add(new THREE.AmbientLight(0xffffff, 0.42 * Math.PI), a, m.grupo); m.grupo.rotation.y = 0.22; cam.position.set(0, 1.5, 5.1); cam.lookAt(0, 1.02, 0);
     render.setSize(272, 260, false); render.render(E, cam); l.width = 272; l.height = 260; l.getContext('2d').drawImage(render.domElement, 0, 0); render.setSize(n, n, false); soltar(m.grupo);
     fotos.set(clave, { src: l.toDataURL(), nombre: nombreDe(c), colores: Magia.elemento({ ...c, nacida: true }).colores });
   }

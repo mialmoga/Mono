@@ -402,7 +402,7 @@ void main(){ vec2 p = vUv - uB; float d = length(p), an = exp(-pow((d - uRadio)*
     hojas = [1, 4, 4, 10, 10].map(k => new THREE.WebGLRenderTarget(Math.ceil(lado / k), Math.ceil(lado / k), op));
   }
   function preparar() {
-    capa = new THREE.WebGLRenderer({ alpha: true, antialias: false, depth: false }); capa.setPixelRatio(1);
+    capa = new THREE.WebGLRenderer({ alpha: true, antialias: false, depth: false }); capa.setPixelRatio(1); capa.outputColorSpace = THREE.LinearSRGBColorSpace;
     capa.domElement.id = 'magia'; capa.domElement.hidden = true; caja.append(capa.domElement);
     rt = capa.capabilities.isWebGL2 && (capa.extensions.has('EXT_color_buffer_float') || capa.extensions.has('EXT_color_buffer_half_float')) ? THREE.HalfFloatType : THREE.UnsignedByteType;
     let x = 77777; const d = new Uint8Array(256 * 256 * 4).map(() => (x = Math.imul(x ^ x >>> 15, 2246822519) + 1013904223 | 0, x >>> 24));

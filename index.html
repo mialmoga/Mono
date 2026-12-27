@@ -109,14 +109,15 @@
 <script src="juegos.js"></script>
 <script>
 const $ = id => document.getElementById(id), caja = $('pantalla');
-if (THREE.ColorManagement) THREE.ColorManagement.legacyMode = false;
+// Three r185 necesita WebGL 2: sin él se avisa, en vez de dejar la pantalla de carga para siempre
+if (!document.createElement('canvas').getContext('webgl2')) { const c = $('carga'); c.id = 'nopuede'; c.style.cssText = 'position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;padding:30px;background:#1c1b29;color:#fff;text-align:center;font:16px/1.6 sans-serif'; c.textContent = 'Este teléfono o navegador no puede dibujar a MoNo (le falta WebGL 2). Actualiza el navegador o el sistema, y vuelve a entrar. Tus Monos siguen guardados.'; throw new Error('sin webgl2'); }
 const escena = new THREE.Scene();
 const camara = new THREE.PerspectiveCamera(35, 1, 0.1, 50);
 camara.position.set(0, 2.1, 6.4); camara.lookAt(0, 1, 0);
 const render = new THREE.WebGLRenderer({ antialias: false, alpha: true });
-render.outputEncoding = THREE.sRGBEncoding;
+render.outputColorSpace = THREE.SRGBColorSpace;
 render.setPixelRatio(1); render.setSize(192, 192, false); caja.append(render.domElement);
-const luz = new THREE.AmbientLight(0xffffff, 0.38), sol = new THREE.DirectionalLight(0xffffff, 0.7);
+const luz = new THREE.AmbientLight(0xffffff, 0.38 * Math.PI), sol = new THREE.DirectionalLight(0xffffff, 0.7 * Math.PI);
 sol.position.set(2.5, 5, 4); escena.add(luz, sol);
 
 function poner(padre, geo, color, x, y, z) {

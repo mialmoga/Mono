@@ -28,10 +28,10 @@
   // --- Un dibujante aparte, en alta definición ---
   let hd = null;
   function dibujante() {
-    if (!hd) { hd = new THREE.WebGLRenderer({ antialias: true, alpha: true }); hd.outputEncoding = THREE.sRGBEncoding; }
+    if (!hd) { hd = new THREE.WebGLRenderer({ antialias: true, alpha: true }); hd.outputColorSpace = THREE.SRGBColorSpace; }
     return hd;
   }
-  const luces = escenario => { const b = new THREE.DirectionalLight(0xffffff, 0.7); b.position.set(2.5, 5, 4); escenario.add(new THREE.AmbientLight(0xffffff, 0.38), b); };
+  const luces = escenario => { const b = new THREE.DirectionalLight(0xffffff, 0.7 * Math.PI); b.position.set(2.5, 5, 4); escenario.add(new THREE.AmbientLight(0xffffff, 0.38 * Math.PI), b); };
   // el modelo del Mono, centrado y medido (sin tus accesorios)
   function figura(e) {
     let m, g;

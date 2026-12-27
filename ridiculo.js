@@ -16,7 +16,7 @@ const Ridiculo = (() => {
     x.strokeStyle = '#1b1030'; x.lineWidth = 5; x.beginPath(); x.arc(65, 98, 13, 0.25, PI - 0.25); x.stroke();
     x.strokeStyle = '#5fa046'; x.lineWidth = 4; for (const [a, s] of [[20, 1], [108, -1]]) { x.beginPath(); x.moveTo(a, 58); x.quadraticCurveTo(a - 9 * s, 48, a, 40); x.quadraticCurveTo(a + 9 * s, 32, a, 22); x.stroke(); }
     x.fillStyle = '#c8283c'; for (const [a, b] of [[34, 34], [96, 14]]) { x.beginPath(); x.arc(a, b, 3.5, 0, 7); x.fill(); }
-    dibujo = new THREE.CanvasTexture(l); dibujo.encoding = THREE.sRGBEncoding; return dibujo;
+    dibujo = new THREE.CanvasTexture(l); dibujo.colorSpace = THREE.SRGBColorSpace; return dibujo;
   }
   const PONER = {
     burro({ g, k, top, part, toon, G }) {

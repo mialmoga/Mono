@@ -60,7 +60,7 @@ float bRed(vec2 p, float t){ float a = bRuido(p + vec2(t*0.35, -t*0.2) + bRuido(
     outgoingLight += diffuseColor.rgb*vec3(0.7, 1.0, 1.05)*bRed(vMundo.xz*0.9, uT)*0.75*uHondo;
   #endif
 #endif
-#include <output_fragment>`;
+#include <opaque_fragment>`;
   // --- De qué está hecho cada Mono (MATERIAL): 1 plastilina · 2 peluche · 3 gomita · 4 metal · 5 cristal · 6 perla ---
   const MATERIAL = `
 #ifdef MATERIAL
@@ -104,6 +104,15 @@ float bRed(vec2 p, float t){ float a = bRuido(p + vec2(t*0.35, -t*0.2) + bRuido(
     vec3 a = mix(bC, vec3(0.75,0.95,1.0), 0.18); float red = bRed(pz.xy*3.2 + pz.z*2.0, uT); outgoingLight = a*(0.62 + 0.30*wr + 0.25*clamp(pz.y*0.8 + 0.4, 0.0, 1.0)) + vec3(0.7,0.95,1.0)*red*0.30; // agua tras el vidrio
     float br = pz.x*0.9 + pz.y*0.75 + rf.x*0.25; outgoingLight += vec3(1.0)*(smoothstep(0.035, 0.02, abs(br - 0.05)) + smoothstep(0.012, 0.005, abs(br - 0.14)))*0.42*nv + vec3(0.8,0.95,1.0)*pow(1.0 - nv, 2.5)*0.6;
   #endif
+  #if MATERIAL < 7
+    // luz bonita: donde empieza la sombra se calienta (como la piel a contraluz), abajo rebota el pasto y en la orilla de arriba se asoma el cielo
+    #if MATERIAL < 4
+      outgoingLight += (bC*bC*0.75 + bC*0.25)*vec3(1.0, 0.45, 0.32)*smoothstep(0.24, 0.48, wr)*(1.0 - smoothstep(0.48, 0.78, wr))*0.34;
+    #endif
+    outgoingLight += (bC*0.8 + 0.06)*vec3(0.80, 1.0, 0.62)*smoothstep(0.05, 0.9, -up)*0.17;
+    outgoingLight += (bC*0.45 + 0.55)*vec3(0.62, 0.80, 1.0)*pow(1.0 - nv, 3.0)*smoothstep(-0.15, 0.75, up)*0.30;
+    outgoingLight = max(mix(vec3(dot(outgoingLight, vec3(0.30, 0.55, 0.15))), outgoingLight, 1.10), 0.0);
+  #endif
     outgoingLight += vec3(0.55, 0.85, 0.95)*bRed(vMundo.xz*1.5 + vMundo.y*0.6, uT)*(0.08 + 0.3*max(up, 0.0))*uHondo;
   }
 #endif
@@ -127,7 +136,7 @@ float bRed(vec2 p, float t){ float a = bRuido(p + vec2(t*0.35, -t*0.2) + bRuido(
   const contornoPeludo = color => { const m = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { uColor: { value: new THREE.Color(color).multiplyScalar(0.22) } }, vertexShader: 'varying vec3 vN, vV, vP; void main(){ vec4 p = modelViewMatrix*vec4(position, 1.0); vP = position; vN = normalMatrix*normal; vV = -p.xyz; gl_Position = projectionMatrix*p; }',
     fragmentShader: `varying vec3 vN, vV, vP; uniform vec3 uColor;${RUIDO}
       void main(){ float f = abs(dot(normalize(vN), normalize(vV))), a = atan(vN.y, vN.x); if(f < 0.42*abs(fract(a*9.5 + vP.y*0.8) - 0.5)*2.0*(0.6 + 0.8*bRuido(vec2(a*6.0, 1.0)))) discard; gl_FragColor = vec4(uColor, 1.0);
-        #include <encodings_fragment>
+        #include <colorspace_fragment>
       }` }); m.userData.borde = true; return m; };
   // el contorno del garabato: lápiz chueco, con huecos y temblando; el segundo va corrido, como repasado
   const LAPIZ = [0, 1].map(k => { const m = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { uT, uK: { value: k } }, vertexShader: `varying vec3 vP; uniform float uT, uK;${RUIDO}
@@ -146,7 +155,7 @@ float bRed(vec2 p, float t){ float a = bRuido(p + vec2(t*0.35, -t*0.2) + bRuido(
     s.uniforms.uT = uT; s.uniforms.uHondo = uHondo;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo, vLoc; uniform vec3 uEsc;').replace('#include <project_vertex>', '#include <project_vertex>\nvMundo = (modelMatrix*vec4(transformed, 1.0)).xyz; vLoc = transformed*uEsc;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo, vLoc; uniform float uT, uHondo, uAlta;' + RUIDO)
-      .replace('#include <color_fragment>', '#include <color_fragment>' + COLOR).replace('#include <output_fragment>', MATERIAL + LUZ);
+      .replace('#include <color_fragment>', '#include <color_fragment>' + COLOR).replace('#include <opaque_fragment>', MATERIAL + LUZ);
   }
   THREE.MeshToonMaterial.prototype.onBeforeCompile = mejorar; // todo lo toon del juego lo hereda
 
@@ -168,14 +177,14 @@ float bRed(vec2 p, float t){ float a = bRuido(p + vec2(t*0.35, -t*0.2) + bRuido(
         vec3 c = mix(uColor, arco, uArco*smoothstep(0.25, 0.8, f)*0.7); float a = uLleno + smoothstep(0.3, 1.0, f)*0.6;
         float b = 1.0 - smoothstep(0.17, 0.24, length((n.xy - vec2(-0.42, 0.52))*mat2(0.8, 0.6, -0.6, 0.8)*vec2(0.65, 1.5))); b = max(b, 1.0 - smoothstep(0.06, 0.09, length(n.xy - vec2(0.5, -0.5))));
         gl_FragColor = vec4(mix(c, vec3(1.0), b), max(a, b*0.92));
-        #include <encodings_fragment>
+        #include <colorspace_fragment>
       }` });
   // ojo oscuro con luz de color abajo, para que no se vea como botón
   const ojo = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: `varying vec3 vN, vV;
       void main(){ vec3 n = normalize(vN); float d = length(n.xy), ab = smoothstep(0.15, 0.8, -n.y)*smoothstep(1.0, 0.8, d);
         vec3 c = vec3(0.012, 0.011, 0.024) + vec3(0.10, 0.13, 0.42)*ab + vec3(0.25, 0.4, 0.7)*(1.0 - smoothstep(0.1, 0.16, length(n.xy - vec2(-0.34, -0.42))));
         gl_FragColor = vec4(c, 1.0);
-        #include <encodings_fragment>
+        #include <colorspace_fragment>
       }` });
 
   // cielo de las carreras: pinta el fondo completo según hacia dónde mira la cámara

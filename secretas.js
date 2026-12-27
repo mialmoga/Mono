@@ -11,7 +11,7 @@ const Secretas = (() => {
   const BASE = `varying vec3 vC, vN; uniform vec3 uC, uS, uE1, uE2, uB, c1, c2, c3; uniform float uR, uT, uN, uCuerpo, uA; float h1(vec2 p){ return fract(sin(dot(p, vec2(12.99, 78.23)))*43758.5); }
     float ojo(vec3 e, float s){ vec2 d = (vC.xy - e.xy)/(uR*clamp(uS.x*0.27/uR, 0.66, 1.0)); d.x *= s; d.y -= max(0.0, d.x)*0.55; return length(d/vec2(d.x > 0.0 ? 2.1 : 1.55, 1.75)); }
     void main(){ vec3 p = (vC - uC)/uS, col = c1; float brillo = 0.0, L = dot(normalize(vN), normalize(vec3(0.32, 0.72, 0.6))); float s = L > 0.42 ? 1.0 : L > 0.02 ? 0.8 : 0.62; float ancho = max(uS.x, 0.12), u = atan(p.x, p.z)*ancho, v = vC.y - uC.y;`;
-  const FIN = '\n gl_FragColor = vec4(col*mix(s, 1.0, brillo), uA);\n#include <encodings_fragment>\n }';
+  const FIN = '\n gl_FragColor = vec4(col*mix(s, 1.0, brillo), uA);\n#include <colorspace_fragment>\n }';
   const DIBUJO = {
     luchador: `if(uCuerpo < 0.5 && p.y < -0.38 + 0.1*abs(sin(p.x*7.0))) discard; vec2 b = (vC.xy - uB.xy)/vec2(uR*1.5, uR*0.95); float m = p.z > 0.0 ? length(b) : 9.0; if(m < 1.0) discard; float e = p.z > 0.0 ? min(ojo(uE1, -1.0), ojo(uE2, 1.0)) : 9.0;
       float raya = abs(p.x) - 0.10 - 0.10*max(0.0, p.y); if(raya < 0.0 && (p.y > 0.3 || p.z < 0.0)) col = c2; if(raya > 0.0 && raya < 0.05 && (p.y > 0.3 || p.z < 0.0)) col = c3; float rayo = abs(p.y - 0.05 - 0.16*(abs(fract(p.z*2.2) - 0.5)*2.0 - 0.5)); if(abs(p.x) > 0.62 && rayo < 0.1) col = c2; if(abs(p.x) > 0.62 && rayo > 0.1 && rayo < 0.145) col = c3;
