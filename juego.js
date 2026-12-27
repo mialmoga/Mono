@@ -233,6 +233,8 @@ const Juego = (() => {
   const exportar = (tipo, extras) => JSON.stringify({ app: 'mono', v: 1, guardado: new Date().toISOString(),
     criaturas: (tipo === 'una' ? [s] : g.criaturas).map(e => tipo === 'respaldo' ? e : { ...e, acc: undefined }), extras }, null, 2);
 
+  const exportarUno = e => JSON.stringify({ app: 'mono', v: 1, guardado: new Date().toISOString(), criaturas: [{ ...e, acc: undefined }] }, null, 2);
+
   const num = v => Number.isFinite(v) && v >= 0;
   const valida = e => e?.v === 1 &&
     ['semilla', 'edad', 'cuidadoSum', 'cuidadoT', 'entrenos', 'sobrecomidas', 'criticoT', 'visto'].every(k => num(e[k])) &&
@@ -299,7 +301,7 @@ const Juego = (() => {
     premiar(puntos) { contar('jug'); s.n.animo = tope(s.n.animo + Math.min(25, puntos * 2)); s.n.energia = tope(s.n.energia - 8); guardar(); },
     puedeEvolucionar, evolucionar, puedeCriar, criar, jugaron, puedePelear, registrarPelea, MAX, STATS, get s() { return s; }, get todas() { return g.criaturas; }, get activa() { return g.activa; }, get salvado() { return salvado; }, set salvado(v) { salvado = v; },
     set factor(f) { avanzar(); factor = f; if (f === 1) adelanto = 0; }, horario, despiertas, despertar, querer, presente() { g.toque = Date.now(); },
-    fase, avanzar, guardar, cargar, elegir, nuevo, liberar, exportar, leer, repetidas, importar, puedeEntrenar, entrenar,
+    fase, avanzar, guardar, cargar, elegir, nuevo, liberar, exportar, exportarUno, leer, repetidas, importar, puedeEntrenar, entrenar,
     hacer(a) {
       if (a !== 'dormir' && s.durmiendo) return 'Está dormido. Tócalo dos veces para despertarlo.';
       const aviso = acciones[a](); guardar(); if (!aviso && a !== 'dormir' && a !== 'curar') window.evento?.(a); return aviso;

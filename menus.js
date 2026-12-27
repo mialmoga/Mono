@@ -37,7 +37,7 @@
     recado: '############|##........##|#.##....##.#|#...#..#...#|#....##....#|#..........#|#..........#|#..........#|############',
     tarjetas: '..#########.|..#.......#.|########..#.|#......#..#.|#.#..#.#..#.|#......#..#.|#.####.#..#.|#......####.|########....'
   };
-  const DICE = { arcade: 'Tú lo controlas', pelear: 'Míralos pelear solos', retotar: 'Manda un reto por WhatsApp', retoabrir: '¿Te mandaron un reto?', otrotel: 'En vivo, con alguien más' };
+  const DICE = { tarjetas: 'Todos los tuyos, y cómo eran antes', arcade: 'Tú lo controlas', pelear: 'Míralos pelear solos', retotar: 'Manda un reto por WhatsApp', retoabrir: '¿Te mandaron un reto?', otrotel: 'En vivo, con alguien más' };
   function mascara(id) { // el dibujo se usa de máscara: toma el color del botón y no estorba si el texto cambia
     const f = D[id].split('|'), y0 = Math.floor((12 - f.length) / 2); let p = '';
     f.forEach((r, y) => { for (const m of r.matchAll(/#+/g)) p += `M${m.index} ${y + y0}h${m[0].length}v1h-${m[0].length}z`; });
@@ -60,8 +60,8 @@
   const casa = document.querySelector('section[data-tab=guarderia]'), check = el('label', 'recordar'), marca = Object.assign(el('input'), { type: 'checkbox', id: 'recordarme' });
   check.append(marca, 'Recordarme cada 4 días');
   const final = el('div', 'fila alfinal'); final.append($('liberar'), $('prueba'));
-  casa.append(...grupo('Familia', ['otro', 'criar', 'vercaja', 'encajar'], 'cria', 'caja'), ...grupo('Tus cosas', ['vercosas', 'vertienda', 'veralbum', 'verdiario'], 'cosas', 'tienda', 'album', 'diario'),
-    el('h2', 'grupo', 'Guardar'), vestir_('respaldo', true), check, ...grupo('', ['importar', 'exportar', 'tarjetas'], 'cuales', 'confirma'), $('ultimorespaldo'), ...($('iphoneya') ? [$('iphoneya')] : []), final);
+  casa.append(...grupo('Familia', ['otro', 'criar', 'vercaja', 'encajar'], 'cria', 'caja'), vestir_('tarjetas', true), ...grupo('Tus cosas', ['vercosas', 'vertienda', 'veralbum', 'verdiario'], 'cosas', 'tienda', 'album', 'diario'),
+    el('h2', 'grupo', 'Guardar'), vestir_('respaldo', true), check, ...grupo('', ['importar', 'exportar'], 'cuales', 'confirma'), $('ultimorespaldo'), ...($('iphoneya') ? [$('iphoneya')] : []), final);
   $('otro').removeAttribute('aria-pressed'); $('respaldo').textContent = 'Crear respaldo';
   [jugar, ambos, pelea_, reto_, casa].forEach(limpiar);
   // al abrir las opciones de un juego, que se vean sin tener que buscarlas

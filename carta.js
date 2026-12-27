@@ -1,7 +1,7 @@
 // La tarjeta del Mono: un PNG con sus datos adentro, que en el juego se ve en 3D y con brillo tornasol
 (() => {
   const AN = 750, AL = 1050, CHUNK = 'moNo', CLAVE = 'mono-cartas', VENTANA = { x: 56, y: 150, w: 638, h: 500 };
-  const NOMBRES = { fuego: 'Fuego', agua: 'Agua', rayo: 'Rayo', hielo: 'Hielo', planta: 'Planta', sombra: 'Sombra', cosmico: 'Cósmico', cristal: 'Cristal' };
+  const NOMBRES = { fuego: 'Fuego', agua: 'Agua', rayo: 'Rayo', hielo: 'Hielo', planta: 'Planta', sombra: 'Sombra', cosmico: 'Cósmico', cristal: 'Cristal', sorpresa: '???' };
   const AVISO = 'Para que no pierda sus datos, mándala como DOCUMENTO (en WhatsApp: clip, Documento). Como foto ya no sirve.';
   const lienzo = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 
@@ -57,9 +57,10 @@
 
   // --- Lo que dice la tarjeta ---
   function ficha(e) {
-    const m = Criaturas.crear(e.semilla, e.tipo, e.genes), el = Magia.elemento(e), genes = Criaturas.genesDe(e.semilla, e.tipo, e.genes);
+    const m = Criaturas.crear(e.semilla, e.tipo, e.genes), el = e.nacida ? Magia.elemento(e) : { ...Magia.elemento(e), id: 'sorpresa', n: 6, colores: ['#8a5bd6', '#cbb6ff'] }, genes = Criaturas.genesDe(e.semilla, e.tipo, e.genes);
     const nombre = e.nacida ? m.nombre : 'Huevo', forma = EVOLUCIONES.find(x => x.id === e.forma)?.nombre;
-    const estrellas = Secretas.es(e.forma) || genes.raro || e.rango || e.edad >= 720 ? 3 : e.forma && e.forma !== 'comun' || Juego.fase(e) === 'adulto' ? 2 : 1;
+    // el huevo no cuenta nada: ni si viene un raro adentro
+    const estrellas = !e.nacida ? 1 : Secretas.es(e.forma) || genes.raro || e.rango || e.edad >= 720 ? 3 : e.forma && e.forma !== 'comun' || Juego.fase(e) === 'adulto' ? 2 : 1;
     soltar(m.grupo);
     return { nombre, el, forma, estrellas, tipo: e.nacida ? m.tipo : 'Sorpresa',
       linea: e.nacida ? [m.tipo, e.muerta ? 'fantasma' : Juego.fase(e), forma].filter(Boolean).join(' · ') : 'Todavía no nace',
@@ -117,8 +118,8 @@
     [['Fuerza', e.fuerza, '#e8432e'], ['Velocidad', e.velocidad, '#e8a81a'], ['Defensa', e.defensa, '#2f7bd9']].forEach(([n, val = 5, color], i) => {
       const y = 728 + i * 40;
       texto(x, n, 60, y, 18, '#2a1b3e', 190);
-      x.fillStyle = '#e4d8bd'; x.fillRect(270, y - 11, 330, 22); x.fillStyle = color; x.fillRect(270, y - 11, Math.max(8, 330 * Math.min(99, val) / 99), 22);
-      texto(x, String(val), 690, y, 22, '#2a1b3e', 70, 'right');
+      x.fillStyle = '#e4d8bd'; x.fillRect(270, y - 11, 330, 22); x.fillStyle = color; x.fillRect(270, y - 11, e.nacida ? Math.max(8, 330 * Math.min(99, val) / 99) : 0, 22);
+      texto(x, e.nacida ? String(val) : '?', 690, y, 22, '#2a1b3e', 70, 'right');
     });
     if (F.hecho) texto(x, F.hecho, AN / 2, 846, 15, '#a8326e', 630, 'center');
     texto(x, F.rasgos, AN / 2, F.hecho ? 873 : 858, 15, '#2a1b3e', 630, 'center');
@@ -126,6 +127,7 @@
     renglones(x, `«${F.frase}»`, 600, 2).forEach((t, i) => x.fillText(t, AN / 2, 906 + i * 28));
     for (let i = 0; i < F.estrellas; i++) estrella(x, 76 + i * 40, 990, 18, '#ffb81a');
     texto(x, `${e.nacida ? (e.edad / 24).toFixed(1) : 0} días · ${e.victorias || 0} victorias`, 694, 992, 15, '#2a1b3e', 440, 'right');
+    if (e.sello) { x.save(); x.translate(AN / 2, 622); x.rotate(-0.05); x.fillStyle = '#fdf6e3'; x.fillRect(-300, -26, 600, 52); x.lineWidth = 5; x.strokeStyle = '#a8326e'; x.strokeRect(-300, -26, 600, 52); texto(x, e.sello, 0, 2, 23, '#a8326e', 570, 'center'); x.restore(); }
     grano(x);
     return { c, F };
   }
@@ -203,7 +205,7 @@
     soltar(vivo.figura.g); vivo = null; visor.hidden = true; visor.replaceChildren();
   }
   // botones: [[texto, función]]
-  function mostrar(e, botones, nota) {
+  function mostrar(e, botones, nota, tira) {
     cerrarVisor();
     const r = dibujante(), tela = r.domElement, escenario = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, 0.1, 50);
     const carta = new THREE.Group(); escenario.add(carta); luces(escenario);
@@ -223,8 +225,8 @@
     carta.add(monito);
 
     const p = Object.assign(document.createElement('p'), { textContent: nota || '' }), fila = document.createElement('div');
-    fila.append(...botones.map(([t_, fn]) => Object.assign(document.createElement('button'), { textContent: t_, onclick: fn })), Object.assign(document.createElement('button'), { textContent: 'Cerrar', onclick: cerrarVisor }));
-    visor.replaceChildren(tela, p, fila); visor.hidden = false;
+    fila.append(...botones.map(([t_, fn]) => Object.assign(document.createElement('button'), { textContent: t_, onclick: fn })), Object.assign(document.createElement('button'), { textContent: 'Cerrar', onclick: () => { cerrarVisor(); window.Tarjetero?.refrescar(); } }));
+    visor.replaceChildren(tela, ...(tira ? [tira] : []), p, fila); visor.hidden = false;
     let giroX = 0, giroY = -0.35, vel = 0, toque = null, quieto = 0;
     tela.onpointerdown = ev => { toque = [ev.clientX, ev.clientY]; vel = 0; tela.setPointerCapture(ev.pointerId); };
     tela.onpointermove = ev => {
@@ -267,10 +269,10 @@
   const leer = t_ => Juego.leer(t_)[0];
   function ver(datos, i) {
     const e = leer(datos), l = album();
-    const botones = [['Adoptar', () => { cerrarVisor(); cargarTexto(datos); }]];
+    const botones = [['Adoptar', () => { cerrarVisor(); window.Tarjetero?.cerrar(); cargarTexto(datos); }]];
     if (i !== undefined) {
       if (l.length > 1) botones.push(['Siguiente', () => ver(l[(i + 1) % l.length], (i + 1) % l.length)]);
-      botones.push(['Quitar', () => { guardarAlbum(l.filter((_, k) => k !== i)); l.length > 1 ? abrirAlbum() : cerrarVisor(); }]);
+      botones.push(['Quitar', () => { guardarAlbum(l.filter((_, k) => k !== i)); cerrarVisor(); window.Tarjetero?.refrescar(); }]);
     }
     mostrar(e, botones, i === undefined ? 'Gírala con el dedo.' : `Tarjeta ${i + 1} de ${l.length}`);
   }
@@ -280,14 +282,13 @@
     try { if (!datos) throw 0; const e = leer(datos); guardarAlbum([datos, ...album().filter(d => { try { return leer(d).id !== e.id; } catch { return false; } })]); ver(datos); }
     catch (err) { console.log('CARTA', err.stack || err, datos?.length); decir(datos ? 'Esa tarjeta está dañada.' : 'Esa imagen no trae un Mono. Pide que la manden como documento.'); sonar('no'); lcd(); }
   }
-  async function abrirAlbum() {
-    await listas();
-    const l = album().filter(d => { try { return !!leer(d); } catch { return false; } });
-    guardarAlbum(l);
-    if (l.length) return ver(l[0], 0);
-    decir('Todavía no tienes tarjetas. Usa Importar para cargar una.'); lcd();
+  // las buenas, ya leídas: [[mono, datos], …]
+  function pasadas() { const l = album().flatMap(d => { try { return [[leer(d), d]]; } catch { return []; } }); if (l.length !== album().length) guardarAlbum(l.map(x => x[1])); return l; }
+  // guarda la tarjeta en Descargas; con datos se puede cargar en otro teléfono, sin datos es puro recuerdo
+  async function bajar(e, datos) {
+    await listas(); const { c, F } = frente(e), blob = datos ? await empacar(c, datos) : await new Promise(r => c.toBlob(r, 'image/png')), a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `mono-${F.nombre}-${new Date().toISOString().slice(0, 10)}.png` });
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); if (vivo) visor.querySelector('p').textContent = datos ? 'Lista en Descargas. ' + AVISO : 'Lista en Descargas. Es de recuerdo: no trae al Mono adentro.';
   }
-  $('tarjetas').onclick = abrirAlbum;
 
-  window.Carta = { exportar, importar, ver: abrirAlbum, cerrar: cerrarVisor, girar: (x, y) => vivo?.gira(x, y), empacar, desempacar, frente, luces, dibujante: () => { const r = dibujante(); vivo?.medir(); return r; } };
+  window.Carta = { exportar, importar, mostrar, bajar, pasadas, verPasada: ver, cerrar: cerrarVisor, girar: (x, y) => vivo?.gira(x, y), empacar, desempacar, frente, luces, dibujante: () => { const r = dibujante(); vivo?.medir(); return r; } };
 })();

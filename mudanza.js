@@ -38,7 +38,7 @@ window.Mudanza = (() => {
   function abrir(titulo, ...x) { quitar(); hoja = el('div'); hoja.id = 'mudanza'; const c = el('div'); c.append(el('h2', titulo), ...x); hoja.append(c); document.body.append(hoja); return c; }
 
   // --- En Safari: cómo ponerlo en inicio ---
-  const paquete = () => { Juego.avanzar(); Juego.guardar(); return Juego.exportar('respaldo', { bolsa, album, caja: Juego.caja }); };
+  const paquete = () => { Juego.avanzar(); Juego.guardar(); return Juego.exportar('respaldo', { bolsa, album, caja: Juego.caja, memoria: window.Tarjetero?.memoria }); };
   async function copiar(b) {
     const texto = paquete(); let ok = false; try { await navigator.clipboard.writeText(texto); ok = true; } catch {}
     if (!ok) { const a = el('textarea'); a.value = texto; a.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.append(a); a.select(); try { ok = document.execCommand('copy'); } catch {} a.remove(); }
