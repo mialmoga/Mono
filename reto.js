@@ -15,13 +15,17 @@ const Reto = (() => {
 
   // --- El Mono en chiquito: solo lo que se ve y lo que pelea ---
   const corto = v => typeof v === 'number' ? +v.toFixed(3) : v;
+  // lo que le salió raro a un clon, en unas cuantas letras: copia, rarezas, material, color y si ya es garabato
+  const RAREZAS = { o: 'ojo', t: 'tuerto', b: 'brazo', a: 'unala', c: 'cabezon', h: 'chueca', d: 'dispar' }, MATES = { m: 'metal', c: 'cristal', p: 'perla' }, letraDe = (T, x) => Object.keys(T).find(k => T[k] === x) || '';
+  const rareza = C => [C.g, C.m.map(x => letraDe(RAREZAS, x)).join(''), letraDe(MATES, C.mat), C.tono || 0, C.gar ? 1 : 0].join('|');
+  function rarezaDe(x) { const [g, m, mat, tono, gar] = String(x).slice(0, 40).split('|'); if (!(+g >= 1)) return null; return { g: Math.min(99, Math.round(+g)), o: 0, de: '', m: [...new Set(m || '')].map(k => RAREZAS[k]).filter(Boolean).slice(0, 6), ...(MATES[mat] && { mat: MATES[mat] }), ...(+tono && { tono: Math.max(-1, Math.min(1, +tono)) }), ...(gar === '1' && { gar: 1 }) }; }
   function encoger(e) {
     const g = e.genes ? Object.fromEntries(Object.entries(e.genes).map(([k, v]) => [k, corto(v)])) : 0;
-    return [e.id, e.semilla, e.tipo || 0, g, e.forma || 0, Ridiculo.trae(e) || 0, Math.round(e.edad), e.rango || 0, (e.brote ? 1 : 0) + (e.aletas ? 2 : 0) + (e.muerta ? 4 : 0) + (e.salvaje ? 8 : 0), Juego.STATS.map(k => Math.round(e[k] || 5)), ['comida', 'energia', 'animo', 'limpieza'].map(k => Math.round(e.n?.[k] ?? 80)), e.victorias || 0, ...(e.muerta && e.esp ? [Math.round(e.esp)] : [])];
+    return [e.id, e.semilla, e.tipo || 0, g, e.forma || 0, Ridiculo.trae(e) || 0, Math.round(e.edad), e.rango || 0, (e.brote ? 1 : 0) + (e.aletas ? 2 : 0) + (e.muerta ? 4 : 0) + (e.salvaje ? 8 : 0), Juego.STATS.map(k => Math.round(e[k] || 5)), ['comida', 'energia', 'animo', 'limpieza'].map(k => Math.round(e.n?.[k] ?? 80)), e.victorias || 0, ...(e.muerta && e.esp || e.clon ? [Math.round(e.muerta && e.esp || 0)] : []), ...(e.clon ? [rareza(e.clon)] : [])];
   }
   function crecer(a) { // y de regreso, pasando por la misma revisión que un respaldo
-    const [id, semilla, tipo, genes, forma, acc, edad, rango, b, st, n, victorias, esp] = a, num = (v, m) => Math.max(0, Math.min(m, Math.round(+v) || 0));
-    const e = { v: 1, id: +id, semilla: +semilla, tipo: tipo || null, ...(genes && { genes }), forma: forma || null, acc: acc ? String(acc) : null, edad: num(edad, 1e5), rango: num(rango, 3), modo: 'eterno', nacida: true, muerta: !!(b & 4), etapas: 2, durmiendo: false, cuidadoSum: 0, cuidadoT: 0, entrenos: 0, sobrecomidas: 0, criticoT: 0, visto: 0, victorias: num(victorias, 9999), cari: 50, n: {} };
+    const [id, semilla, tipo, genes, forma, acc, edad, rango, b, st, n, victorias, esp, raro] = a, clon = raro && rarezaDe(raro), num = (v, m) => Math.max(0, Math.min(m, Math.round(+v) || 0));
+    const e = { v: 1, id: +id, semilla: +semilla, tipo: tipo || null, ...(genes && { genes }), forma: forma || null, acc: acc ? String(acc) : null, edad: num(edad, 1e5), rango: num(rango, 3), modo: 'eterno', nacida: true, muerta: !!(b & 4), etapas: 2, durmiendo: false, cuidadoSum: 0, cuidadoT: 0, entrenos: 0, sobrecomidas: 0, criticoT: 0, visto: 0, victorias: num(victorias, 9999), cari: 50, n: {}, ...(clon && { clon }) };
     Juego.STATS.forEach((k, i) => e[k] = num(st[i], 99)); ['comida', 'energia', 'animo', 'limpieza'].forEach((k, i) => e.n[k] = num(n[i], 100)); if (esp && b & 4) e.esp = num(esp, 99999); if (b & 1) e.brote = true; if (b & 2) e.aletas = true;
     const x = Juego.leer(JSON.stringify({ app: 'mono', v: 1, criaturas: [e] }))[0]; soltar(Criaturas.crear(x.semilla, x.tipo, x.genes).grupo); if (b & 8) x.salvaje = true; return x;
   }
