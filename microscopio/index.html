@@ -567,7 +567,7 @@ function conducta(dt){
       if(fill(c)<=.02){pone(c,0);c.vac=0;c.crece=B.t+45;c.antojo=false;met=null;B.fase=0;B.comidas++;cambia('reposa')}}
   }else if(B.est==='reposa'){
     hp=.1+.06*sin(B.t*1.3);hy=.15*sin(B.t*.7);vm=B.sub<1.4?-.1:0;
-    if(B.sub>4.5)cambia(B.comidas%3===0?'nada':'busca');
+    if(K.z)B.sub=2;else if(B.sub>4.5)cambia(B.comidas%3===0?'nada':'busca');
   }else if(B.est==='nada'){
     if(B.sub>11)cambia('busca');else{vm=.3;wm=.25*sin(B.t*.5);if(hypot(B.p.x,B.p.z)>RAD-1.6)ir(0,0);hy=.25*sin(B.t*1.6);hp=.15*sin(B.t*1.2)}
   }
@@ -683,6 +683,7 @@ function paso(dt){
   cripto(dt);conducta(dt);columna();patas(dt);digiere(dt*B.vida);mundo(dt*B.vida);camara(dt);
   U.uT.value=reloj;U.uTv.value=B.t;U.uPos.value.copy(B.p);U.uPos.value.y=max(0,B.p.y-.56);U.uDir.value.set(cos(B.yaw),-sin(B.yaw));
   let s=TXT[B.est];if(Array.isArray(s))s=s[B.fase||0];if(B.est!=='nada'&&B.nada>.25)s='Bajando al vidrio';
+  if(K.z)s='Dormido';
   if(K.m==='seca')s=K.t<5?'Se está yendo el agua':'Haciéndose tun';else if(K.m==='tun')s='Criptobiosis: '+lapso(K.dias);else if(K.m==='gota')s=K.t<5?'Absorbiendo agua':K.t<13?'Sacando las patas':'Estirándose';
   if(s!==txt)$('estado').textContent=txt=s;
 }
@@ -700,7 +701,7 @@ cv.addEventListener('pointerup',suelta);cv.addEventListener('pointercancel',suel
 cv.addEventListener('wheel',e=>{e.preventDefault();C.zoom=cl(C.zoom*exp(e.deltaY*.0012),.4,1.9)},{passive:false});
 function echa(x,z){const d=hypot(x,z);if(d>RAD-.6){x*=(RAD-.6)/d;z*=(RAD-.6)/d}const b=bola(x,z,1.5,rnd(.15,.2));b.antojo=true;if(B.est==='va'){met=null;cambia('busca')}}
 $('bAlga').onclick=()=>{const a=B.yaw+rnd(-.5,.5);echa(B.p.x+cos(a)*2,B.p.z-sin(a)*2)};
-$('bNadar').onclick=()=>{met=null;cambia('nada')};
+$('bNadar').onclick=()=>{K.z=0;met=null;cambia('nada')};
 $('bSeco').onclick=()=>K.m==='tun'?moja(B.p.x,B.p.z):seca();
 const alt=(b,v)=>b.setAttribute('aria-pressed',v);
 $('bPanza').onclick=e=>{C.pz=!C.pz;C.zoom=1;C.paz=C.pel=0;alt(e.currentTarget,C.pz)};
@@ -716,7 +717,7 @@ function ciclo(t){
 }
 for(let i=0;i<20;i++)paso(.016);
 C.m.copy(B.p);C.yaw=B.yaw;$('aviso').remove();
-window.tardi={traga,botones,seca,moja,K,B,C,com,paso,pinta,alto(){vivo=false},get met(){return met},pies,boca,U};
+window.tardi={duerme(){K.z=1;met=null;B.fase=0;cambia('reposa')},despierta(){K.z=0;met=null;cambia('busca')},traga,botones,seca,moja,K,B,C,com,paso,pinta,alto(){vivo=false},get met(){return met},pies,boca,U};
 requestAnimationFrame(t=>{ant=t;ciclo(t)});
 }
 }

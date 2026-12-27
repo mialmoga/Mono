@@ -8,11 +8,12 @@ const Tardi = (() => {
 
   const VERT = 'varying vec3 vN, vV; void main(){ vec4 p = modelViewMatrix*vec4(position, 1.0); vN = normalMatrix*normal; vV = -p.xyz; gl_Position = projectionMatrix*p; }';
   // gelatina: el centro casi no se ve y la orilla sí, en escalones para que siga siendo de caricatura
-  const gelatina = (color, lleno = 0.2) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uColor: { value: new THREE.Color(color) }, uLleno: { value: lleno } }, vertexShader: VERT,
-    fragmentShader: `varying vec3 vN, vV; uniform vec3 uColor; uniform float uLleno;
+  const gelatina = (color, lleno = 0.2) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uColor: { value: new THREE.Color(color) }, uLleno: { value: lleno }, uOsc: { value: 0 } }, vertexShader: VERT,
+    fragmentShader: `varying vec3 vN, vV; uniform vec3 uColor; uniform float uLleno, uOsc;
       void main(){ vec3 n = normalize(vN), v = normalize(vV); float f = 1.0 - abs(dot(n, v)), k = floor(f*5.0 + 0.5)/5.0, l = floor((0.5 + 0.5*dot(n, normalize(vec3(-0.45, 0.8, 0.5))))*4.0 + 0.5)/4.0;
         vec3 c = mix(uColor*0.62, mix(uColor, vec3(1.0), 0.45), l); float a = uLleno + k*0.5; float o = smoothstep(0.66, 0.78, f); c = mix(c, uColor*uColor*0.22, o); a = mix(a, 0.92, o);
-        float b = step(0.965, dot(n, normalize(vec3(-0.35, 0.62, 0.7)))); gl_FragColor = vec4(mix(c, vec3(1.0), b), max(a, b*0.9));
+        float b = step(0.965, dot(n, normalize(vec3(-0.35, 0.62, 0.7)))); c = mix(c, vec3(1.0), b); a = max(a, b*0.9); { float g = smoothstep(0.25, 0.85, f); c = mix(c, mix(uColor*0.35, mix(uColor, vec3(1.0), 0.45), g), uOsc); a = mix(a, 0.16 + 0.80*g, uOsc); } // a oscuras le brilla la orilla
+        gl_FragColor = vec4(c, a);
         #include <colorspace_fragment>
       }` });
   const plana = g => { const x = g.index ? g.toNonIndexed() : g; x.computeVertexNormals(); return x; };
@@ -106,5 +107,6 @@ const Tardi = (() => {
     return g;
   }
   const agua = e => es(e) && !e.tun ? Math.min(1, (e.n?.limpieza ?? 100) / 75) : 1; // qué tan grande está su gota
-  return { es, agua, genes, cuerpo, pintarPanza, engotar, huevo, tronar, truena, bolita, gelatina };
+  const oscuro = e => es(e) && !!e.nacida && !!(e.oscuro || e.durmiendo && !e.tun);
+  return { es, oscuro, agua, genes, cuerpo, pintarPanza, engotar, huevo, tronar, truena, bolita, gelatina };
 })();

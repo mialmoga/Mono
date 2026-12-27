@@ -577,7 +577,7 @@ function dibujarTodo(ms) {
   if (d > 2) accion = null;
   const a = accion?.id;
   const dt = Math.min(0.1, t - paseo.antes); paseo.antes = t;
-  $('lcd').classList.toggle('sleeping', !!s.durmiendo && !s.tun && !ocupado());
+  $('lcd').classList.toggle('sleeping', !!s.durmiendo && !Tardi.es(s) && !ocupado());
   comida.visible = a === 'comer'; pelota.visible = a === 'jugar'; burbujas.visible = a === 'banar' && !Tardi.es(s);
   piedra.visible = s.muerta; piedra.position.set(-1.35, 0, -0.3); piedra.scale.setScalar(0.65);
   moscas.visible = s.nacida && !s.muerta && s.n.limpieza < 30 && !Tardi.es(s);

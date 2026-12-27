@@ -57,7 +57,10 @@ const Juego = (() => {
   // Cuántas horas estuvo despierto en ese rato: dormido no te extraña
   function despiertas(e, desde, hasta) { let n = 0; desde = Math.max(desde, hasta - 720 * 3.6e6); for (let x = desde; x < hasta; x += 9e5) if (!leTocaDormir(e, horaDe(x))) n += Math.min(9e5, hasta - x) / 3.6e6; return n; }
   let adelanto = 0; // en modo prueba su reloj corre más que el tuyo
-  function despertar() { if (!s.durmiendo || s.tun) return; s.durmiendo = false; delete s.solo; s.vela = 1.5; guardar(); }
+  function despertar() { if (!s.durmiendo || s.tun) return; s.durmiendo = false; delete s.solo; delete s.oscuro; s.vela = 1.5; guardar(); }
+  // la luz del microscopio: a oscuras solo se duerme si ya le tocaba o anda cansado
+  function apagar() { s.oscuro = true; if (!s.durmiendo && !s.tun && (leTocaDormir(s, horaDe(Date.now())) || s.n.energia < 30)) { s.durmiendo = true; s.vela = 0; } guardar(); }
+  function prender() { if (s.durmiendo) despertar(); delete s.oscuro; guardar(); }
   // El cariño sube y baja despacio
   function querer(n) { s.cari = tope(s.cari + n); guardar(); }
 
@@ -90,7 +93,7 @@ const Juego = (() => {
     if (agua && n.limpieza === 0) return secar();
     s.malT = n.limpieza < 15 && !agua || s.popos >= 3 ? (s.malT || 0) + h : 0;
     if (s.malT >= 6) s.enfermo = true;
-    if (s.durmiendo && !toca && n.energia >= (s.solo ? 60 : 100)) { s.durmiendo = false; delete s.solo; }
+    if (s.durmiendo && !toca && n.energia >= (s.solo ? 60 : 100)) { s.durmiendo = false; delete s.oscuro; delete s.solo; }
     s.edad += h;
     if (s.dulces) s.dulces = Math.max(0, s.dulces - h / 3); // la panza se recupera sola
     s.cuidadoSum += (n.comida + n.energia + n.animo + n.limpieza) / 4 * h;
@@ -310,7 +313,7 @@ const Juego = (() => {
     alimentar, aprender, practicar, hallar, cansar, perso, rumbo, encajar, sacar, llenarCaja, get caja() { return g.caja; },
     premiar(puntos) { contar('jug'); s.n.animo = tope(s.n.animo + Math.min(25, puntos * 2)); s.n.energia = tope(s.n.energia - 8); guardar(); },
     puedeEvolucionar, evolucionar, puedeCriar, criar, jugaron, puedePelear, registrarPelea, MAX, STATS, get s() { return s; }, get todas() { return g.criaturas; }, get activa() { return g.activa; }, get salvado() { return salvado; }, set salvado(v) { salvado = v; },
-    set factor(f) { avanzar(); factor = f; if (f === 1) adelanto = 0; }, horario, despiertas, despertar, remojar, secar() { if (!s.tun) { secar(); guardar(); } }, comio(k) { s.n.comida = tope(s.n.comida + k); guardar(); }, querer, presente() { g.toque = Date.now(); },
+    set factor(f) { avanzar(); factor = f; if (f === 1) adelanto = 0; }, horario, despiertas, despertar, apagar, prender, remojar, secar() { if (!s.tun) { secar(); guardar(); } }, comio(k) { s.n.comida = tope(s.n.comida + k); guardar(); }, querer, presente() { g.toque = Date.now(); },
     fase, avanzar, guardar, cargar, elegir, nuevo, liberar, exportar, exportarUno, leer, repetidas, importar, puedeEntrenar, entrenar,
     hacer(a) {
       if (s.tun) return a === 'banar' ? window.Gotita.regar() : 'Está seco. Le falta una gota de agua.';
