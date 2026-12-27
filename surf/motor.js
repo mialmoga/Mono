@@ -110,8 +110,7 @@ composer.addPass(finalPass);
 
 // Calidad automática: si el teléfono no llega, baja un escalón (y lo recuerda)
 const Q=[{pr:.7,bloom:false},{pr:.85,bloom:true},{pr:1.2,bloom:true},{pr:2,bloom:true}];
-let qLevel=matchMedia('(pointer:coarse)').matches?2:3, qAcc=0, qN=0;
-try{ const v=localStorage.getItem('mono-surf-q'); if(v!==null&&Q[+v]) qLevel=+v; }catch(e){}
+const TOPE_Q=TACTIL?2:3, nivelQ=()=>({alta:TOPE_Q,media:1,baja:0})[opt.graficos.modo]??TOPE_Q; let qLevel=nivelQ(), vigila=opt.graficos.vigia(23,100);
 let camBack=15, camUp=7.4;
 function resize(){
   const w=innerWidth,h=innerHeight, pr=Math.min(devicePixelRatio||1,Q[qLevel].pr);
@@ -126,12 +125,8 @@ function resize(){
 }
 addEventListener('resize',resize);
 addEventListener('orientationchange',()=>setTimeout(resize,300));
-function tuneQuality(dt){
-  qAcc+=dt; qN++;
-  if(qAcc<2.5) return;
-  const ms=qAcc/qN*1000; qAcc=0; qN=0;
-  if(ms>23&&qLevel>0){ qLevel--; try{ localStorage.setItem('mono-surf-q',qLevel); }catch(e){} resize(); }
-}
+function tuneQuality(dt){ const q=vigila(dt*1000),n=Math.max(0,Math.min(TOPE_Q,qLevel+q)); if(n!==qLevel){ qLevel=n; resize(); } }
+function cambiaQ(){ opt.graficos.sigue(); qLevel=nivelQ(); vigila=opt.graficos.vigia(23,100); resize(); G('btn-graf').textContent='🎨 '+opt.graficos.texto; }
 
 // ── TRAZO 3D: LA MONTAÑA RUSA ─────────────────────────────────
 // La pista es una curva real en el espacio, calculada UNA vez por canción y parametrizada por distancia:
@@ -1304,6 +1299,7 @@ G('pbtn').addEventListener('click',()=>{ if(phase==='playing')pauseGame(); else 
     .observe(G('pbtn'),{attributes:true,attributeFilter:['class']});
 }
 G('btn-resume').addEventListener('click',resumeGame);
+G('btn-graf').textContent='🎨 '+opt.graficos.texto; G('btn-graf').addEventListener('click',cambiaQ);
 G('btn-tomenu1').addEventListener('click',toMenu);
 G('btn-tomenu2').addEventListener('click',toMenu);
 for(const k of ['salir1','salir2','salir3']) G(k).addEventListener('click',()=>opt.salir());

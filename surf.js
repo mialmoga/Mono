@@ -19,7 +19,7 @@ window.Surf = (() => {
       const hoja = (await cargar())[3]; await Promise.all(['700 16px Orbitron', '900 16px Orbitron', '16px "Share Tech Mono"'].map(f => document.fonts.load(f).catch(() => {}))); if (surf !== yo) return;
       await new Promise(r => setTimeout(r, 30)); if (surf !== yo) return;
       const s = Juego.s, m = prestar(), sh = casa.attachShadow({ mode: 'open' }); sh.innerHTML = hoja; yo.mono = m.m;
-      yo.motor = MotorSurf(sh, { base: BASE, mudo, tactil: !matchMedia('(hover:hover) and (pointer:fine)').matches, salir, mono: () => m, pose, articula: (m, p) => articula(m, p, false), pupilas: (m, v) => Facciones.mirar(m.ojos, v),
+      yo.motor = MotorSurf(sh, { base: BASE, mudo, graficos: Graficos, tactil: !matchMedia('(hover:hover) and (pointer:fine)').matches, salir, mono: () => m, pose, articula: (m, p) => articula(m, p, false), pupilas: (m, v) => Facciones.mirar(m.ojos, v),
         reloj: x => { t = x; Brillos.uT.value = x; }, voz: q => { if (!mudo && audio?.state === 'running') Voces.decir(audio, s, q, 0.8); },
         records: () => bolsa.surf || {}, empieza: () => gasta(s, 4), escribe: x => s.clon?.gar ? Clones.chafa(x) : x, escuela: escuela(s), termina: r => termina(s, r) });
     } catch (e) { console.error(e); if (surf === yo) { salir(); decir(e.message === 'sin conexión' ? 'No se pudo bajar la nave. Revisa tu internet.' : 'Este teléfono no pudo abrir la nave.'); lcd(); } }

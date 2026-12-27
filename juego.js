@@ -261,6 +261,7 @@ const Juego = (() => {
     (e.almas === undefined || Array.isArray(e.almas) && e.almas.length <= 5 && e.almas.every(k => /^#[0-9a-f]{6}$/i.test(k))) &&
     (e.lab === undefined || num(e.lab?.n) && Array.isArray(e.lab.w) && e.lab.w.length === 8 && e.lab.w.every(x => Number.isFinite(x) && Math.abs(x) <= 6)) &&
     (e.surf === undefined || num(e.surf?.v) && typeof e.surf.w === 'string' && e.surf.w.length <= 500 && Array.isArray(e.surf.h) && e.surf.h.length <= 80 && e.surf.h.every(x => num(x) && x <= 100)) &&
+    (e.kart === undefined || typeof e.kart === 'object' && e.kart && (e.kart.m === undefined || num(e.kart.m) && e.kart.m <= 9) && ['p', 'r'].every(k => e.kart[k] === undefined || typeof e.kart[k] === 'string' && /^[a-z]{1,12}$/.test(e.kart[k]))) &&
     (e.gato === undefined || num(e.gato?.n) && Array.isArray(e.gato.w) && e.gato.w.length === 7 && e.gato.w.every(x => Number.isFinite(x) && Math.abs(x) <= 6)) &&
     (e.ppt === undefined || num(e.ppt?.n) && Array.isArray(e.ppt.h) && e.ppt.h.length === 12 && e.ppt.h.every(num)) &&
     (e.diario === undefined || Array.isArray(e.diario) && e.diario.length <= 60 && e.diario.every(r => Array.isArray(r) && num(r[0]) && num(r[1]) && typeof r[2] === 'string' && r[2].length <= 90)) &&

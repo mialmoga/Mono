@@ -17,6 +17,9 @@ window.Mudanza = (() => {
     const w = b.pintura; if (w && entero(w.n) && entero(w.gano)) { const m = bolsa.pintura ??= { n: 0, gano: 0, monos: 6 }; m.n = Math.max(m.n, w.n); m.gano = Math.max(m.gano, w.gano); }
     const h = b.escondidas; if (h && entero(h.mejor, 200) && entero(h.n)) { const m = bolsa.escondidas ??= { n: 0, mejor: 0 }; m.n = Math.max(m.n, h.n); if (h.mejor) m.mejor = m.mejor ? Math.min(m.mejor, h.mejor) : h.mejor; }
     const q = b.patos; if (q && typeof q === 'object') { const m = bolsa.patos ??= { rec: 0, ronda: 0, n: 0 }; for (const k of ['rec', 'ronda', 'n', 'inf', 'infPts']) if (entero(q[k])) m[k] = Math.max(q[k], m[k] || 0); if (entero(q.van, 99)) m.van = Math.max(q.van, m.van || 0); if (q.perfecta) m.perfecta = true; }
+    if (Array.isArray(b.garage)) bolsa.garage = [...new Set([...(bolsa.garage || []), ...b.garage.filter(x => typeof x === 'string' && /^(m\d|[pr][a-z]{2,12})$/.test(x))])];
+    for (const [k, r] of Object.entries(b.surf && typeof b.surf === 'object' ? b.surf : {}).slice(0, 40)) { if (k === '__proto__' || k.length > 120 || typeof r?.name !== 'string') continue; const T = bolsa.surf ??= {}, m = T[k] ??= { name: r.name.slice(0, 80), list: [] }; // los récords de Wavesurfer se juntan
+      for (const q of ['list', 'mono']) { const l = (Array.isArray(r[q]) ? r[q] : []).filter(x => typeof x?.n === 'string' && x.n.length <= 18 && entero(x.s, 1e10) && Number.isFinite(x.d)).map(x => ({ n: x.n, s: x.s, d: x.d })); if (l.length) m[q] = [...(m[q] || []), ...l].filter((x, i, a) => a.findIndex(y => y.d === x.d && y.s === x.s) === i).sort((x, y) => y.s - x.s).slice(0, 5); } }
     const v = b.vuelo; if (v && typeof v === 'object') {
       const m = bolsa.vuelo ??= {}; m.rec ??= m.mejor ? { pueblo: m.mejor } : {};
       for (const [id, n] of Object.entries(v.rec || (v.mejor ? { pueblo: v.mejor } : {}))) if (['pueblo', 'mar', 'tokio', 'espacio'].includes(id) && entero(n)) m.rec[id] = Math.max(n, m.rec[id] || 0);

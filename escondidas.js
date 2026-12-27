@@ -85,12 +85,12 @@ window.Escondidas = (() => {
   const parado = () => innerHeight > innerWidth, ancho = () => parado() ? innerHeight : innerWidth, alto_ = () => parado() ? innerWidth : innerHeight;
   const local = e => parado() ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY];
   function medir() {
-    const E = escondite; if (!E) return; const w = ancho(), h = alto_(); caja.classList.toggle('girada', parado()); caja.style.width = w + 'px'; caja.style.height = h + 'px'; const px = Math.round(Math.min(w * Math.min(devicePixelRatio || 1, 1.5), limpio ? 860 : 380) * E.finura); render.setSize(px, Math.round(px * h / w), false); caja.classList.toggle('retro', !limpio); E.cam.aspect = w / h; E.cam.updateProjectionMatrix();
+    const E = escondite; if (!E) return; const w = ancho(), h = alto_(); caja.classList.toggle('girada', parado()); caja.style.width = w + 'px'; caja.style.height = h + 'px'; const px = Math.round(Math.min(w * Math.min(devicePixelRatio || 1, 1.5), limpio ? 860 : 380) * (Graficos.fija ?? E.finura)); render.setSize(px, Math.round(px * h / w), false); caja.classList.toggle('retro', !limpio); E.cam.aspect = w / h; E.cam.updateProjectionMatrix();
   }
   const impide = () => { const s = Juego.s; return !s.nacida ? 'Primero tiene que nacer.' : !s.muerta && s.durmiendo ? 'Está dormido. Tócalo dos veces para despertarlo.' : !s.muerta && s.enfermo ? 'Está enfermito. Cuídalo primero.' : !s.muerta && s.n.energia < 15 ? 'Está cansado. Que duerma un rato.' : null; };
   function entrar() { if (ocupado()) return; const no = impide(); if (no) { sonar('no'); decir(no); irA(null); return lcd(); } abrir(null); portada(); }
   function abrir(red) {
-    irA(null); cerrar(); accion = null; if (!caja) pantalla(); escondite = { red, busco: true, fase: 'portada', finura: 1, lentos: 0, vistos: 0, x: INICIO[0], z: INICIO[1], gira: 0.9, sube: -0.05, vx: 0, vz: 0, cosas: [], balas: [], fx: [], halla: 0, queda: DURA, frio: 0, multa: 0, antes: 0 };
+    irA(null); cerrar(); accion = null; if (!caja) pantalla(); escondite = { red, busco: true, fase: 'portada', finura: 1, vigila: Graficos.vigia(36), x: INICIO[0], z: INICIO[1], gira: 0.9, sube: -0.05, vx: 0, vz: 0, cosas: [], balas: [], fx: [], halla: 0, queda: DURA, frio: 0, multa: 0, antes: 0 };
     dedo = { palo: null, ve: null, teclas: {} }; caja.hidden = false; hud.ojos.hidden = true; hud.ojos.textContent = ''; casaLienzo = render.domElement.parentNode; caja.prepend(render.domElement); hud.ropa.hidden = true; hud.tira.textContent = '¡PUM!'; caja.classList.remove('escondido'); armarMundo(); medir();
   }
   function limpiar() { const E = escondite; if (!E.S) return; E.P.soltar(); E.S.traverse(o => { o.geometry?.dispose(); }); E.bolaMat.dispose(); E.auraMat.dispose(); E.S = null; }
@@ -104,7 +104,8 @@ window.Escondidas = (() => {
   function contar() {
     const E = escondite; if (!Juego.s.muerta) { Juego.s.n.energia = Math.max(0, Juego.s.n.energia - 5); Juego.guardar(); } mostrarTapa(); E.fase = 'cuenta'; E.cuenta = 0; hud.ojos.hidden = false; decirle('');
   }
-  function pausar() { const E = escondite; if (!E) return; if (E.red) { if (!document.hidden) irse(); return; } if (E.fase !== 'busca') return; E.fase = 'pausa'; mostrarTapa(el('h1', '', 'PAUSA'), btn('Seguir', () => { mostrarTapa(); E.fase = 'busca'; E.antes = 0; }, 'egrande'), btn('Rendirme', () => acabar(false))); }
+  const btnGraficos = () => { const b = btn(Graficos.texto, () => { Graficos.sigue(); b.textContent = Graficos.texto; }); return b; };
+  function pausar() { const E = escondite; if (!E) return; if (E.red) { if (!document.hidden) irse(); return; } if (E.fase !== 'busca') return; E.fase = 'pausa'; mostrarTapa(el('h1', '', 'PAUSA'), btn('Seguir', () => { mostrarTapa(); E.fase = 'busca'; E.antes = 0; }, 'egrande'), btnGraficos(), btn('Rendirme', () => acabar(false))); }
   function decirle(texto, s = 2.4) { if (hud.dice.textContent !== texto) hud.dice.textContent = texto; hud.dice.hidden = !texto; escondite.calla = s; }
   function acabar(gano) {
     const E = escondite, r = bolsa.escondidas ??= { n: 0, mejor: 0 }, tardo = Math.round(DURA - E.queda); E.fase = 'final'; r.n++; const record = gano && (!r.mejor || tardo < r.mejor); if (record) r.mejor = tardo;
@@ -260,8 +261,9 @@ window.Escondidas = (() => {
     if (E.riv) { const r = E.riv; r.m.grupo.visible = E.red && !E.busco && E.fase !== 'espera'; r.m.grupo.position.set(r.x, r.anda ? Math.abs(Math.sin(tt * 10)) * 0.08 : 0, r.z); r.m.grupo.rotation.y = r.g + Math.PI; r.m.ojos.forEach(o => o.scale.y = E.fase === 'cuenta' ? 0.1 : 1); }
     render.render(E.S, E.cam);
     // si el teléfono va apurado, se baja tantito la finura
-    if (juega && crudo < 0.4) { E.vistos++; if (crudo > 0.036) E.lentos++; if (E.vistos >= 80) { if (E.lentos > 44 && E.finura > 0.5) { E.finura *= 0.8; medir(); } E.vistos = E.lentos = 0; } }
+    if (juega) { const q = E.vigila(crudo * 1000); if (q < 0 && E.finura > 0.5 || q > 0 && E.finura < 1) { E.finura = Math.min(1, q < 0 ? E.finura * 0.8 : E.finura * 1.25); medir(); } }
   }
+  Graficos.al(() => { if (escondite) { escondite.finura = 1; medir(); } });
   addEventListener('resize', () => { if (escondite) setTimeout(medir, 90); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });
   const tecla = si => e => { if (!escondite) return; const k = { ArrowUp: 'w', ArrowDown: 's', ArrowLeft: 'a', ArrowRight: 'd' }[e.key] || e.key.toLowerCase(); if ('wasd'.includes(k)) dedo.teclas[k] = si; if (si && e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); tirar(); } };

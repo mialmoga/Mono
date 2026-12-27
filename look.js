@@ -20,12 +20,11 @@ window.revisarCarcasa = () => { // al cambiar de Mono, cada quien trae la suya
 const guardaLook = () => { try { localStorage.setItem('mono-limpio', limpio ? '1' : '0'); localStorage.setItem('mono-carcasa', material); } catch {} };
 
 let finura = 1; // el dibujo limpio baja solito si el teléfono no alcanza
-{ let antes = 0, lentos = 0, vistos = 0;
+{ let antes = 0; const vigila = Graficos.vigia(30, 90);
   const mirar = ya => {
     requestAnimationFrame(mirar); const dt = ya - antes; antes = ya;
-    if (!limpio || finura <= 0.5 || dt > 300 || $('lcd').classList.contains('hechizo')) { lentos = vistos = 0; return; }
-    if (dt > 30) lentos++;
-    if (!escondite && !pintura && ++vistos >= 90) { if (lentos > 50) { finura = finura > 0.8 ? 0.72 : 0.5; acomodarPantalla(); } lentos = vistos = 0; }
+    if (!limpio || escondite || pintura || surf || $('lcd').classList.contains('hechizo')) return;
+    const q = vigila(dt), n = q < 0 ? (finura > 0.8 ? 0.72 : 0.5) : q > 0 ? (finura < 0.6 ? 0.72 : 1) : finura; if (n !== finura) { finura = n; acomodarPantalla(); }
   };
   requestAnimationFrame(mirar); }
 // lucecitas que suben despacio por dentro de la carcasa de fantasma
@@ -33,14 +32,17 @@ function almitas(si) { const d = $('device'), hay = d.querySelectorAll('.almita'
 function pintarLook() {
   $('lcd').classList.toggle('limpio', limpio);
   // limpio: se dibuja con más puntos de los que caben y el teléfono lo suaviza
-  const n = limpio ? Math.round(Math.max(768, Math.min(1280, ($('lcd').clientWidth || 384) * devicePixelRatio * 1.5)) * finura) : 192;
+  const n = limpio ? Math.round(Math.max(768, Math.min(1280, ($('lcd').clientWidth || 384) * devicePixelRatio * 1.5)) * (Graficos.fija ?? finura)) : 192;
   if (!escondite && !pintura) render.setSize(n, n, false); // en escondidas el lienzo es de otra forma
   const el = window.carcasaEspecial(); $('device').dataset.material = el ? 'elemento' : material; if (el) $('device').dataset.elemento = el.id; else delete $('device').dataset.elemento;
   if (el?.id === 'alma') $('device').dataset.nivel = el.nivel; else delete $('device').dataset.nivel; almitas(el?.id === 'alma');
   $('device').style.setProperty('--placa', `url("${PLACA}")`);
+  $('graficos').textContent = Graficos.texto; $('graficos').hidden = !limpio;
   $('estilo').textContent = 'Dibujo: ' + (limpio ? 'limpio' : 'retro');
   $('carcasa').textContent = 'Carcasa: ' + (el ? DE_ELEMENTO[el.id] : MATERIALES[material].toLowerCase());
 }
+$('graficos').onclick = () => Graficos.sigue();
+Graficos.al(() => { finura = 1; pintarLook(); ajustar(); });
 $('estilo').onclick = () => { limpio = !limpio; guardaLook(); pintarLook(); ajustar(); };
 $('carcasa').onclick = () => {
   const l = Object.keys(MATERIALES), s = Juego.s, i = l.indexOf(material);
