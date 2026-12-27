@@ -120,6 +120,18 @@ const Juego = (() => {
     if (s.modo === 'sobreviviente' && s.tipo !== 'tardi' && (s.criticoT >= 48 || s.edad >= 960)) { s.muerta = true; s.adios = s.edad >= 960 ? 'vejez' : 'descuido'; s.durmiendo = false; s.enfermo = false; s.popos = 0; delete s.pend; }
   }
 
+  // Cómo van a andar todos si nadie abre el juego: se simula con copias y no toca nada de verdad
+  function pronostico(horas, cada) {
+    const de = g.criaturas, quien = s, salvo = salvado, ahora = Date.now(), fin = finCombo(ahora), fotos = [];
+    try {
+      g.criaturas = JSON.parse(JSON.stringify(de));
+      for (let h = 0; h <= horas; h += 0.25) {
+        if (h % cada === 0) fotos.push(JSON.parse(JSON.stringify(g.criaturas)));
+        for (s of g.criaturas) if (s.nacida && !s.muerta && !s.tun) paso(0.25, (horaDe(ahora) + h) % 24, false, h > 4, ahora + h * 36e5 < fin);
+      }
+    } finally { g.criaturas = de; s = quien; salvado = salvo; }
+    return fotos;
+  }
   // Avanza todas las criaturas según el reloj
   function avanzar() {
     const ahora = Date.now(), fin = finCombo(ahora);
@@ -313,7 +325,7 @@ const Juego = (() => {
     alimentar, aprender, practicar, hallar, cansar, perso, rumbo, encajar, sacar, llenarCaja, get caja() { return g.caja; },
     premiar(puntos) { contar('jug'); s.n.animo = tope(s.n.animo + Math.min(25, puntos * 2)); s.n.energia = tope(s.n.energia - 8); guardar(); },
     puedeEvolucionar, evolucionar, puedeCriar, criar, jugaron, puedePelear, registrarPelea, MAX, STATS, get s() { return s; }, get todas() { return g.criaturas; }, get activa() { return g.activa; }, get salvado() { return salvado; }, set salvado(v) { salvado = v; },
-    set factor(f) { avanzar(); factor = f; if (f === 1) adelanto = 0; }, horario, despiertas, despertar, apagar, prender, remojar, secar() { if (!s.tun) { secar(); guardar(); } }, comio(k) { s.n.comida = tope(s.n.comida + k); guardar(); }, querer, presente() { g.toque = Date.now(); },
+    set factor(f) { avanzar(); factor = f; if (f === 1) adelanto = 0; }, horario, despiertas, despertar, pronostico, apagar, prender, remojar, secar() { if (!s.tun) { secar(); guardar(); } }, comio(k) { s.n.comida = tope(s.n.comida + k); guardar(); }, querer, presente() { g.toque = Date.now(); },
     fase, avanzar, guardar, cargar, elegir, nuevo, liberar, exportar, exportarUno, leer, repetidas, importar, puedeEntrenar, entrenar,
     hacer(a) {
       if (s.tun) return a === 'banar' ? window.Gotita.regar() : 'Está seco. Le falta una gota de agua.';
