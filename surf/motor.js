@@ -42,6 +42,7 @@ function updateRT(dt){
 }
 
 // ── ESTADO MUTABLE ────────────────────────────────────────────
+let modo='tu', pil=null, vaPor='';   // modo: 'tu' | 'practica' | 'compite'; pil: el cerebrito cuando maneja solo
 let phase='menu';   // 'menu' | 'playing' | 'paused' | 'ended'
 let score=0,combo=0,maxCombo=0,mult=1,hits=0,misses=0;
 let songDur=0,laneTarget=1,laneX=0;
@@ -690,19 +691,19 @@ function hitTest(){
     const dx=Math.abs(LANE_X[b.lane]-laneX);
     if(b.grey?(d<1.9&&dx<1.55):(b.lane===lane&&dx<HIT_X)){
       b.dead=true; bDirty=true; frameAt(b.D,fA); onTrack(fA,LANE_X[b.lane],.8,vA);
-      if(b.grey){ burst(vA,fA.t,0xff2244,26); combo=0; mult=1; badHits++; shk=1.6; missFlash(); evMono('pico'); showCombo('¡PICOS!'); updateHUD(); continue; }
+      if(b.grey){ pil?.premio('pico'); burst(vA,fA.t,0xff2244,26); combo=0; mult=1; badHits++; shk=1.6; missFlash(); evMono('pico'); showCombo('¡PICOS!'); updateHUD(); continue; }
       burst(vA,fA.t,PAL[b.colorIdx%4],16);
-      combo++; hits++; if(combo>maxCombo) maxCombo=combo;
+      pil?.premio('bien'); combo++; hits++; if(combo>maxCombo) maxCombo=combo;
       mult=Math.min(8,1+Math.floor(combo/5)); score+=(b.pts||100)*mult;
       const res=boardPush(b.lane,b.colorIdx%4);
-      if(res.total){
+      if(res.total){ pil?.premio('racimo',res.total);
         score+=res.bonus*mult; const hex=ghosts.length?PAL[ghosts[ghosts.length-1].col]:0xffffff;
         UN.uShock.value=0; UN.uShockC.value.setHex(hex); flash(hex,.08+.07*res.chain); shk=Math.max(shk,.5+.3*res.chain); chroma=1; evMono('racimo');
         showCombo(res.chain>1?('CADENA x'+res.chain+' · '+res.total):(res.total+'× CLUSTER'));
       }else if(combo%10===0){ evMono('combo'); showCombo(combo+'× COMBO!'); }
       updateHUD(); continue;
     }
-    if(d<-HIT_Z){ b.dead=true; if(!b.grey){ b.missed=true; misses++; combo=0; mult=1; missFlash(); updateHUD(); } }
+    if(d<-HIT_Z){ b.dead=true; if(!b.grey){ b.missed=true; pil?.premio('pierde'); evMono('pierde'); misses++; combo=0; mult=1; missFlash(); updateHUD(); } }
   }
 }
 
@@ -710,9 +711,9 @@ function hitTest(){
 let shk=0,chroma=0,shipRoll=0,shipYaw=0;
 const fS=mkF(),fC=mkF(),fL=mkF(),mS=new THREE.Matrix4(),vC=new THREE.Vector3(),vL=new THREE.Vector3();
 function tickShip(dt,auto){
-  const tx=auto?Math.sin(UN.uT.value*.55)*2.6:(ctrlMode==='mouse'?mouseTarget():(ctrlMode==='swipe'?dragX:ctrlMode==='stick'?stickX*LANE_X[2]:LANE_X[laneTarget]));
+  const tx=auto?Math.sin(UN.uT.value*.55)*2.6:pil?LANE_X[pil.carril]:auto?Math.sin(UN.uT.value*.55)*2.6:(ctrlMode==='mouse'?mouseTarget():(ctrlMode==='swipe'?dragX:ctrlMode==='stick'?stickX*LANE_X[2]:LANE_X[laneTarget]));
   const dx=tx-laneX;
-  laneX+=dx*(auto?1-Math.exp(-dt*3):ctrlMode!=='arrows'?1-Math.pow(.8,dt*60):1-Math.pow(.0004,dt));
+  laneX+=dx*(auto?1-Math.exp(-dt*3):pil?1-Math.exp(-dt/pil.mano):ctrlMode!=='arrows'?1-Math.pow(.8,dt*60):1-Math.pow(.0004,dt));
   shipRoll+=(Math.max(-1,Math.min(1,-dx*.36))-shipRoll)*(1-Math.exp(-dt*11));
   shipYaw+=(Math.max(-.3,Math.min(.3,-dx*.1))-shipYaw)*(1-Math.exp(-dt*10));
   frameAt(curS,fS); const h=1.05+Math.sin(UN.uT.value*2.6)*.06;
@@ -742,28 +743,60 @@ function tickCam(dt,orbit){
 
 
 // ── TU MONO AL VOLANTE ────────────────────────────────────────
-const MO={m:null,mira:Math.PI,feliz:0,susto:0,ojea:0,sig:5,voz:0}, silla=new THREE.Group(), lomo=new THREE.Group(), mR=new THREE.Matrix4(); silla.matrixAutoUpdate=false; silla.add(lomo); monoScene.add(silla);
+const MO={m:null,mira:Math.PI,feliz:0,pena:0,susto:0,brinco:0,volt:0,toca:0,habla:0,ojea:0,sig:5}, vD=new THREE.Vector3(), silla=new THREE.Group(), lomo=new THREE.Group(), mR=new THREE.Matrix4(); silla.matrixAutoUpdate=false; silla.add(lomo); monoScene.add(silla);
 { const {m,alto,cx}=opt.mono(), k=2.95/alto; lomo.add(m.grupo); m.grupo.scale.multiplyScalar(k); m.grupo.position.set(0,0,0); lomo.position.set(0,CAB.y+.02,CAB.z); MO.m=m; MO.base=m.grupo.scale.clone(); }
+// No voltea por cada cosita: junta 3 picos, 5 que se le escaparon o 5 combos, y con un respiro entre una y otra
+const cuenta={pico:0,pierde:0,combo:0}, DICHOS={pico:['¡ay, ay, ay!','¡esos pican!','¡cuidado!'],pierde:['oh oh…','oh oh, se nos van','¡oh oh!'],combo:['¡eso!','¡vamos!','¡wiiii!','¡otra, otra!'],gana:['¡lo logramos!'],pocos:['uf… otra vez, ¿no?']};
+function dice(x,s){ const e=G('dice'); e.textContent=x; e.classList.add('on'); MO.habla=s||1.5; }
+function voltea(q,s){ MO.volt=s; MO.lado=Math.random()<.5?-1:1; MO.toca=UN.uT.value+7; if(q==='combo'||q==='gana'){ MO.feliz=s; MO.pena=0; } else { MO.pena=s; MO.feliz=0; } dice(opt.escribe(DICHOS[q][Math.random()*DICHOS[q].length|0]),s); if(!mudoAqui) opt.voz(q==='pico'?'dolor':q==='pierde'||q==='pocos'?'ohoh':'euforia'); }
 function evMono(q){
-  if(q==='pico'){ MO.susto=1; MO.feliz=0; } else MO.feliz=q==='gana'?6:q==='racimo'?1.5:1.1;
-  const t=UN.uT.value; if(t>MO.voz&&!mudoAqui){ MO.voz=t+2.2; opt.voz(q==='pico'?'dolor':q==='combo'?'feliz':'euforia'); }
+  if(q==='gana'||q==='pocos') return voltea(q,4); if(q==='pico') MO.susto=1; if(q==='racimo'||q==='combo'){ MO.brinco=.5; q='combo'; }
+  if(++cuenta[q]<(q==='pico'?3:5)||UN.uT.value<MO.toca) return; cuenta.pico=cuenta.pierde=cuenta.combo=0; voltea(q,1.5);
 }
 function tickMono(dt){
-  const m=MO.m,t=UN.uT.value,g=m.grupo,p=opt.pose(); MO.feliz=Math.max(0,MO.feliz-dt); MO.susto=Math.max(0,MO.susto-dt*1.1); MO.ojea=Math.max(0,MO.ojea-dt); MO.sig-=dt;
-  const juega=phase==='playing', acro=juega&&TRK.man.some(k=>curS>k.s0-10&&curS<k.s0+k.len), feliz=MO.feliz>0, susto=MO.susto>.15;
-  if(MO.sig<0){ MO.ojea=juega?1.1:3.2; MO.sig=(juega?6:4.5)+Math.random()*4; }                       // de vez en cuando voltea a verte
-  const ve=feliz||susto||MO.ojea>0||phase==='ended', meta=ve?(MO.lado||(MO.lado=Math.random()<.5?-1:1))*.32:Math.PI*(MO.lado||1); if(!ve&&Math.abs(MO.mira-meta)<.05) { MO.lado=Math.random()<.5?-1:1; MO.mira=Math.PI*MO.lado; }
+  const m=MO.m,t=UN.uT.value,g=m.grupo,p=opt.pose(); MO.feliz=Math.max(0,MO.feliz-dt); MO.susto=Math.max(0,MO.susto-dt*1.1); MO.ojea=Math.max(0,MO.ojea-dt); for(const k of ['pena','brinco','volt']) MO[k]=Math.max(0,MO[k]-dt); if(phase!=='playing') MO.sig-=dt;
+  if(MO.habla>0){ MO.habla-=dt; vD.set(0,CAB.y+3.5,CAB.z).applyMatrix4(silla.matrix).project(cam); const e=G('dice'); e.style.left=Math.max(70,Math.min(innerWidth-70,(vD.x*.5+.5)*innerWidth))+'px'; e.style.top=Math.max(90,(-vD.y*.5+.5)*innerHeight)+'px'; if(MO.habla<=0) e.classList.remove('on'); }
+  const juega=phase==='playing', acro=juega&&TRK.man.some(k=>curS>k.s0-10&&curS<k.s0+k.len), feliz=MO.feliz>0, pena=MO.pena>0, susto=MO.susto>.15;
+  if(MO.sig<0){ MO.ojea=juega?0:3.2; MO.sig=4.5+Math.random()*4; }                       // de vez en cuando voltea a verte
+  const ve=MO.volt>0||MO.ojea>0&&!juega||phase==='ended', meta=ve?(MO.lado||(MO.lado=Math.random()<.5?-1:1))*.32:Math.PI*(MO.lado||1); if(!ve&&Math.abs(MO.mira-meta)<.05) { MO.lado=Math.random()<.5?-1:1; MO.mira=Math.PI*MO.lado; }
   MO.mira+=((ve?meta:Math.PI*(MO.lado||1))-MO.mira)*(1-Math.exp(-dt*9)); g.rotation.set(0,MO.mira,0);
-  const br=feliz?Math.abs(Math.sin(t*9))*.22:0, resp=Math.sin(t*2.6)*.015+rtBass*.05;
+  const br=feliz?Math.abs(Math.sin(t*9))*.22:MO.brinco>0?Math.sin(MO.brinco*2*Math.PI)*.14:0, resp=Math.sin(t*2.6)*.015+rtBass*.05;
   g.position.y=br; g.scale.set(MO.base.x*(1-resp*.4),MO.base.y*(1+resp),MO.base.z*(1-resp*.4));
   lomo.rotation.set(-.10*Math.max(0,UN.uSpd.value-.7)+(susto?.16:0),0,-shipRoll*.45+(susto?Math.sin(t*50)*.05:0));
   p.ladea=Math.sin(t*2.2)*.07+shipRoll*.25; p.cabeceo=susto?-.15:Math.sin(t*4)*.05*(.4+rtBass); opt.articula(m,p);
   const arriba=acro||feliz?2.2+Math.sin(t*14)*.35:susto?1.7:.5+Math.sin(t*2.6)*.08; for(const b of m.brazos) b.g.rotation.z+=((b.base+b.ph*arriba)-b.g.rotation.z)*(1-Math.exp(-dt*12));
   m.alas.forEach(x=>x.g.rotation.y=x.sx*(.5+Math.sin(t*(acro?22:9))*.4)); if(m.cola) m.cola.rotation.y=Math.sin(t*5)*.3;
-  const pest=t%3.3<.12?.1:susto?1.4:feliz?.9:1; m.ojos.forEach(o=>o.scale.y=pest); opt.pupilas(m,susto?.36:feliz||acro?1.5:1.25);
-  const boca=susto||acro||feliz?'open':'smile'; for(const k in m.boca) m.boca[k].visible=k===boca;
+  const pest=t%3.3<.12?.1:susto?1.4:feliz?.9:1; m.ojos.forEach(o=>o.scale.y=pest); opt.pupilas(m,susto||pena?.5:feliz||acro?1.5:1.25);
+  const boca=pena?'sad':susto||acro||feliz?'open':'smile'; for(const k in m.boca) m.boca[k].visible=k===boca;
   shipBody.updateMatrix(); silla.matrix.multiplyMatrices(ship.matrix,shipBody.matrix); silla.matrixWorldNeedsUpdate=true;
 }
+
+// ── ESCUELITA: practica viéndolo, practica rápido, o compite ──
+let cer=null; const cerebro=()=>cer||(cer=opt.escuela.lee());
+function guardaCerebro(w,c){ c=c||cerebro(); c.w=w; if(c.h.length>80) c.h.splice(0,c.h.length-80); opt.escuela.guarda(c); }
+function pintaCurva(){
+  const cv=G('esc-cv'),c=cerebro(),dpr=Math.min(2,devicePixelRatio||1),w=cv.clientWidth||300,h=cv.clientHeight||150; cv.width=w*dpr; cv.height=h*dpr; const g=cv.getContext('2d'); g.scale(dpr,dpr); const X=i=>34+i/Math.max(9,c.h.length-1)*(w-46),Y=v=>12+(100-v)/100*(h-26);
+  g.font='10px "Share Tech Mono",monospace'; g.textAlign='right'; for(const v of [0,50,100]){ g.fillStyle='rgba(255,255,255,.5)'; g.fillText(v+'%',28,Y(v)+3); g.fillStyle='rgba(0,245,255,.14)'; g.fillRect(34,Y(v),w-46,1); }
+  if(!c.h.length){ g.fillStyle='rgba(255,255,255,.6)'; g.textAlign='center'; g.fillText('Todavía no sabe ni para dónde es.',w/2+10,Y(50)-10); return; }
+  const l=g.createLinearGradient(0,Y(0),0,Y(100)); l.addColorStop(0,'#ff2058'); l.addColorStop(.6,'#ffd000'); l.addColorStop(1,'#14ff6e'); g.strokeStyle=l; g.lineWidth=2.5; g.lineJoin='round'; g.beginPath(); c.h.forEach((v,i)=>i?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v))); g.stroke(); const i=c.h.length-1; g.fillStyle='#fff'; g.beginPath(); g.arc(X(i),Y(c.h[i]),4,0,6.3); g.fill();
+}
+function pintaEscuela(msg){
+  const c=cerebro(),E=opt.escuela,R=opt.records()[songKey(vaPor,rolaYa.dur,rolaYa.bl.length)],u=c.h.slice(-5); G('esc-n').textContent=E.nombre; G('esc-g').textContent=E.modo;
+  G('esc-v').textContent=c.v?'Vueltas: '+c.v+' · agarra '+Math.round(mean(u))+' %':'Nunca ha manejado solo.'; G('esc-r').textContent='Tu récord aquí: '+(R?.list?.[0]?.s||0).toLocaleString()+' · De los Monos: '+(R?.mono?.[0]?.s||0).toLocaleString(); G('esc-m').textContent=msg||'Práctica: '+E.energia()+' de energía le queda.'; pintaCurva();
+}
+const mean=a=>{ let s=0; for(const x of a) s+=x; return s/(a.length||1); };
+let rolaYa=null, entrena=false;
+function abreEscuela(){ cer=null; phase='menu'; G('end-ov').classList.remove('on'); G('sc-ov').classList.remove('on'); G('prof-ov').classList.remove('on'); clearTimeout(endTid); G('esc-ov').classList.add('on'); pintaEscuela(); }
+function correSolo(m){ if(entrena) return; if(!opt.escuela.puede(4)) return pintaEscuela(opt.escuela.cansancio()); modo=m; pvStart=null; G('esc-ov').classList.remove('on'); startGame(rolaYa.buf,rolaYa.bl,rolaYa.dur,vaPor); }
+async function practicaRapida(){
+  if(entrena) return; if(!opt.escuela.puede(8)) return pintaEscuela(opt.escuela.cansancio()); entrena=true; const n=++pedido, c=cerebro(), btn=G('esc-rap'); btn.disabled=true; opt.escuela.gasta(8);
+  try{
+    const r=await alTaller({k:'practica',n:10,w:Array.from(c.w),v:c.v,genio:opt.escuela.genio,cansado:opt.escuela.cansado(),beats:rolaYa.bl.map(({time,lane,colorIdx,pts,grey})=>({time,lane,colorIdx,pts,grey})),prof:{n:prof.n,V:prof.V},dur:rolaYa.dur},[],(p,l,x)=>{ if(n!==pedido) return; c.v++; c.h.push(x.acc); guardaCerebro(Float32Array.from(x.w),c); pintaEscuela('Vuelta '+c.v+': agarró '+x.acc+' % y chocó con '+x.picos+(x.picos===1?' pico.':' picos.')); });
+    if(n===pedido) pintaEscuela('¡10 vueltas más! '+(r.fin>r.ini+2?'Subió de '+r.ini+' a '+r.fin+' %.':'Va en '+r.fin+' %. A veces cuesta.'));
+  }catch(e){ if(n===pedido) pintaEscuela('No se pudo practicar: '+e.message); } entrena=false; btn.disabled=false;
+}
+G('pv-esc').addEventListener('click',abreEscuela); G('e-esc').addEventListener('click',()=>{ hideBoard(); abreEscuela(); }); G('esc-ver').addEventListener('click',()=>correSolo('practica')); G('esc-com').addEventListener('click',()=>correSolo('compite')); G('esc-rap').addEventListener('click',practicaRapida);
+G('esc-back').addEventListener('click',()=>{ pedido++; taller?.terminate(); taller=null; entrena=false; G('esc-rap').disabled=false; G('esc-ov').classList.remove('on'); showProfile(rolaYa.buf,rolaYa.bl,rolaYa.dur,vaPor); });
 
 // ── GRÁFICA DE PERFIL (pantalla previa + minimapa del HUD) ────
 const fmtTime=s=>{ s=Math.max(0,Math.round(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
@@ -836,12 +869,13 @@ function drawProfile(cv,t,o){
 // ── cableado (DOM) ──
 let pvStart=null;
 function showProfile(buf,list,dur,name){
+  rolaYa={buf,bl:list,dur};
   buildTrack(); menuT=0; pvInfo(); G('title-screen').classList.add('hidden');
   G('pv-name').textContent=name;
   G('pv-time').textContent=fmtTime(dur);
   G('pv-traffic').textContent=list.length;
   G('prof-ov').classList.add('on');
-  pvStart=()=>{ G('prof-ov').classList.remove('on'); startGame(buf,list,dur,name); };
+  G('esc-ov').classList.remove('on'); modo='tu'; vaPor=name; pvStart=()=>{ G('prof-ov').classList.remove('on'); startGame(buf,list,dur,name); };
   requestAnimationFrame(()=>drawProfile(G('pv-cv'),null,{label:true}));
 }
 G('pv-go').addEventListener('click',()=>{ if(pvStart){ const f=pvStart; pvStart=null; f(); } });
@@ -896,7 +930,7 @@ const dragStep=x=>{
     dragX=Math.max(LANE_X[0],Math.min(LANE_X[2],dragX+(x-dragLast)*ctrlGain/pxPerUnit()));
   dragLast=x;
 };
-const onUI=t=>!!(t&&t.closest&&t.closest('#ctl,#pause-ov,#end-ov,#prof-ov,#sc-ov,#title-screen'));
+const onUI=t=>!!(t&&t.closest&&t.closest('#ctl,#pause-ov,#end-ov,#prof-ov,#sc-ov,#esc-ov,#title-screen'));
 addEventListener('touchstart',e=>{
   if(ctrlMode!=='swipe'||dragId!==null||onUI(donde(e))) return;
   const t=e.changedTouches[0]; dragId=t.identifier; dragLast=t.clientX;
@@ -925,7 +959,7 @@ const mouseTarget=()=>mouseX===null?0:Math.max(LANE_X[0],Math.min(LANE_X[2],(mou
 // el cursor se oculta solo mientras juegas en modo ratón (sobre los botones sigue apareciendo, porque ellos fijan su propio cursor)
 let cursorHidden=false;
 function syncCursor(){
-  const want=(ctrlMode==='mouse'&&phase==='playing');
+  const want=(ctrlMode==='mouse'&&phase==='playing'&&!pil);
   if(want!==cursorHidden){ cursorHidden=want; sh.host.style.cursor=want?'none':''; }
 }
 // teclado también mueve la nave en modo deslizar (el otro handler ya cambió laneTarget)
@@ -939,15 +973,15 @@ const songKey=(name,dur,n)=>name.slice(0,60)+'|'+Math.round(dur)+'|'+n, fmtDate=
 const mk=(tag,cls,txt)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(txt!==undefined) e.textContent=txt; return e; };
 function scShow(mode){ G('sc-ov').classList.add('on'); G('sc-table').style.display=mode==='table'?'block':'none'; G('sc-songs').style.display=mode==='songs'?'flex':'none'; G('sc-close').textContent=scFromList&&mode==='table'?'← VOLVER':'CERRAR'; scMode=mode; }
 let scMode='table';
-function renderTable(key,mine){
-  const rec=opt.records()[key], rows=rec?.list||[], fila=(c,l)=>{ const r=mk('div','sc-row'+c); r.append(...l.map(x=>mk('span','',x))); return r; };
-  G('sc-song').textContent=rec?rec.name:curSong?.name||'';
-  G('sc-table').replaceChildren(fila(' hd',['#','MONO','PUNTOS','FECHA']),...Array.from({length:SC_MAX},(_,i)=>{ const e=rows[i]; return e?fila(i===mine?' me':'',[i+1,e.n,e.s.toLocaleString(),fmtDate(e.d)]):fila(' dim',[i+1,'---','—','']); }));
+function renderTable(key,mine,solo){
+  const rec=opt.records()[key]||{}, fila=(c,l)=>{ const r=mk('div','sc-row'+c); r.append(...l.map(x=>mk('span','',x))); return r; };
+  const parte=(t,l,m)=>[mk('div','sc-parte',t),...Array.from({length:Math.max(3,l.length)},(_,i)=>{ const e=l[i]; return e?fila(i===m?' me':'',[i+1,e.n,e.s.toLocaleString(),fmtDate(e.d)]):fila(' dim',[i+1,'---','—','']); })];
+  G('sc-song').textContent=rec.name||curSong?.name||''; G('sc-table').replaceChildren(...parte('👤 CONTIGO AL MANDO',rec.list||[],solo?-1:mine),...parte('🐾 SOLITOS',rec.mono||[],solo?mine:-1));
 }
-function scAfterGame(){ if(!curSong||phase!=='ended'||curSong.lugar<0) return; scFromList=false; G('sc-title').textContent=curSong.lugar===0?'🏆 ¡NUEVO RÉCORD!':'🏆 ¡ENTRASTE A LA TABLA!'; G('sc-sub').textContent='Tu puntaje: '+score.toLocaleString(); renderTable(curSong.key,curSong.lugar); scShow('table'); }
+function scAfterGame(){ if(!curSong||phase!=='ended'||curSong.lugar<0) return; scFromList=false; G('sc-title').textContent=curSong.gana?'🏆 ¡TE GANÓ!':curSong.lugar===0?'🏆 ¡NUEVO RÉCORD!':modo==='tu'?'🏆 ¡ENTRASTE A LA TABLA!':'🏆 ¡ENTRÓ A LA TABLA!'; G('sc-sub').textContent=(modo==='tu'?'Tu puntaje: ':'Su puntaje: ')+score.toLocaleString(); renderTable(curSong.key,curSong.lugar,modo!=='tu'); scShow('table'); }
 function scBrowse(){
-  const R=opt.records(), keys=Object.keys(R).filter(k=>R[k].list?.length).sort((a,b)=>R[a].name.localeCompare(R[b].name)), box=G('sc-songs'); scFromList=false; G('sc-title').textContent='🏆 RÉCORDS'; G('sc-sub').textContent=G('sc-song').textContent='';
-  box.replaceChildren(...keys.map(k=>{ const b=mk('button','sc-songbtn'); b.append(mk('span','',R[k].name),mk('b','',R[k].list[0].n+' · '+R[k].list[0].s.toLocaleString())); b.addEventListener('click',()=>{ scFromList=true; renderTable(k,-1); scShow('table'); }); return b; }),...(keys.length?[]:[mk('div','sc-empty','Todavía no hay récords. ¡Échate una rolita!')])); scShow('songs');
+  const R=opt.records(), keys=Object.keys(R).filter(k=>R[k].list?.length||R[k].mono?.length).sort((a,b)=>R[a].name.localeCompare(R[b].name)), box=G('sc-songs'); scFromList=false; G('sc-title').textContent='🏆 RÉCORDS'; G('sc-sub').textContent=G('sc-song').textContent='';
+  box.replaceChildren(...keys.map(k=>{ const b=mk('button','sc-songbtn'); b.append(mk('span','',R[k].name),mk('b','',Math.max(R[k].list?.[0]?.s||0,R[k].mono?.[0]?.s||0).toLocaleString())); b.addEventListener('click',()=>{ scFromList=true; renderTable(k,-1); scShow('table'); }); return b; }),...(keys.length?[]:[mk('div','sc-empty','Todavía no hay récords. ¡Échate una rolita!')])); scShow('songs');
 }
 G('sc-close').addEventListener('click',()=>{ if(scMode==='table'&&scFromList) scBrowse(); else G('sc-ov').classList.remove('on'); });
 G('scores-btn').addEventListener('click',scBrowse);
@@ -1012,7 +1046,7 @@ function setAnalyzeUI(show, label='', pct=0){
 function showMenu(){
   phase='menu';
   hideBoard();
-  G('hud').classList.remove('on');
+  G('hud').classList.remove('on'); G('dice').classList.remove('on');
   G('pbtn').classList.remove('on');
   G('palo').classList.remove('on'); soltarPalo();
   G('pause-ov').classList.remove('on');
@@ -1024,6 +1058,7 @@ function showMenu(){
 }
 
 function stopAudio(){
+  if(pil&&modo==='practica'&&(phase==='playing'||phase==='paused')) guardaCerebro(pil.w);   // aunque te salgas a medias, lo aprendido se queda
   if(srcNode){ srcNode.onended=null; try{srcNode.stop();}catch(e){} srcNode=null; }
   if(actx){ try{actx.close().catch(()=>{});}catch(e){} actx=null; }
   analyser=null;
@@ -1034,7 +1069,7 @@ function clearBlocks(){
 }
 
 function toMenu(){
-  pedido++; taller?.terminate(); taller=null; G('end-ov').classList.remove('on'); G('sc-ov').classList.remove('on');
+  pedido++; taller?.terminate(); taller=null; G('end-ov').classList.remove('on'); G('sc-ov').classList.remove('on'); G('esc-ov').classList.remove('on'); entrena=false; G('esc-rap').disabled=false;
   clearTimeout(endTid); menuT=curT;
   stopAudio(); clearBlocks();
   showMenu();
@@ -1058,7 +1093,7 @@ function startGame(audioBuf, beatList, dur, name){
   srcNode = actx.createBufferSource();
   srcNode.buffer=audioBuf;
   srcNode.connect(analyser); salida=actx.createGain(); salida.gain.value=mudoAqui?0:1; analyser.connect(salida).connect(actx.destination);
-  opt.empieza();
+  opt.empieza(modo);
   audioStart = actx.currentTime;
   srcNode.start(0);
   srcNode.onended = ()=>{ if(phase==='playing') endGame(); };
@@ -1067,7 +1102,10 @@ function startGame(audioBuf, beatList, dur, name){
   G('title-screen').classList.add('hidden');
   G('hud').classList.add('on');
   G('pbtn').classList.add('on');
-  if(ctrlMode==='stick') G('palo').classList.add('on');
+  cuenta.pico=cuenta.pierde=cuenta.combo=0; pil=null;
+  if(modo!=='tu'){ const c=cerebro(); pil=new Escuela.Piloto({w:c.w,genio:opt.escuela.genio,vueltas:c.v,cansado:opt.escuela.cansado(),aprende:modo==='practica'}); }
+  G('h-modo').textContent=modo==='practica'?'🎓 PRACTICANDO · vuelta '+(pil.vueltas+1):modo==='compite'?'🏁 VA SOLITO':'';
+  if(ctrlMode==='stick'&&!pil) G('palo').classList.add('on');
   G('pbtn').textContent='⏸';
   G('h-track').textContent=name.substring(0,38);
   updateHUD();
@@ -1081,8 +1119,9 @@ function endGame(){
   G('e-combo').textContent = maxCombo;
   G('e-acc').textContent   = acc+'%';
   G('e-clus').textContent  = clusters;
-  { const f=opt.termina({key:curSong.key,name:curSong.name,score,acc,maxCombo,clusters,dur:songDur}); curSong.lugar=f.lugar; G('e-cup').textContent=f.dice; evMono(acc>=50?'gana':'pico'); }
-  G('hud').classList.remove('on');
+  { let nota=''; if(modo==='practica'){ const c=cerebro(), a=c.h.at(-1); c.v++; c.h.push(acc); guardaCerebro(pil.w,c); nota='Vuelta '+c.v+': agarró '+acc+' %'+(a===undefined?'. ¡Fue la primera!':a<acc?'. La anterior: '+a+' %. ¡Va mejorando!':'. La anterior: '+a+' %.'); }
+    G('e-t').textContent=modo==='practica'?'¡PRACTICÓ!':modo==='compite'?'¡LLEGÓ SOLITO!':'¡COMPLETADO!'; const f=opt.termina({modo,nota,key:curSong.key,name:curSong.name,score,acc,maxCombo,clusters,dur:songDur}); curSong.lugar=f.lugar; curSong.gana=f.gana; G('e-cup').textContent=f.dice; evMono(acc>=50?'gana':'pocos'); }
+  G('hud').classList.remove('on'); G('dice').classList.remove('on');
   G('pbtn').classList.remove('on');
   G('palo').classList.remove('on'); soltarPalo();
   G('end-ov').classList.add('on');
@@ -1133,7 +1172,7 @@ function showCombo(txt){
 }
 // Si cambias de app o se apaga la pantalla, el juego se pausa solo
 alDoc('visibilitychange',()=>{ if(document.hidden) pauseGame(); });
-function replay(){ G('end-ov').classList.remove('on'); G('sc-ov').classList.remove('on'); startGame(savedBuf,beats.length?beats:lastBeats,songDur,curSong.name); }
+function replay(){ if(modo!=='tu'&&!opt.escuela.puede(4)){ G('e-cup').textContent=opt.escuela.cansancio(); return; } G('end-ov').classList.remove('on'); G('sc-ov').classList.remove('on'); startGame(savedBuf,beats.length?beats:lastBeats,songDur,curSong.name); }
 let lastBeats=[];
 
 // ── ANÁLISIS v4 (estilo Audiosurf) ────────────────────────────
@@ -1184,7 +1223,7 @@ let taller=null, pedido=0;
 function alTaller(m,pasa,onProg){
   return new Promise((ok,no)=>{
     const w=taller=new Worker(opt.base+'rolas.js'), fin=()=>{ w.terminate(); if(taller===w) taller=null; };
-    w.onmessage=({data:d})=>{ if(d.r){ fin(); ok(d.r); } else if(d.e){ fin(); no(new Error(d.e)); } else onProg(d.p,d.l); };
+    w.onmessage=({data:d})=>{ if(d.r){ fin(); ok(d.r); } else if(d.e){ fin(); no(new Error(d.e)); } else onProg(d.p,d.l,d.x); };
     w.onerror=e=>{ fin(); no(new Error(e.message||'No se pudo abrir el taller de rolitas.')); }; w.postMessage(m,pasa);
   });
 }
@@ -1305,6 +1344,7 @@ function frame(dt){
   UN.uSpd.value+=(curV/SPEED-UN.uSpd.value)*(1-Math.exp(-dt*4));
   const dh=((secHueAt(curT)-UN.uHue.value+1.5)%1)-.5; UN.uHue.value=(UN.uHue.value+dh*Math.min(1,dt*1.8)+1)%1;
   windowTrack(curS);
+  if(play&&pil) pil.decide(dt,{beats,desde:bLo,t:curT,x:laneX,board});
   if(phase!=='paused') tickShip(dt,!play);
   if(play){ hitTest(); drawBlocks(); miniTick(dt); }
   if(live) drawBoard(play?dt:0);

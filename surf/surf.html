@@ -274,6 +274,12 @@
   #palo i { position:absolute; left:50%; top:50%; width:52px; height:52px; margin:-26px; border-radius:50%; background:radial-gradient(circle at 38% 32%,#d8feff,#00c8e0 55%,#04607a); box-shadow:0 0 18px rgba(0,245,255,.6); }
   #e-cup { font-size:.85rem; color:var(--neon-green); text-align:center; } .hud-top { padding-top:max(env(safe-area-inset-top),clamp(8px,2vw,16px)); } .hud-bot { padding-bottom:max(env(safe-area-inset-bottom),clamp(8px,2vw,16px)); }
   .skins { flex-wrap:wrap; }
+
+  #h-modo { font-size:.72rem; color:var(--neon-green); letter-spacing:.06em; margin-top:3px; }
+  #dice { position:fixed; z-index:62; transform:translate(-50%,-100%) scale(.3); opacity:0; transition:transform .16s,opacity .16s; pointer-events:none; background:#fff; color:#1b1030; font-family:'Press Start 2P',monospace; font-size:10px; line-height:1.5; padding:8px 10px; border:2px solid #1b1030; border-radius:10px; white-space:nowrap; } #dice.on { opacity:1; transform:translate(-50%,-100%); }
+  #esc-ov { position:fixed; inset:0; z-index:126; display:none; flex-direction:column; align-items:center; gap:11px; padding:18px; background:rgba(3,3,14,.84); overflow-y:auto; touch-action:pan-y; text-align:center; font-size:.85rem; color:rgba(255,255,255,.8); } #esc-ov.on { display:flex; } #esc-ov > :first-child { margin-top:auto; } #esc-ov > :last-child { margin-bottom:auto; } #esc-ov > * { flex-shrink:0; }
+  #esc-cv { display:block; width:100%; height:clamp(120px,22vh,190px); } #esc-ov .pcard { width:min(92vw,520px); } #esc-g { max-width:320px; } #esc-v { color:var(--neon-yellow); } #esc-m { min-height:2.4em; max-width:330px; color:var(--neon-green); } #esc-ov .btn { width:min(300px,86vw); padding:13px 10px; } .btn:disabled { opacity:.45; }
+  .sc-parte { font-family:'Orbitron',monospace; font-weight:700; font-size:.7rem; letter-spacing:.12em; color:var(--neon-cyan); padding:9px 10px 4px; }
 </style><canvas id="canvas"></canvas>
 
 <!-- MENU -->
@@ -297,7 +303,7 @@
 <div id="hud">
   <div class="hud-top">
     <div><div class="hl">SCORE</div><div class="hud-score" id="h-score">0</div></div>
-    <div class="hud-ct"><div class="tname" id="h-track">—</div></div>
+    <div class="hud-ct"><div class="tname" id="h-track">—</div><div id="h-modo"></div></div>
     <div class="hmult"><div class="hl">MULT</div><div class="mval" id="h-mult">x1</div></div>
   </div>
   <div class="hud-bot">
@@ -353,6 +359,7 @@
     <div class="sens" id="ct-sens"><span>Sensibilidad</span><input type="range" id="ct-gain" min="0.5" max="2" step="0.1" value="1"><b id="ct-gain-v">1.0×</b></div>
   </div>
   <button class="btn btn-primary" id="pv-go">▶ INICIAR</button>
+  <button class="btn btn-secondary" id="pv-esc">🎓 ESCUELITA</button>
   <button class="btn btn-secondary" id="pv-back">↩ MENÚ</button>
 </div>
 </div>
@@ -365,7 +372,7 @@
 </div>
 
 <div id="end-ov">
-  <h2>¡COMPLETADO!</h2>
+  <h2 id="e-t">¡COMPLETADO!</h2>
   <div class="er">
     <div class="es"><div class="esv" id="e-score">0</div><div class="esl">Score</div></div>
     <div class="es"><div class="esv" id="e-combo">0</div><div class="esl">Max Combo</div></div>
@@ -374,6 +381,19 @@
   </div>
   <div id="e-cup"></div>
   <button class="btn btn-primary"   id="btn-again">🔄 OTRA VEZ</button>
+  <button class="btn btn-secondary" id="e-esc">🎓 ESCUELITA</button>
   <button class="btn btn-secondary" id="btn-tomenu2">↩ OTRA ROLITA</button>
   <button class="btn btn-secondary" id="salir3">SALIR</button>
+</div>
+<div id="dice"></div>
+<div id="esc-ov">
+  <div class="sc-title">🎓 ESCUELITA DE SURF</div>
+  <div class="pv-name" id="esc-n"></div><div id="esc-g"></div>
+  <div class="pcard"><canvas id="esc-cv"></canvas></div>
+  <div id="esc-v"></div><div id="esc-m" role="status"></div>
+  <button class="btn btn-primary" id="esc-ver">👀 VERLO PRACTICAR</button>
+  <button class="btn btn-secondary" id="esc-rap">⚡ 10 VUELTAS RÁPIDAS</button>
+  <button class="btn btn-secondary" id="esc-com">🏁 QUE COMPITA SOLITO</button>
+  <div id="esc-r"></div>
+  <button class="btn btn-secondary" id="esc-back">↩ VOLVER</button>
 </div>

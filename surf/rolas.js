@@ -931,8 +931,11 @@ const TALLER={renderCotton,renderDarkMatter,renderDemo,renderVoidV2,renderCotton
 async function hacerRola(m,avisa){
   if(m.k==='demo'){ const r=await TALLER[m.fn](m.sr,p=>avisa(p*.8)); const a=await analizar(r.L,r.R,m.sr,(p,l)=>avisa(.8+p*.2,l)); return {L:r.L,R:r.R,...a}; }
   if(m.k==='midi'){ avisa(.1,'Leyendo el MIDI...'); const r=tocarMidi(m.b), a=await analizar(r.d,r.d,r.sr,(p,l)=>avisa(.5+p*.5,l)); return {L:r.d,dur:r.dur,sr:r.sr,beats:r.beats,prof:a.prof}; }
+  if(m.k==='practica'){ importScripts('escuela.js'); const w=Float32Array.from(m.w), P=new Escuela.Piloto({w,genio:m.genio,vueltas:m.v,cansado:m.cansado}), l=[];
+    for(let i=0;i<m.n;i++){ const t0=Date.now(), x=Escuela.vuelta(m,P); l.push(x.acc); avisa((i+1)/m.n,'',{...x,w:Array.from(w)}); await new Promise(r=>setTimeout(r,Math.max(0,260-(Date.now()-t0)))); }
+    const med=a=>Math.round(a.reduce((x,y)=>x+y,0)/a.length); return {ini:med(l.slice(0,3)),fin:med(l.slice(-3))}; }
   return analizar(m.L,m.R||m.L,m.sr,avisa);
 }
 if(typeof document==='undefined') onmessage=async({data:m})=>{
-  try{ const r=await hacerRola(m,(p,l)=>postMessage({p,l})); postMessage({r},[r.L,r.R].filter(Boolean).map(x=>x.buffer)); }catch(e){ postMessage({e:String(e&&e.message||e)}); }
+  try{ const r=await hacerRola(m,(p,l,x)=>postMessage({p,l,x})); postMessage({r},[r.L,r.R].filter(Boolean).map(x=>x.buffer)); }catch(e){ postMessage({e:String(e&&e.message||e)}); }
 };
