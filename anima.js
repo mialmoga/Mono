@@ -59,6 +59,7 @@ function frase(motivo) {
     sueno: ['tengo sueño', 'aaaum...'], sucio: ['huele feo', 'báñame'], triste: ['juega conmigo', 'te extrañé'], malo: ['me duele...', 'no me siento bien'],
     feliz: { dormilon: ['una siestita?', 'qué cómodo'], tragon: ['y la botana?', 'huele a comida'], jugueton: ['juguemos!', 'mírame!'], tranquilo: ['qué bonito día', 'aquí estoy'] }[Juego.perso(s)]
   };
+  if (Tardi.es(s)) { F.sucio = ['me seco…', 'una gotita, porfa', 'agüita…']; F.banar = ['aaah, agua', 'qué rica gota', 'ya me hacía falta']; }
   sentida = SIENTE[motivo] || 'feliz'; if (motivo === 'feliz' && s.cari >= 70) F.feliz = [...F.feliz, 'qué bueno que estás', 'eres mi favorito']; if (motivo === 'feliz' && s.n.animo > 85 && s.cari >= 70 && Math.random() < 0.3) sentida = 'euforia';
   return elegir(F[motivo]);
 }

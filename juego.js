@@ -69,9 +69,10 @@ const Juego = (() => {
   const finCombo = ahora => { try { return Math.min(ahora + 2592e5, (typeof bolsa === 'undefined' ? JSON.parse(localStorage.getItem('mono-tienda')) : bolsa)?.combo || 0); } catch { return 0; } };
   // El tardígrado no se muere: se seca, se hace bolita y espera su gota de agua, aunque pasen meses
   function secar() { s.tun = true; s.seco = Date.now(); s.durmiendo = true; s.enfermo = false; s.popos = 0; s.criticoT = 0; s.malT = 0; delete s.solo; }
-  function remojar() { if (!s.tun) return; delete s.tun; delete s.seco; s.durmiendo = false; s.vela = 2; for (const k in s.n) s.n[k] = Math.max(s.n[k], k === 'limpieza' ? 90 : 45); guardar(); }
+  function remojar() { if (!s.tun) return; delete s.tun; delete s.seco; s.durmiendo = false; s.vela = 2; for (const k in s.n) s.n[k] = k === 'limpieza' ? 100 : Math.max(s.n[k], k === 'comida' ? 15 : 45); guardar(); }
   function paso(h, hora, atento, solito, combo) {
     if (s.tun) return;
+    const agua = s.tipo === 'tardi'; // en él, la limpieza es su agua: se le acaba en medio día, haya quien haya
     const n = s.n, k = (solito ? 0.2 : 1) * (combo ? 1 / 3 : 1), // si llevas rato fuera, todo se le acaba más despacio: aguanta dos días
       toca = leTocaDormir(s, hora);
     if (s.vela) s.vela = Math.max(0, s.vela - h);
@@ -79,14 +80,15 @@ const Juego = (() => {
     if (!s.durmiendo) s.cari = Math.max(5, s.cari - 0.2 * h * (s.cari / 50) * (s === g.criaturas[g.activa] ? 1 : 0.5));
     const p = perso(s), calma = p === 'tranquilo' ? 0.85 : 1;
     const antes = etapaEdad(s);
-    n.comida = tope(n.comida - 6 * gusto(0) * h * (s.durmiendo ? 0.5 : 1) * (p === 'tragon' ? solito ? 1 : 1.3 : calma) * k);
+    n.comida = tope(n.comida - (agua ? 12 : 6) * gusto(0) * h * (s.durmiendo ? 0.5 : 1) * (p === 'tragon' ? solito ? 1 : 1.3 : calma) * k);
     n.energia = tope(n.energia + (s.durmiendo ? 30 * (p === 'dormilon' ? 1.3 : 1) : -4 * gusto(8) * (p === 'dormilon' ? 1.3 : calma) * k) * h);
     n.animo = tope(n.animo - ((s.durmiendo ? 1 : 5) * (p === 'jugueton' ? 1.3 : calma) + (s.enfermo ? 4 : 0)) * h * k * (g.criaturas.some(e => e.muerta) ? 0.85 - 0.03 * Math.max(...g.criaturas.map(Espectros.nivel)) : 1)); // un fantasma en casa acompaña
     // Popós: uno cada tantas horas despierto; ensucian y pueden enfermarle
     if (!s.durmiendo) s.popT = (s.popT || 0) + h * k;
     if (s.popT >= 5 * gusto(16)) { s.popT = 0; s.popos = Math.min(4, (s.popos || 0) + 1); }
-    n.limpieza = tope(n.limpieza - (3 + (s.popos || 0) * 2) * h * k);
-    s.malT = n.limpieza < 15 || s.popos >= 3 ? (s.malT || 0) + h : 0;
+    n.limpieza = tope(n.limpieza - (agua ? 100 / 12 * h * (combo ? 1 / 3 : 1) : (3 + (s.popos || 0) * 2) * h * k));
+    if (agua && n.limpieza === 0) return secar();
+    s.malT = n.limpieza < 15 && !agua || s.popos >= 3 ? (s.malT || 0) + h : 0;
     if (s.malT >= 6) s.enfermo = true;
     if (s.durmiendo && !toca && n.energia >= (s.solo ? 60 : 100)) { s.durmiendo = false; delete s.solo; }
     s.edad += h;
@@ -94,7 +96,7 @@ const Juego = (() => {
     s.cuidadoSum += (n.comida + n.energia + n.animo + n.limpieza) / 4 * h;
     s.cuidadoT += h;
     const critico = n.comida === 0 || Object.values(n).filter(v => v === 0).length >= 2;
-    s.criticoT = critico ? s.criticoT + h : 0; if (s.tipo === 'tardi' && n.comida === 0) return secar();
+    s.criticoT = critico ? s.criticoT + h : 0;
     s.et ??= etapaNueva();
     s.et.sum += (n.comida + n.energia + n.animo + n.limpieza) / 4 * h; s.et.t += h;
     // Al tocarle una etapa nueva queda pendiente: la rama la decide la crianza de la que termina
@@ -125,7 +127,7 @@ const Juego = (() => {
       const vivo = seg < 5, activo = s === g.criaturas[g.activa];
       let h = Math.min(vivo ? seg * factor / 3600 : seg / 3600, 720);
       if (vivo && activo && factor > 1) adelanto += h - seg / 3600;
-      for (; h > 0 && !s.muerta; h -= 0.25) paso(Math.min(h, 0.25), (horaDe(ahora) + adelanto - h + 7200) % 24, vivo && activo && !!window.atento?.(), ahora - h * 3.6e6 - (g.toque ??= ahora - seg * 1000) > 4 * 3.6e6, ahora - h * 3.6e6 < fin);
+      for (; h > 0 && !s.muerta && !s.tun; h -= 0.25) { paso(Math.min(h, 0.25), (horaDe(ahora) + adelanto - h + 7200) % 24, vivo && activo && !!window.atento?.(), ahora - h * 3.6e6 - (g.toque ??= ahora - seg * 1000) > 4 * 3.6e6, ahora - h * 3.6e6 < fin); if (s.tun) s.seco = Math.round(ahora - Math.max(0, h - 0.25) * 3.6e6); }
     }
     s = g.criaturas[g.activa];
   }
@@ -308,7 +310,7 @@ const Juego = (() => {
     alimentar, aprender, practicar, hallar, cansar, perso, rumbo, encajar, sacar, llenarCaja, get caja() { return g.caja; },
     premiar(puntos) { contar('jug'); s.n.animo = tope(s.n.animo + Math.min(25, puntos * 2)); s.n.energia = tope(s.n.energia - 8); guardar(); },
     puedeEvolucionar, evolucionar, puedeCriar, criar, jugaron, puedePelear, registrarPelea, MAX, STATS, get s() { return s; }, get todas() { return g.criaturas; }, get activa() { return g.activa; }, get salvado() { return salvado; }, set salvado(v) { salvado = v; },
-    set factor(f) { avanzar(); factor = f; if (f === 1) adelanto = 0; }, horario, despiertas, despertar, remojar, querer, presente() { g.toque = Date.now(); },
+    set factor(f) { avanzar(); factor = f; if (f === 1) adelanto = 0; }, horario, despiertas, despertar, remojar, secar() { if (!s.tun) { secar(); guardar(); } }, comio(k) { s.n.comida = tope(s.n.comida + k); guardar(); }, querer, presente() { g.toque = Date.now(); },
     fase, avanzar, guardar, cargar, elegir, nuevo, liberar, exportar, exportarUno, leer, repetidas, importar, puedeEntrenar, entrenar,
     hacer(a) {
       if (s.tun) return a === 'banar' ? window.Gotita.regar() : 'Está seco. Le falta una gota de agua.';

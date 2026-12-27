@@ -47,7 +47,7 @@
   function relato(e, horas, despierto) {
     const l = [], n = e.n, p = Juego.perso(e), otros = Juego.todas.filter(x => x !== e && x.nacida && !x.muerta);
     if (horas - despierto > 5) l.push(alguno(['dormí bien rico', 'soñé contigo', 'ronqué toda la noche']));
-    if (e.enfermo) l.push('y me siento mal…'); else if (n.comida < 20) l.push('me gruñe la panza'); else if ((e.popos || 0) >= 2) l.push('no mires el piso…'); else if (n.limpieza < 25) l.push('ya huelo feo');
+    if (e.enfermo) l.push('y me siento mal…'); else if (n.comida < 20) l.push('me gruñe la panza'); else if ((e.popos || 0) >= 2) l.push('no mires el piso…'); else if (n.limpieza < 25) l.push(Tardi.es(e) ? 'ya casi no tengo agua' : 'ya huelo feo');
     const f = Juego.todas.find(x => x.muerta); if (f && Math.random() < 0.4) l.push(`${nombreDe(f)} me cuidó desde arriba`);
     if (despierto > 1) {
       if (otros.length && Math.random() < 0.6) { const o = nombreDe(alguno(otros)); l.push(alguno([`jugué con ${o}`, `${o} me contó un chisme`, `le gané a ${o} a las carreritas`])); }

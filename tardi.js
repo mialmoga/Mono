@@ -105,5 +105,6 @@ const Tardi = (() => {
     for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + 0.3, o = new THREE.Mesh(geos().bola, Criaturas.toon('#a87440')); o.position.set(Math.sin(a) * 0.4, 0.2 + (i % 2) * 0.22, Math.cos(a) * 0.4); o.scale.set(0.09, 0.07, 0.09); g.add(o); }
     return g;
   }
-  return { es, genes, cuerpo, pintarPanza, engotar, huevo, tronar, truena, bolita, gelatina };
+  const agua = e => es(e) && !e.tun ? Math.min(1, (e.n?.limpieza ?? 100) / 75) : 1; // qué tan grande está su gota
+  return { es, agua, genes, cuerpo, pintarPanza, engotar, huevo, tronar, truena, bolita, gelatina };
 })();

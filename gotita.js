@@ -23,6 +23,33 @@ window.Gotita = (() => {
     setTimeout(() => { if (Juego.s === s && !ocupado()) decirVoz(alguno(['¿ya es mañana?', 'uf, qué siesta', '¿me perdí de algo?', 'estaba esperando el agua']), true, 'sorpresa'); }, 1200);
     window.anotarDiario?.(s.id, dias > 0 ? `Me sequé ${dias} ${dias === 1 ? 'día' : 'días'}. Una gota de agua y ya, como nuevo.` : 'Me hice bolita de seco. Una gota de agua y ya, como nuevo.'); decir(`¡${nombreDe(s)} revivió!`); lcd();
   }
+  // --- Una gotita cuando todavía está despierto ---
+  let riego = null, antesAc = null;
+  function riega(casa) {
+    if (accion !== antesAc) { antesAc = accion; if (casa && accion?.id === 'banar') { riego?.g.removeFromParent(); const g = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 2), Brillos.burbuja('#7fd6ff', 0.45, 0.6)); escena.add(g); riego = { g, t0: t }; } }
+    if (!riego) return; const d = t - riego.t0, g = riego.g; if (!casa || d > 1.5) { g.removeFromParent(); g.geometry.dispose(); riego = null; return; }
+    const alto = 1.9 * ({ bebé: 0.54, niño: 0.68, joven: 0.85 }[Juego.fase()] || 1) + paseo.alto; g.position.x = c.grupo.position.x; g.position.z = 0.1;
+    if (d < 0.55) { g.position.y = 3.4 - (3.4 - alto) * (d / 0.55) ** 2; g.scale.set(0.9, 1.15, 0.9); } else { const k = (d - 0.55) / 0.95; if (!riego.son) { riego.son = 1; nota(760, 280, 0.18, 0.2, 'sine'); } g.position.y = alto - k * alto * 0.75; g.scale.set(1 + k * 3.6, 0.9 - k * 0.72, 1 + k * 3.2); }
+  }
+
+  // --- Lo que pasa bajo el microscopio le pasa a tu bicho, y al revés ---
+  const BOCADO = 14; let lazo = null;
+  function enlazar(f) {
+    const s = Juego.s; let M = null, comidas = 0, fue = 'agua'; const azar = (a, b) => a + Math.random() * (b - a);
+    const tic = () => {
+      if (!M) {
+        try { M = f.contentWindow?.tardi || null; } catch {} if (!M) return; comidas = M.B.comidas;
+        const n = Math.round(s.n.comida / 100 * 190); while (M.com.length > n) M.com.splice(Math.floor(Math.random() * M.com.length), 1); for (let i = M.com.length; i < n; i++) { const x = azar(-0.58, 0.42); M.traga(x, Math.max(0, Math.min(1, (0.45 - x) * 0.85 + azar(-0.15, 0.15)))); } // llega con la panza que trae
+        if (s.tun) { M.K.m = 'tun'; M.K.t = Math.log(Math.max(1, (Date.now() - (s.seco || Date.now())) / 864e5)) / 0.55; M.B.sec = 1; M.K.ret.fill(1); M.U.uAgua.value = -1; M.botones(); } fue = M.K.m; return;
+      }
+      if (Juego.s !== s) return; const m = M.K.m;
+      if (M.B.comidas > comidas) { Juego.comio(BOCADO * (M.B.comidas - comidas)); comidas = M.B.comidas; }
+      if (m === 'tun') Juego.secar(); else if (m === 'agua' && s.tun) fue === 'agua' ? M.seca() : Juego.remojar(); // si se secó solo mientras lo veías, allá también
+      fue = m;
+    };
+    // si te sales a medias, termina lo que iba
+    lazo = { reloj: setInterval(tic, 300), fin() { tic(); clearInterval(this.reloj); lazo = null; if (Juego.s !== s || !M) return; if (M.K.m === 'seca') Juego.secar(); if (M.K.m === 'gota') Juego.remojar(); } };
+  }
   function secos(s, casa) {
     const si = casa && s.nacida && !!s.tun; if (seca) seca.visible = si; if (!si) { if (cae) { cae.g.removeFromParent(); cae = null; } return; }
     if (!seca) { seca = Tardi.bolita(); escena.add(seca); } seca.visible = true; c.grupo.visible = false; seca.rotation.z = Math.sin(t * 0.9) * 0.015; seca.scale.setScalar(1);
@@ -35,9 +62,9 @@ window.Gotita = (() => {
   function mirar() {
     if (mirilla || ocupado()) return; cerrar(); irA(null); accion = null; mirilla = document.createElement('div'); mirilla.id = 'mirilla';
     const f = Object.assign(document.createElement('iframe'), { src: 'microscopio/', title: 'Tardígrado al microscopio' }), b = Object.assign(document.createElement('button'), { textContent: '✕' }); b.setAttribute('aria-label', 'Volver al juego'); b.onclick = dejar;
-    mirilla.append(f, b); document.body.append(mirilla); try { audio?.suspend(); } catch {} const s = Juego.s; if (!s.vioMicro) { s.vioMicro = true; Juego.guardar(); window.anotarDiario?.(s.id, 'Mi humano me vio al microscopio. Qué oso.'); }
+    mirilla.append(f, b); document.body.append(mirilla); enlazar(f); try { audio?.suspend(); } catch {} const s = Juego.s; if (!s.vioMicro) { s.vioMicro = true; Juego.guardar(); window.anotarDiario?.(s.id, 'Mi humano me vio al microscopio. Qué oso.'); }
   }
-  function dejar() { if (!mirilla) return; mirilla.remove(); mirilla = null; try { audio?.resume(); } catch {} lcd(); setTimeout(() => { if (!ocupado() && !Juego.s.durmiendo) decirVoz(alguno(['¿ese era yo?', 'salí muy realista', 'no me veas tan de cerca', 'ay, mis poros']), true, 'sorpresa'); }, 700); }
+  function dejar() { if (!mirilla) return; try { lazo?.fin(); } catch (e) { console.error(e); } mirilla.remove(); mirilla = null; try { audio?.resume(); } catch {} lcd(); setTimeout(() => { if (!ocupado() && !Juego.s.durmiendo) decirVoz(alguno(['¿ese era yo?', 'salí muy realista', 'no me veas tan de cerca', 'ay, mis poros']), true, 'sorpresa'); }, 700); }
   addEventListener('keydown', e => { if (e.key === 'Escape') dejar(); });
   const boton = Object.assign(document.createElement('button'), { id: 'micro', hidden: true, onclick: e => { e.stopPropagation(); mirar(); } }); boton.setAttribute('aria-label', 'Microscopio');
   boton.innerHTML = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${['..11........', '..111.......', '...111......', '...1111.....', '....111.1...', '.....1...1..', '..........1.', '.111111...1.', '..........1.', '....1....1..', '....11111...', '.1111111111.'].map((f, y) => [...f].map((x, i) => x === '1' ? `M${i} ${y}h1v1h-1z` : '').join('')).join('')}"/></svg>`; $('lcd').append(boton);
@@ -55,9 +82,9 @@ window.Gotita = (() => {
   }
   function cuadro() {
     const s = Juego.s, casa = !ocupado(), mio = Tardi.es(s);
-    boton.hidden = !(casa && mio && s.nacida && !s.tun && $('panel').hidden && !document.querySelector('.asomado')); if (huevo?.userData.cuadro) huevo.userData.cuadro(t);
+    boton.hidden = !(casa && mio && s.nacida && $('panel').hidden && !document.querySelector('.asomado')); if (huevo?.userData.cuadro) huevo.userData.cuadro(t);
     if (mio && casa) arbol.visible = false; // en la gota no cabe el pino
-    if (mio) Tardi.truena(t, s.nacida && c, !casa); secos(s, casa && mio);
+    if (mio) Tardi.truena(t, s.nacida && c, !casa); secos(s, casa && mio); riega(casa && mio && s.nacida && !s.tun);
     if (mio && casa && s.nacida && c) { const come = accion?.id === 'comer' ? Math.min(1, (t - accion.t0) / 2) : 1; Tardi.pintarPanza(c, s.n.comida / 100 * (0.55 + 0.45 * come)); }
     if (gota) { gota.hidden = !casa || !$('panel').hidden; if (t > gota.vence && !gota.hidden) secar(); return; }
     if (!casa || t < revisa) return; revisa = t + (pedida ? 2 : 20); if (!Juego.todas.some(e => e.nacida) || tengo()) return;
