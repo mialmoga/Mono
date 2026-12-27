@@ -147,6 +147,7 @@ function cuadroAnima() {
   if (paseo.brio > 0.02 && !gesto && !s.durmiendo) {
     const w = p.fase = paseo.fase, b = paseo.brio;
     if (bebe) { p.y += b * Math.abs(Math.sin(w)) * 0.05; p.rz += b * Math.sin(w) * 0.13; p.ladea = b * Math.sin(w + 0.9) * 0.16; p.brazo(0, 1.1 * b, 0.5); if (Math.random() < 0.004) hacerGesto('senton'); } // apenas aprende a caminar
+    else if (s.clon?.gar && Math.random() < 0.003) { hacerGesto('senton'); decirVoz(elegir(['aú', 'kien puso eso aí', 'mi pata!', 'estoi vien']), true, 'decepcion'); }
     else CAMINAR[Juego.perso(s)](p, w, b, s.n.animo > 75 ? 1.25 : s.n.animo < 35 ? 0.5 : 1);
   }
   // sigue tu dedo con la mirada

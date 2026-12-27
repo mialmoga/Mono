@@ -58,20 +58,22 @@
   // --- Lo que dice la tarjeta ---
   function ficha(e) {
     const m = Criaturas.crear(e.semilla, e.tipo, e.genes), el = e.nacida ? Magia.elemento(e) : { ...Magia.elemento(e), id: 'sorpresa', n: 6, colores: ['#8a5bd6', '#cbb6ff'] }, genes = Criaturas.genesDe(e.semilla, e.tipo, e.genes);
-    const nombre = e.nacida ? m.nombre : 'Huevo', forma = EVOLUCIONES.find(x => x.id === e.forma)?.nombre;
+    const nombre = e.nacida ? nombreDe(e) : 'Huevo', forma = EVOLUCIONES.find(x => x.id === e.forma)?.nombre;
     // el huevo no cuenta nada: ni si viene un raro adentro
-    const estrellas = !e.nacida ? 1 : Secretas.es(e.forma) || genes.raro || e.rango || e.edad >= 720 ? 3 : e.forma && e.forma !== 'comun' || Juego.fase(e) === 'adulto' ? 2 : 1;
+    const estrellas = !e.nacida ? 1 : e.clon?.mat && e.clon.m.length && !e.clon.gar ? 3 : Secretas.es(e.forma) || genes.raro || e.rango || e.edad >= 720 ? 3 : e.forma && e.forma !== 'comun' || Juego.fase(e) === 'adulto' ? 2 : 1;
     soltar(m.grupo);
     return { nombre, el, forma, estrellas, tipo: e.nacida ? m.tipo : 'Sorpresa',
       linea: e.nacida ? [m.tipo, e.muerta ? 'fantasma' : Juego.fase(e), forma].filter(Boolean).join(' · ') : 'Todavía no nace',
       hecho: e.nacida ? 'Hecho de ' + Criaturas.deQue(e, true) : '',
-      rasgos: [e.nacida && esVolador(e) && 'Vuela', e.nacida && esAcuatico(e) && 'Nada', e.rango && `Veterano ${e.rango}`, e.modo === 'sobreviviente' ? 'Sobreviviente' : 'Compañero eterno'].filter(Boolean).join(' · '),
+      rasgos: [e.clon && window.Clones?.queTiene(e), e.nacida && esVolador(e) && 'Vuela', e.nacida && esAcuatico(e) && 'Nada', e.rango && `Veterano ${e.rango}`, e.modo === 'sobreviviente' ? 'Sobreviviente' : 'Compañero eterno'].filter(Boolean).join(' · '),
       frase: e.diario?.at(-1)?.[2] || (e.nacida ? 'Su historia apenas empieza.' : '¿Quién saldrá de aquí?') };
   }
 
+  // la tarjeta de un garabato va escrita con la mano (y con la izquierda)
+  let aMano = false;
   const redondo = (x, a, b, w, h, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
   function texto(x, t, a, b, tam, color = '#2a1b3e', ancho = 620, lado = 'left') {
-    do { x.font = `${tam}px 'Press Start 2P', monospace`; } while (x.measureText(t).width > ancho && --tam > 10);
+    do { x.font = aMano ? `bold ${Math.round(tam * 1.3)}px 'Comic Sans MS', 'Comic Neue', cursive` : `${tam}px 'Press Start 2P', monospace`; } while (x.measureText(t).width > ancho && --tam > 10);
     x.fillStyle = color; x.textAlign = lado; x.textBaseline = 'middle'; x.fillText(t, a, b);
   }
   function renglones(x, t, ancho, max) {
@@ -98,7 +100,7 @@
 
   // sinMono: para el visor, donde el Mono va en 3D encima
   function frente(e, sinMono) {
-    const c = lienzo(AN, AL), x = c.getContext('2d'), F = ficha(e), [fuerte, claro] = F.el.colores, v = VENTANA;
+    const c = lienzo(AN, AL), x = c.getContext('2d'), F = ficha(e), [fuerte, claro] = F.el.colores, v = VENTANA; aMano = !!e.clon?.gar;
     marco(x, fuerte, claro);
     redondo(x, 26, 26, AN - 52, AL - 52, 22); x.fillStyle = '#fdf6e3'; x.fill(); x.lineWidth = 4; x.strokeStyle = '#2a1b3e'; x.stroke();
     texto(x, F.nombre, 56, 92, 40, '#2a1b3e', 420);
@@ -127,6 +129,9 @@
     renglones(x, `«${F.frase}»`, 600, 2).forEach((t, i) => x.fillText(t, AN / 2, 906 + i * 28));
     for (let i = 0; i < F.estrellas; i++) estrella(x, 76 + i * 40, 990, 18, '#ffb81a');
     texto(x, `${e.nacida ? (e.edad / 24).toFixed(1) : 0} días · ${e.victorias || 0} victorias`, 694, 992, 15, '#2a1b3e', 440, 'right');
+    if (e.clon) { x.save(); x.translate(v.x + 150, v.y + 40); x.rotate(-0.07); x.fillStyle = '#c8ffd9'; x.fillRect(-140, -20, 280, 40); x.lineWidth = 4; x.strokeStyle = '#137a43'; x.strokeRect(-140, -20, 280, 40); texto(x, ['CLON', 'COPIA DE COPIA', 'COPIA³', 'YA NI SE ENTIENDE'][Math.min(3, e.clon.g - 1)], 0, 2, 18, '#137a43', 262, 'center'); x.restore(); }
+    if (e.clon?.gar) { x.save(); x.strokeStyle = 'rgba(40,30,70,.55)'; x.lineWidth = 5; let s = 11; const z = () => (s = s * 16807 % 2147483647) / 2147483647 * 22 - 11; for (const m of [14, 30]) { x.beginPath(); for (const [a, b] of [[m, m], [AN / 2, m], [AN - m, m], [AN - m, AL / 2], [AN - m, AL - m], [AN / 2, AL - m], [m, AL - m], [m, AL / 2], [m, m]]) x.lineTo(a + z(), b + z()); x.stroke(); } x.restore(); }
+    aMano = false;
     if (e.sello) { x.save(); x.translate(AN / 2, 622); x.rotate(-0.05); x.fillStyle = '#fdf6e3'; x.fillRect(-300, -26, 600, 52); x.lineWidth = 5; x.strokeStyle = '#a8326e'; x.strokeRect(-300, -26, 600, 52); texto(x, e.sello, 0, 2, 23, '#a8326e', 570, 'center'); x.restore(); }
     grano(x);
     return { c, F };
@@ -290,5 +295,5 @@
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); if (vivo) visor.querySelector('p').textContent = datos ? 'Lista en Descargas. ' + AVISO : 'Lista en Descargas. Es de recuerdo: no trae al Mono adentro.';
   }
 
-  window.Carta = { exportar, importar, mostrar, bajar, pasadas, verPasada: ver, cerrar: cerrarVisor, girar: (x, y) => vivo?.gira(x, y), empacar, desempacar, frente, luces, dibujante: () => { const r = dibujante(); vivo?.medir(); return r; } };
+  window.Carta = { exportar, importar, mostrar, bajar, pasadas, verPasada: ver, cerrar: cerrarVisor, girar: (x, y) => vivo?.gira(x, y), empacar, desempacar, frente, luces, reverso, dibujante: () => { const r = dibujante(); vivo?.medir(); return r; } };
 })();

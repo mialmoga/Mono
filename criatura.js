@@ -379,6 +379,26 @@ const Criaturas = (() => {
         const [, s0, f0, f1] = R[0], fz = eje.z + (f0 + (f1 || f0)) / 2 + 0.055; if (adorno === 'estrella') { const f = new THREE.Shape(); for (let i = 0; i < 10; i++) { const g = i * Math.PI / 5, l = i % 2 ? 0.055 : 0.125; f[i ? 'lineTo' : 'moveTo'](Math.sin(g) * l, Math.cos(g) * l); } part(casa, new THREE.ExtrudeGeometry(f, { depth: 0.03, bevelEnabled: false }), toon('#ffd93d'), { p: [eje.x, s0, fz], s: [1, 1, 1], o: 0.018 }); }
         else part(casa, G.box, claro, { p: [eje.x, s0, fz - 0.01], s: [0.2, h * 0.55, 0.03], o: 0 });
       },
+      // Lo que le pasó al clonarse. Va antes de etapa(), para que lo nuevo también crezca con la edad
+      mutar(C) {
+        const tiene = q => C.m.includes(q), y0 = piezas.testa?.position.y || 0, f = cabeza, O = piezas.ojos, M = new Set(), gris = new THREE.Color('#efe9dc');
+        if (tiene('ojo') && O.length) { const a = O[0], k = a.clone(), alto = Math.max(...O.map(o => o.position.y)), y = Math.min(alto + a.userData.r * 2.25, f.cy + f.H * 0.86 - y0); k.position.set(0, y, zde(f, 0, y + y0) + (f.box ? 0.01 : 0)); k.userData = { ...a.userData }; a.parent.add(k); O.push(k); }
+        if (tiene('dispar') && O.length > 1) O.slice(0, 2).forEach((o, i) => { const k = i ? 0.66 : 1.3; for (const h of o.children) { h.scale.multiplyScalar(k); h.position.multiplyScalar(k); } });
+        if (tiene('tuerto') && O.length > 1) { const o = O[0], r = o.userData.r; for (const h of o.children) h.visible = false; for (const s of [-1, 1]) part(o, G.box, NE, { p: [0, 0, r * 0.3], s: [r * 1.9, 0.055, 0.05], r: [0, 0, s * 0.75], o: 0 }); }
+        if (tiene('chueca') && piezas.labios) piezas.labios.rotation.z = 0.42;
+        if (tiene('brazo')) {
+          const b = piezas.brazos.at(-1); if (b) { const k = b.g.clone(), q = piezas.crecen.find(x => x.o === b.g); k.position.y += 0.3; k.position.x *= 1.08; k.rotation.z += b.ph * 1.5; b.g.parent.add(k); piezas.brazos.push({ ...b, g: k, base: b.base + b.ph * 1.5 }); if (q) piezas.crecen.push({ ...q, o: k }); }
+          else { const g = new THREE.Group(), a = piezas.testa ? { W: 0.9, cy: 0.66 } : f; g.position.set(a.W * 0.95, a.cy, 0.05); inner.add(g); part(g, Facciones.MANO[F.pata], toon(col.piel), { p: [0.1, -0.05, 0], s: S3(0.16), r: [0, 0, 0.95] }); g.rotation.z = -0.3; piezas.brazos.push({ g, base: -0.3, ph: 1 }); crece(piezas, g, 'brazo'); }
+        }
+        const pieles = []; inner.traverse(o => { if (o.material?.isMeshToonMaterial) { pieles.push(o); M.add(o.material); } });
+        for (const m of M) { if (C.tono) m.color.offsetHSL(C.tono, 0, 0); if (C.g > 1 && !C.gar) m.color.lerp(gris, Math.min(0.42, 0.14 * C.g)); } // copia de copia: ya casi no hay tinta
+        if (C.mat && !C.gar) for (const o of pieles) { const linea = o.children.find(x => x.material?.userData?.borde); if (linea) { linea.material = borde; linea.scale.multiplyScalar(1 / 1.035); } Brillos.hacerDe(o, C.mat); }
+      },
+      // esto va después de etapa() y de que le broten las alas
+      deforme(C) {
+        if (C.m.includes('cabezon')) { if (piezas.testa) piezas.testa.scale.multiplyScalar(1.38); else { inner.scale.x *= 1.24; inner.scale.y *= 0.8; } }
+        if (C.m.includes('unala')) { if (!piezas.alas.length) this.brotar(); if (piezas.alas[0]) piezas.alas[0].g.visible = false; }
+      },
       etapa(fase) { crecer(inner, piezas, cabeza, forma, fase); },
       secreto(id) { Secretas.vestir(id, { inner, piezas, testa: piezas.testa, f: cabeza, part, toon, G, borde, col, semilla }); },
       anciano() { // cejas y bigote blancos, colores apagados
@@ -440,6 +460,7 @@ const Criaturas = (() => {
   }
   // «metal» o «cabeza de metal, cuerpo de gomita»
   function deQue(e, corto) {
+    if (e.clon?.gar) return 'garabato'; if (e.clon?.mat) return NOMBRE_MAT[e.clon.mat];
     const g = genesDe(e.semilla, e.tipo, e.genes), n = k => NOMBRE_MAT[g[k]], dos = ['peludo', 'dino', 'pear'].includes(g.forma);
     if (corto) return [...new Set([dos && n('m2'), n('m1'), n('m3')].filter(Boolean))].join(' + ');
     const l = [dos && g.m2 !== g.m1 ? `cabeza de ${n('m2')}, cuerpo de ${n('m1')}` : `cuerpo de ${n('m1')}`, g.m3 !== g.m1 && `detalles de ${n('m3')}`].filter(Boolean);

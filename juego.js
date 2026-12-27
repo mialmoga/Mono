@@ -252,6 +252,8 @@ const Juego = (() => {
     (e.rec === undefined || Array.isArray(e.rec) && e.rec.length <= 8 && e.rec.every(r => Array.isArray(r) && num(r[0]) && typeof r[1] === 'string' && r[1].length <= 20)) &&
     (e.riv === undefined || Array.isArray(e.riv) && e.riv.length <= 8 && e.riv.every(r => ['i', 's', 'g', 'p', 'd', 't'].every(k => num(r?.[k])) && typeof r.n === 'string' && r.n.length <= 40 && (r.de === undefined || typeof r.de === 'string' && r.de.length <= 40))) &&
     (e.cast === undefined || typeof e.cast?.a === 'string' && e.cast.a.length <= 20 && num(e.cast.h) && typeof e.cast.de === 'string' && e.cast.de.length <= 40) &&
+    ['adop', 'pens'].every(k => e[k] === undefined || num(e[k])) &&
+    (e.clon === undefined || num(e.clon?.g) && e.clon.g >= 1 && num(e.clon.o) && typeof e.clon.de === 'string' && e.clon.de.length <= 40 && Array.isArray(e.clon.m) && e.clon.m.length <= 6 && e.clon.m.every(x => ['ojo', 'tuerto', 'brazo', 'unala', 'cabezon', 'chueca', 'dispar'].includes(x)) && (!e.clon.mat || ['metal', 'cristal', 'perla', 'gomita'].includes(e.clon.mat)) && (!e.clon.tono || Number.isFinite(e.clon.tono) && Math.abs(e.clon.tono) <= 1)) &&
     (e.sec === undefined || typeof e.sec === 'object' && e.sec && ['v', 'c', 'x', 'p', 'n', 'nc'].every(k => e.sec[k] === undefined || num(e.sec[k])) && (e.sec.nf === undefined || typeof e.sec.nf === 'string' && e.sec.nf.length <= 12)) && (e.mezcla === undefined || num(e.mezcla)) &&
     ['esp', 'espT', 'espN', 'salvo'].every(k => e[k] === undefined || num(e[k])) &&
     (e.vencidos === undefined || Array.isArray(e.vencidos) && e.vencidos.length <= 60 && e.vencidos.every(num)) &&

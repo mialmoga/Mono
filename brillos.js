@@ -93,6 +93,13 @@ float bRed(vec2 p, float t){ float a = bRuido(p + vec2(t*0.35, -t*0.2) + bRuido(
     vec3 w = pz.yxz; if(abs(bArriba.y) > 0.0 && uAlta > 0.5) w = pz.xyz; float an = w.x*0.8 + bRuido(vec2(w.y*0.9, (w.x + w.z)*2.0))*0.55 + w.z*0.6, ve = bRuido(vec2(an*24.0, w.y*1.1)), an2 = abs(fract(an*5.5) - 0.5)*2.0; // vetas a lo largo de la pieza
     vec2 nu = vec2(w.y*1.3, an*2.2); float kn = length((fract(nu) - 0.5)*vec2(1.0, 1.7)), hn = bAzar(floor(nu)); float nudo = step(0.72, hn)*(1.0 - smoothstep(0.03, 0.13, kn)); outgoingLight = bC*(0.42 + 0.68*wr)*(0.80 + 0.26*ve)*mix(0.74, 1.08, smoothstep(0.1, 0.75, an2)); outgoingLight *= 1.0 - 0.5*nudo;
     outgoingLight += vec3(1.0,0.93,0.82)*(pow(sp, 30.0)*0.30 + pow(1.0 - nv, 4.0)*0.18); // barniz
+  #elif MATERIAL == 9
+    // garabato: crayola sobre papel; el trazo cambia 6 veces por segundo, como caricatura
+    float ps = floor(uT*6.0)*1.7; vec2 q = vec2(pz.x + pz.z*0.7, pz.y - pz.z*0.3); q += (vec2(bRuido(q*3.0 + ps), bRuido(q*3.0 + ps + 20.0)) - 0.5)*0.07;
+    float gr = bRuido(pz.xy*46.0 + pz.z*31.0), u = q.x*0.62 + q.y*0.78, w = q.y*0.62 - q.x*0.78;
+    float r1 = abs(fract(u*13.0 + bRuido(vec2(u*2.2, w*3.4))*2.6) - 0.5)*2.0, r2 = abs(fract(w*12.0 + bRuido(vec2(w*2.0, u*2.4) + 7.0)*1.4) - 0.5)*2.0;
+    float ti = smoothstep(0.16, 0.5, r1*0.55 + gr*0.38 + bRuido(q*2.3 + 4.0)*0.32), so = smoothstep(0.35, 0.62, r2*0.7 + gr*0.4)*(1.0 - smoothstep(0.38, 0.56, wr));
+    vec3 cr = mix(bC, bC*bC, 0.35)*(0.86 + 0.24*gr); outgoingLight = mix(vec3(0.97, 0.94, 0.87), cr, ti*0.94); outgoingLight = mix(outgoingLight, cr*0.55, so*0.75);
   #elif MATERIAL == 8
     vec3 a = mix(bC, vec3(0.75,0.95,1.0), 0.18); float red = bRed(pz.xy*3.2 + pz.z*2.0, uT); outgoingLight = a*(0.62 + 0.30*wr + 0.25*clamp(pz.y*0.8 + 0.4, 0.0, 1.0)) + vec3(0.7,0.95,1.0)*red*0.30; // agua tras el vidrio
     float br = pz.x*0.9 + pz.y*0.75 + rf.x*0.25; outgoingLight += vec3(1.0)*(smoothstep(0.035, 0.02, abs(br - 0.05)) + smoothstep(0.012, 0.005, abs(br - 0.14)))*0.42*nv + vec3(0.8,0.95,1.0)*pow(1.0 - nv, 2.5)*0.6;
@@ -101,7 +108,7 @@ float bRed(vec2 p, float t){ float a = bRuido(p + vec2(t*0.35, -t*0.2) + bRuido(
   }
 #endif
 `;
-  const NOMBRES = ['plastico', 'mate', 'peluche', 'gomita', 'metal', 'cristal', 'perla', 'madera', 'vidrio']; // los dos últimos son para muebles, no para Monos
+  const NOMBRES = ['plastico', 'mate', 'peluche', 'gomita', 'metal', 'cristal', 'perla', 'madera', 'vidrio', 'garabato']; // madera y vidrio son para muebles; garabato, para las copias muy copiadas
   // cambia el material de una pieza; cada pieza guarda su tamaño para que la textura no se estire
   function hacerDe(malla, nombre) {
     const n = NOMBRES.indexOf(nombre); if (n < 1) return;
@@ -122,6 +129,18 @@ float bRed(vec2 p, float t){ float a = bRuido(p + vec2(t*0.35, -t*0.2) + bRuido(
       void main(){ float f = abs(dot(normalize(vN), normalize(vV))), a = atan(vN.y, vN.x); if(f < 0.42*abs(fract(a*9.5 + vP.y*0.8) - 0.5)*2.0*(0.6 + 0.8*bRuido(vec2(a*6.0, 1.0)))) discard; gl_FragColor = vec4(uColor, 1.0);
         #include <encodings_fragment>
       }` }); m.userData.borde = true; return m; };
+  // el contorno del garabato: lápiz chueco, con huecos y temblando; el segundo va corrido, como repasado
+  const LAPIZ = [0, 1].map(k => { const m = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { uT, uK: { value: k } }, vertexShader: `varying vec3 vP; uniform float uT, uK;${RUIDO}
+      void main(){ vP = position; float ps = floor(uT*6.0 + uK*0.5)*3.1 + uK*40.0; vec3 d = vec3(bRuido(position.yz*2.6 + ps), bRuido(position.xz*2.6 + ps + 9.0), bRuido(position.xy*2.6 + ps + 17.0)) - 0.5; gl_Position = projectionMatrix*modelViewMatrix*vec4(position*(1.0 + uK*0.05) + d*(0.07 + uK*0.07), 1.0); }`,
+    fragmentShader: `varying vec3 vP; uniform float uT, uK;${RUIDO}
+      void main(){ if(bRuido(vP.xy*5.0 + vP.z*4.0 + uK*30.0 + floor(uT*6.0)*0.6) < 0.2 + uK*0.24) discard; gl_FragColor = vec4(vec3(0.13, 0.11, 0.17), 1.0); }` }); m.userData.borde = true; return m; });
+  function garabatear(grupo) {
+    const l = []; grupo.traverse(o => { if (o.isMesh && o.material?.isMeshToonMaterial) l.push(o); });
+    for (const o of l) {
+      const linea = o.children.find(x => x.isMesh && x.material.side === THREE.BackSide && x.geometry === o.geometry), peludo = linea?.material.userData.borde; hacerDe(o, 'garabato'); if (!linea) continue;
+      linea.material = LAPIZ[0]; if (peludo) linea.scale.multiplyScalar(1 / 1.035); if (o.scale.x > 0.4 && o.scale.y > 0.35) { const otra = new THREE.Mesh(o.geometry, LAPIZ[1]); otra.scale.copy(linea.scale); o.add(otra); }
+    }
+  }
   function mejorar(s) {
     const esc = this?.userData?.esc || [1, 1, 1]; s.uniforms.uAlta = { value: this?.userData?.alta || 0 }; s.uniforms.uEsc = { value: new THREE.Vector3(...esc) };
     s.uniforms.uT = uT; s.uniforms.uHondo = uHondo;
@@ -190,5 +209,5 @@ float bRed(vec2 p, float t){ float a = bRuido(p + vec2(t*0.35, -t*0.2) + bRuido(
     m.frustumCulled = false; m.renderOrder = -10;
     return m;
   }
-  return { piso, burbuja, ojo, cielo, hacerDe, vestirDe, contornoPeludo, NOMBRES, uT };
+  return { piso, burbuja, ojo, cielo, hacerDe, vestirDe, garabatear, contornoPeludo, NOMBRES, uT };
 })();

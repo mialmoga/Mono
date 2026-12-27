@@ -4,7 +4,7 @@ window.Chismes = (() => {
   const TOPE = 14, VIDA = 4 * 864e5, alguno = l => l[Math.floor(Math.random() * l.length)];
   function anotar(que, e, otro = '', x = '') {
     if (!e) return; const l = (bolsa.chis || []).filter(c => Date.now() - c[0] < VIDA);
-    l.push([Date.now(), que, e.id, nombreDe(e).slice(0, 40), String(otro).slice(0, 40), String(x).slice(0, 30)]); bolsa.chis = l.slice(-TOPE); guardarBolsa();
+    l.push([Date.now(), que, e.id, nombreDe(e).slice(0, 40), String(otro).slice(0, 40), String(x).slice(0, 60)]); bolsa.chis = l.slice(-TOPE); guardarBolsa();
   }
   // la fama sale de los últimos resultados: positiva si va ganando, negativa si va perdiendo
   function resultado(e, otro, gane, vengo) {
@@ -31,6 +31,8 @@ window.Chismes = (() => {
     espectro: { pico: ['Dicen que {m} ya es {x}. ¡De noche ilumina toda la cuadra!'], musgo: ['{m}, {x}. Cuida bien. Lo reconozco.'], tita: ['¡{m} es {x}! ¡Le pedí un deseo!'] },
     secreta: { pico: ['¡{m} es {x}! ¡Me lo contó un pajarito! Bueno, lo vi por la ventana.'], musgo: ['{x}, ¿eh? En mis tiempos había uno igual. Yo.'], tita: ['¡¡{m} es {x}!! ¡Me voy a desmayar!'] },
     pleito: { pico: ['Entre {m} y {o} hay algo. Y yo voy a averiguar qué.', '{o} anda diciendo que {m} le tiene miedo.'], musgo: ['Que {m} arregle lo de {o} y ya.', '{o} pasó por aquí. Venía muy presumido.'], tita: ['Cuando {m} le gane a {o}, ¡hago una fiesta!'] },
+    clon: { pico: ['Vi dos {m}. ¡DOS! Y yo ni había desayunado.', 'Que a {m} lo sacaron de un frasco. Yo oí el corcho.'], musgo: ['Otro {m}. Con uno ya tenía.', 'En mis tiempos salíamos de un huevo.'], tita: ['¡Hay otro {m}! ¿Me hacen otra yo?', '¿El {m} nuevo es el gemelo malvado?'] },
+    teoria: { pico: ['{m} anda diciendo que {x}. Yo ya lo sospechaba.', '¿Oíste? Que {x}. Me lo dijo {m} en secreto.'], musgo: ['{m} dice que {x}. Puras tonterías. …¿Verdad?', 'Que {x}, dice. Ya no duermo bien.'], tita: ['¡{m} me contó que {x}! ¡Se lo dije a todos!', 'Si {x}, ¿hoy hay escuela?'] },
     nada: { pico: ['Hoy no hay chisme. Haz algo, por favor.', 'Dicen que en el OCSO ya no hay café. ¡Un escándalo!', 'Yo no soy chismosa. Nada más me fijo mucho.'], musgo: ['Qué paz. No la arruines.', 'Mi pasto está más verde que ayer. Anótalo.', 'Va a llover. O no. Ya veremos.'], tita: ['¿Sabías que las nubes son de pan?', 'Conté mis dedos y siguen siendo los mismos.', '¡Una mariposa me vio feo!'] }
   };
   const HOLA = { pico: ['¡Ahí viene {a}!', 'Miren quién es: {a}.'], musgo: ['Mmm… {a}.', 'Con que tú eres {a}.'], tita: ['¡Es {a}! ¡Es {a}!', '¡Mamá, mira! ¡{a}!'] };

@@ -6,12 +6,14 @@ window.Tarjetero = (() => {
   const guardar = () => { sucio = false; try { localStorage.setItem(CLAVE, JSON.stringify(memoria)); } catch {} };
 
   // --- Las fotos: solo lo que hace falta para volver a verlo igualito (sin accesorios, mañas ni rivales) ---
-  const QUE = ['v', 'etapas', 'id', 'semilla', 'tipo', 'modo', 'nacida', 'edad', 'forma', 'ramas', 'muerta', 'fuerza', 'velocidad', 'defensa', 'victorias', 'entrenos', 'sobrecomidas', 'cuidadoSum', 'cuidadoT', 'criticoT', 'cari', 'genes', 'perso', 'padres', 'gen', 'mezcla', 'rango', 'brote', 'aletas', 'almas', 'visto'];
+  const QUE = ['v', 'etapas', 'id', 'semilla', 'tipo', 'modo', 'nacida', 'edad', 'forma', 'ramas', 'muerta', 'fuerza', 'velocidad', 'defensa', 'victorias', 'entrenos', 'sobrecomidas', 'cuidadoSum', 'cuidadoT', 'criticoT', 'cari', 'genes', 'perso', 'padres', 'gen', 'mezcla', 'rango', 'brote', 'aletas', 'almas', 'visto', 'clon', 'adop'];
   const r1 = v => typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 10) / 10 : v;
   function foto(e) { const o = { durmiendo: false, n: Object.fromEntries(Object.entries(e.n).map(([k, v]) => [k, Math.round(v)])) }; for (const k of QUE) if (e[k] !== undefined) o[k] = r1(e[k]); if (e.diario?.length) o.diario = [e.diario.at(-1)]; return JSON.parse(JSON.stringify(o)); }
   const clave = e => !e.nacida ? 'huevo' : e.muerta ? 'fantasma' : [Juego.fase(e), e.forma || '', e.rango || 0, e.brote || e.aletas ? 1 : 0].join('|');
   const mayus = x => x[0].toUpperCase() + x.slice(1);
   function etiqueta(e) { if (!e.nacida) return 'Huevo'; if (e.muerta) return 'Fantasma'; const f = e.forma && e.forma !== 'comun' && EVOLUCIONES.find(x => x.id === e.forma)?.nombre; return f || mayus(Juego.fase(e)); }
+  // la carta que dejó, para releerla desde su tarjeta
+  const cartaDe = id => (mios().find(e => e.id === id) || (bolsa.panteon || []).find(d => d.id === id))?.carta;
   const mios = () => [...Juego.todas, ...Juego.caja];
 
   function revisar(yaGuarda) {
@@ -21,7 +23,7 @@ window.Tarjetero = (() => {
       // si está por evolucionar se espera a que cambie, para no retratarlo a medias
       if (!m.f.some(x => x[0] === k) && !(m.f.length && e.pend?.length)) { m.f.push([k, Date.now(), m.u]); if (m.f.length > MAXFOTOS) m.f.splice(1, 1); nuevo = true; }
     }
-    for (const id in memoria) { const m = memoria[id]; if (estan.has(id) || m.ido) continue; nuevo = true; if (m.u?.nacida) m.ido = Date.now(); else delete memoria[id]; }
+    for (const id in memoria) { const m = memoria[id]; if (estan.has(id) || m.ido) continue; nuevo = true; if (m.u?.nacida) { m.ido = Date.now(); m.carta ??= cartaDe(m.u.id); } else delete memoria[id]; }
     const idos = Object.entries(memoria).filter(([, m]) => m.ido).sort((a, b) => a[1].ido - b[1].ido); for (const [id] of idos.slice(0, Math.max(0, idos.length - MAXIDOS))) delete memoria[id];
     if (nuevo || yaGuarda && sucio) guardar();
   }
@@ -33,7 +35,7 @@ window.Tarjetero = (() => {
   function restaurarFotos(x) {
     if (!x || typeof x !== 'object') return;
     for (const [id, m] of Object.entries(x).slice(0, 200)) {
-      if (!/^\d{1,12}$/.test(id) || !Array.isArray(m?.f)) continue; const u = buena(m.u); if (!u || String(u.id) !== id) continue; const mio = memoria[id] ??= { ido: fecha(m.ido), f: [], u: foto(u) };
+      if (!/^\d{1,12}$/.test(id) || !Array.isArray(m?.f)) continue; const u = buena(m.u); if (!u || String(u.id) !== id) continue; const mio = memoria[id] ??= { ido: fecha(m.ido), f: [], u: foto(u) }; if (Array.isArray(m.carta)) mio.carta ??= m.carta.filter(x => typeof x === 'string').slice(0, 12).map(x => x.slice(0, 160));
       for (const p of m.f.slice(0, MAXFOTOS)) { const e = buena(p?.[2]); if (e && String(e.id) === id && typeof p[0] === 'string' && p[0].length < 40 && !mio.f.some(y => y[0] === p[0]) && mio.f.length < MAXFOTOS) mio.f.push([p[0], fecha(p[1]), foto(e)]); } mio.f.sort((a, b) => a[2].edad - b[2].edad);
     }
     revisar(); guardar();
@@ -53,7 +55,7 @@ window.Tarjetero = (() => {
   function pintar() {
     revisar(); cola = []; mira.disconnect(); const y = caja_.querySelector('.hojas')?.scrollTop || 0, l = mios(), enCaja = new Set(Juego.caja.map(e => e.id)), idos = Object.values(memoria).filter(m => m.ido).sort((a, b) => b.ido - a.ido), otros = Carta.pasadas(), hojas = el('div', 'hojas');
     const grupo = (t, n, ...h) => hojas.append(el('h2', '', `${t} (${n})`), el('div', 'minis', '', ...h));
-    grupo('Tuyos', l.length, ...l.map(e => mini(e, () => abrirMio(e.id), !e.nacida ? 'Por nacer' : enCaja.has(e.id) ? 'En la Caja' : etiqueta(e))));
+    grupo('Tuyos', l.length, ...l.map(e => mini(e, () => abrirMio(e.id), !e.nacida ? 'Por nacer' : enCaja.has(e.id) ? 'En la Caja' : e.clon ? Clones.titulo(e.clon.g) : etiqueta(e))));
     if (idos.length) grupo('Se fueron, pero no se olvidan', idos.length, ...idos.map(m => { const b = mini(m.u, () => abrirMio(m.u.id), 'Recuerdo'); b.classList.add('ido'); return b; }));
     if (otros.length) grupo('Que te pasaron', otros.length, ...otros.map(([e, datos], i) => mini(e, () => Carta.verPasada(datos, i), etiqueta(e)))); else hojas.append(el('p', '', 'Las tarjetas que te manden y cargues con Importar también se guardan aquí.'));
     caja_.replaceChildren(el('header', '', '', el('h1', '', 'TARJETAS'), boton('Cerrar', cerrar)), hojas); hojas.scrollTop = y;
@@ -70,7 +72,10 @@ window.Tarjetero = (() => {
     const nota = cual !== null ? `Así era el ${dia(m.f[cual][1])}.` : !vivo ? `Se fue el ${dia(m.ido)}. Su tarjeta se queda contigo.` : !vivo.nacida ? 'Shhh. Nadie sabe quién viene.' : Juego.caja.includes(vivo) ? 'Está en la Caja: ahí no pasa el tiempo.' : 'Su tarjeta va cambiando con él.';
     const quien = vivo ? e : { ...e, sello: 'SE FUE A VIVIR SU VIDA' };
     // con datos adentro solo la de hoy: una foto vieja cargada otra vez regresaría a tu Mono en el tiempo
-    Carta.mostrar(quien, [[vivo && cual === null ? 'Descargar' : 'Guardar imagen', () => Carta.bajar(quien, vivo && cual === null ? Juego.exportarUno(vivo) : null)]], nota, tira.children.length > 1 ? tira : null);
+    const carta = m.carta || cartaDe(id), base = cual === null && !e.muerta || cual !== null && !m.f[cual][2].muerta ? e : m.f.filter(x => x[2].nacida && !x[2].muerta).at(-1)?.[2];
+    // la carta se lee en la pantallita; al cerrarla se vuelve a la tarjeta
+    const leer = [['Leer su carta', () => { Carta.cerrar(); cerrar(); irA(null); Final.mostrarCarta({ ...Final.datosDe(hoy), carta }, () => abrir().then(() => abrirMio(id))); }]], clonar = [['Clonar desde aquí', () => Clones.abrir(base)]];
+    Carta.mostrar(quien, [...(e.nacida && base ? clonar : []), ...(carta?.length ? leer : []), [vivo && cual === null ? 'Descargar' : 'Guardar imagen', () => Carta.bajar(quien, vivo && cual === null ? Juego.exportarUno(vivo) : null)]], nota, tira.children.length > 1 ? tira : null);
     tira.querySelector('[aria-pressed=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   }
   $('tarjetas').onclick = abrir; revisar();
