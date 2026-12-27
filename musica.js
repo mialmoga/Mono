@@ -329,6 +329,7 @@
     return apurada;
   }
   function cual() {
+    if (surf) return null; // ahí la música es la rolita
     if (ceremonia) return null; // la evolución trae su propia fanfarria
     if (lucha) return lucha.fin !== null ? null : lucha.jefe ? 'jefe' : apuros() ? 'apuro' : 'combate';
     if (pelea) return pelea.fin ? null : apuros() ? 'apuro' : 'combate';

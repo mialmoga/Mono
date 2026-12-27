@@ -8,6 +8,7 @@
     aviones: '.....##.....|....####....|....####....|....####....|.##########.|############|############|....####....|....####....|..########..|..###..###..',
     pinturabtn: '.....##.....|....####....|...######...|.#.######.#.|##.######.##|##########.#|############|.##########.|..########..|...##.###...|...#...##...|.......#....',
     patosbtn: '......####..|.....######.|.....##.####|.....######.|.....####...|#...######..|##.########.|############|.##########.|..########..|....#..#....|...##.##....',
+    surfbtn: '.....##.....|.....##.....|....####....|....####....|.#..####..#.|.##.####.##.|############|##.######.##|...##..##...|............|.##..##..##.|#..##..##..#',
     escondidasbtn: '............|..##....##..|.#..#..#..#.|.#.##..##.#.|.#.##..##.#.|..##....##..|############|############|.##########.|.##########.|..########..|..########..',
     carreras: '...######...|.##......##.|.#........#.|#....##....#|#...####...#|############|#####..#####|#...####...#|#....##....#|.#...##...#.|.##..##..##.|...######...',
     lluviaya: '.#........#.|.#....##..#.|.....##.....|..###.####..|.##########.|.##.#######.|.##.#######.|.###.######.|.##########.|..########..|...##..##...',
@@ -51,7 +52,7 @@
 
   // Jugar
   const jugar = document.querySelector('section[data-tab=jugar]'), ambos = document.querySelector('section[data-tab="jugar pelear"]');
-  jugar.append(...grupo('De paseo', ['pueblobtn', 'explorar', 'laberinto'], 'labsel'), ...grupo('Maquinitas', ['pinturabtn', 'patosbtn', 'escondidasbtn', 'aviones', 'carreras', 'lluviaya', 'mentebtn'], 'karsel', 'mentesel').map(x => { if (x.className === 'rejilla') { x.classList.add('lado'); x.style.setProperty('--n', 2); } return x; }), ...grupo('De mesa', ['naval', 'loteria', 'cartas']));
+  jugar.append(...grupo('De paseo', ['pueblobtn', 'explorar', 'laberinto'], 'labsel'), ...grupo('Maquinitas', ['pinturabtn', 'patosbtn', 'escondidasbtn', 'aviones', 'surfbtn', 'carreras', 'lluviaya', 'mentebtn'], 'karsel', 'mentesel').map(x => { if (x.className === 'rejilla') { x.classList.add('lado'); x.style.setProperty('--n', 2); } return x; }), ...grupo('De mesa', ['naval', 'loteria', 'cartas']));
   ambos.append(...grupo('Con alguien', ['abrirjuegos', 'otrotel'], 'jugar'));
   // Pelear: son poquitos, así que caben con su explicación
   const pelea_ = $('arcade').closest('section'), reto_ = $('retotar').closest('section');

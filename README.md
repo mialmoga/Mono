@@ -98,7 +98,7 @@ Para regalar un MoNo sin tus cosas, exporta solo el personaje: sale una tarjeta 
 
 ## Para curiosos
 
-Es HTML, CSS y JavaScript, sin compilar nada. Los monstruos, los escenarios, la música y las voces se generan con código. Usa [Three.js](https://threejs.org), jsQR, qrcode.js y [MediaPipe Hands](https://github.com/google-ai-edge/mediapipe) (para ver la mano en Tiro al pato), incluidos en la carpeta.
+Es HTML, CSS y JavaScript, sin compilar nada. Los monstruos, los escenarios, la música y las voces se generan con código. Usa [Three.js](https://threejs.org), las fuentes Orbitron y Share Tech Mono (licencia SIL OFL 1.1), jsQR, qrcode.js y [MediaPipe Hands](https://github.com/google-ai-edge/mediapipe) (para ver la mano en Tiro al pato), incluidos en la carpeta.
 
 - **Publicarlo:** sube la carpeta completa a cualquier hosting estático, como GitHub Pages.
 - **Modificarlo:** si cambias archivos, sube el número de versión del caché en `sw.js`.

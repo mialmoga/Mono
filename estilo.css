@@ -737,3 +737,9 @@ body.explorando #lcd #pueblomenu .rival{font-size:9px;padding:9px 8px}
 .odd{display:flex;justify-content:space-between;margin:7px 0;padding:10px 11px;border-radius:7px;font-size:9px;background:linear-gradient(90deg,#2fae74 var(--n),#ffffff1c var(--n))}.odd b{font-weight:400}
 #laboratorio .botones{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;min-height:44px}#laboratorio button{font:10px 'Press Start 2P',monospace;padding:14px;border:0;border-radius:10px;background:#ffffff26;color:#eafff4}#laboratorio button.si{background:#8dffbd;color:#0a2a1d}#laboratorio button:disabled{opacity:.4}
 #laboratorio .dice{min-height:62px;margin:0;max-width:360px}#laboratorio .dice b{display:block;font-size:15px;font-weight:400;line-height:1.7;color:#ffcf3a}#laboratorio .dice span{display:block;margin-top:4px}
+
+/* Wavesurfer: su rincón está en surf/surf.html; aquí solo la espera y sus letras */
+@font-face{font-family:Orbitron;font-weight:700;src:url('surf/orbitron-latin-700-normal.woff2') format('woff2')}
+@font-face{font-family:Orbitron;font-weight:900;src:url('surf/orbitron-latin-900-normal.woff2') format('woff2')}
+@font-face{font-family:'Share Tech Mono';src:url('surf/share-tech-mono-latin-400-normal.woff2') format('woff2')}
+#surf{position:fixed;inset:0;z-index:74;background:#05050f;color:#7fefff;text-align:center;font-size:11px}#surf>p{margin:42vh 0 24px}#surf>button{font:inherit;padding:10px 16px;background:none;color:inherit;border:1px solid}
