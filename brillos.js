@@ -188,7 +188,7 @@ float bRed(vec2 p, float t){ float a = bRuido(p + vec2(t*0.35, -t*0.2) + bRuido(
       }` });
 
   // cielo de las carreras: pinta el fondo completo según hacia dónde mira la cámara
-  const CIELOS = { pueblo: 0, bosque: 1, playa: 2, mar: 3 };
+  const CIELOS = { pueblo: 0, bosque: 1, playa: 2, mar: 3, neon: 4 };
   function cielo(id, colores) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthWrite: false, depthTest: false, defines: { LUGAR: CIELOS[id] },
       uniforms: { uT, uAlto: { value: new THREE.Color(colores[0]).convertLinearToSRGB() }, uBajo: { value: new THREE.Color(colores[1]).convertLinearToSRGB() } },
@@ -201,6 +201,12 @@ float bRed(vec2 p, float t){ float a = bRuido(p + vec2(t*0.35, -t*0.2) + bRuido(
       #if LUGAR == 3
         float r = pow(bRuido(vec2(az*7.0 + e*2.0, uT*0.25))*0.6 + bRuido(vec2(az*17.0 + e*4.0, uT*0.4))*0.4, 3.0); c = mix(uAlto*0.8, uBajo, smoothstep(-0.1, 0.75, e)); c += vec3(0.5, 0.85, 0.9)*r*smoothstep(-0.05, 0.5, e)*1.3; // rayos de sol en el agua
         float a = 0.05 + 0.2*cerros(u, 2.4, 3.0); c = mix(c, uAlto*0.75, step(e, a)*0.7); a = 0.02 + 0.13*cerros(u, 4.5, 9.0); c = mix(c, uAlto*0.55, step(e, a)*0.8);
+      #elif LUGAR == 4
+        c = mix(vec3(1.0, 0.42, 0.34), vec3(0.93, 0.16, 0.50), smoothstep(0.02, 0.10, e)); c = mix(c, vec3(0.38, 0.07, 0.50), smoothstep(0.08, 0.20, e)); c = mix(c, vec3(0.07, 0.03, 0.18), smoothstep(0.17, 0.42, e));
+        float ne = fb(vec2(az*1.6 + 3.0, e*3.2)); c += mix(vec3(0.55, 0.08, 0.50), vec3(0.16, 0.12, 0.62), fb(vec2(az*2.0, e*2.0 + 5.0)))*smoothstep(0.48, 0.80, ne)*smoothstep(0.10, 0.3, e)*0.7; // nebulosa
+        { vec2 q = vec2(az*26.0, e*26.0), k = floor(q), f = fract(q) - 0.5; float h = bAzar(k); vec2 o = vec2(bAzar(k + 3.0), bAzar(k + 7.0)) - 0.5; c += vec3(1.0, 0.92, 1.0)*step(0.72, h)*(1.0 - smoothstep(0.02, 0.05 + 0.07*step(0.95, h), length(f - o*0.8)))*(0.55 + 0.45*sin(uT*2.0 + h*40.0))*smoothstep(0.10, 0.22, e); } // estrellas
+        { vec2 q = vec2(az + 0.10, e - 0.145); float R = 0.165, r = length(q); c += vec3(1.0, 0.30, 0.36)*0.55*exp(-max(0.0, r - R)*9.0); float y = (q.y + R)/(2.0*R), g = 1.0 - y, b = fract(y*9.0), hueco = step(b, clamp((g - 0.38)*0.85, 0.0, 0.62)); vec3 so = mix(vec3(1.0, 0.20, 0.52), vec3(1.0, 0.86, 0.36), smoothstep(0.15, 0.85, y)); float w = fwidth(r) + 0.0001; c = mix(c, so, (1.0 - smoothstep(R - w, R + w, r))*(1.0 - hueco)); } // el solezote a rayas
+        { float n = floor(uT/7.0), f = fract(uT/7.0)*4.0; vec2 a = vec2((bAzar(vec2(n, 1.0)) - 0.5)*3.4, 0.34 + 0.16*bAzar(vec2(n, 5.0))), v = normalize(vec2(bAzar(vec2(n, 9.0)) - 0.5, -0.22)), q = vec2(az, e) - a - v*f*0.9; float s = dot(q, -v), p = abs(q.x*v.y - q.y*v.x); c += vec3(0.8, 0.95, 1.0)*step(f, 1.0)*step(0.0, s)*exp(-s*9.0)*(1.0 - smoothstep(0.002, 0.008, p)); } // una fugaz de vez en cuando
       #else
         vec3 s = normalize(vec3(0.5, 0.42, 0.75)); float so = distance(d, s); c += vec3(1.0, 0.85, 0.5)*0.35*exp(-so*3.0); c = mix(c, vec3(1.0, 0.96, 0.78), 1.0 - smoothstep(0.1, 0.11, so)); // sol
         if(e > 0.02){ vec2 q = d.xz/(d.y + 0.22)*1.15 + vec2(uT*0.025, 0.0); float n = fb(q), h = fb(q + vec2(0.05, 0.09)), m = smoothstep(0.52, 0.56, n)*smoothstep(0.02, 0.18, e); c = mix(c, mix(vec3(1.0), mix(uAlto, vec3(1.0), 0.62), step(n, h + 0.015)), m*0.95); } // nubes de dos tonos

@@ -5,7 +5,8 @@
     pueblo: { nombre: 'Pueblo', pasto: '#a8c878', camino: '#8d8799', cielo: ['#8fd4ff', '#d9f2ff'], pts: [[0, -34], [30, -32], [44, -8], [28, 8], [42, 30], [12, 40], [-8, 22], [-34, 34], [-46, 8], [-32, -26]] },
     bosque: { nombre: 'Bosque', pasto: '#4f8a52', camino: '#b08a5e', cielo: ['#6fb6a8', '#d6f0c8'], pts: [[0, -40], [34, -30], [20, -6], [44, 14], [30, 40], [2, 24], [-20, 44], [-44, 26], [-24, 2], [-42, -24]] },
     playa: { nombre: 'Playa', pasto: '#e8d49a', camino: '#c79a6b', cielo: ['#54c4f0', '#ffe9c2'], pts: [[-10, -36], [28, -38], [46, -14], [40, 16], [16, 20], [8, 42], [-24, 40], [-28, 14], [-46, -4], [-38, -28]] },
-    mar: { nombre: 'Fondo del mar', pasto: '#7ea59a', camino: '#d9c28a', cielo: ['#1d5c8f', '#63c7e6'], pts: [[0, -38], [36, -28], [36, 4], [14, 8], [30, 36], [-4, 42], [-18, 18], [-42, 28], [-46, -10], [-22, -32]] } };
+    mar: { nombre: 'Fondo del mar', pasto: '#7ea59a', camino: '#d9c28a', cielo: ['#1d5c8f', '#63c7e6'], pts: [[0, -38], [36, -28], [36, 4], [14, 8], [30, 36], [-4, 42], [-18, 18], [-42, 28], [-46, -10], [-22, -32]] },
+    neon: Neon.PISTA };
   const OBJETOS = { popo: 'Popó', turbo: 'Manzana turbo', burbuja: 'Burbuja', disparo: 'Disparo' };
   const VECINOS_K = [['Doña Pico', 1234567], ['Don Musgo', 7654321], ['Tita', 24681357]];
 
@@ -55,12 +56,14 @@
     }
   }
   function armarPista(id) {
-    const P = PISTAS[id], g = new THREE.Group(); escena.add(g);
+    const P = PISTAS[id], g = new THREE.Group(), neon = id === 'neon'; escena.add(g);
     const curva = new THREE.CatmullRomCurve3(P.pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal');
     const pts = Array.from({ length: N }, (_, i) => curva.getPointAt(i / N)), tan = Array.from({ length: N }, (_, i) => curva.getTangentAt(i / N));
     const lados = tan.map(t_ => new THREE.Vector3(-t_.z, 0, t_.x)); // a la derecha de quien avanza
-    Brillos.piso(pon(g, new THREE.PlaneGeometry(220, 220), liso(P.pasto), 0, -0.05, 0), { playa: 'arena', mar: 'fondo' }[id] || 'pasto').rotation.x = -Math.PI / 2;
     g.add(Brillos.cielo(id, P.cielo));
+    const luces = neon && Neon.armar(g, pts, tan, lados, ANCHO, N);
+    if (!neon) {
+    Brillos.piso(pon(g, new THREE.PlaneGeometry(220, 220), liso(P.pasto), 0, -0.05, 0), { playa: 'arena', mar: 'fondo' }[id] || 'pasto').rotation.x = -Math.PI / 2;
     Brillos.piso(cinta(g, pts, lados, -ANCHO / 2, ANCHO / 2, 0.01, P.camino), { pueblo: 'pavimento', mar: 'fondo' }[id] || 'tierra');
     // bordillos a rayas y línea del centro
     for (let i = 0; i < N; i += 4) for (const s of [-1, 1]) {
@@ -69,13 +72,15 @@
       o.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
     }
     for (let i = 0; i < N; i += 10) pon(g, new THREE.BoxGeometry(0.16, 0.02, 1.1), liso('#ffffff'), pts[i].x, 0.03, pts[i].z).rotation.y = Math.atan2(tan[i].x, tan[i].z);
+    }
     // meta a cuadros
     for (let a = 0; a < 8; a++) for (let b = 0; b < 2; b++) {
       const lat = -ANCHO / 2 + (a + 0.5) * ANCHO / 8, p = pts[0], l = lados[0], t_ = tan[0];
       pon(g, new THREE.BoxGeometry(ANCHO / 8, 0.02, 0.6), liso((a + b) % 2 ? '#1b1030' : '#ffffff'), p.x + l.x * lat + t_.x * b * 0.6, 0.035, p.z + l.z * lat + t_.z * b * 0.6).rotation.y = Math.atan2(t_.x, t_.z);
     }
-    for (const s of [-1, 1]) pon(g, new THREE.CylinderGeometry(0.18, 0.18, 3.6, 6), toon('#ffcf3a'), pts[0].x + lados[0].x * s * (ANCHO / 2 + 0.6), 1.8, pts[0].z + lados[0].z * s * (ANCHO / 2 + 0.6));
-    for (let k = 0, i = 6; i < N; i += 9, k++) for (const s of [-1, 1]) {
+    for (const s of [-1, 1]) pon(g, new THREE.CylinderGeometry(0.18, 0.18, 3.6, 6), neon ? liso('#35f0ff') : toon('#ffcf3a'), pts[0].x + lados[0].x * s * (ANCHO / 2 + 0.6), 1.8, pts[0].z + lados[0].z * s * (ANCHO / 2 + 0.6));
+    if (neon) pon(g, new THREE.BoxGeometry(ANCHO + 1.6, 0.22, 0.22), liso('#ff3f9e'), pts[0].x, 3.6, pts[0].z).rotation.y = Math.atan2(lados[0].x, lados[0].z) + Math.PI / 2;
+    if (!neon) for (let k = 0, i = 6; i < N; i += 9, k++) for (const s of [-1, 1]) {
       const d = ANCHO / 2 + 4.5 + ((k * 7 + s + 3) % 5), x = pts[i].x + lados[i].x * s * d, z = pts[i].z + lados[i].z * s * d;
       if (pts.every(p => (p.x - x) ** 2 + (p.z - z) ** 2 > (ANCHO / 2 + 2.5) ** 2)) adorno(g, id, k * 2 + (s > 0 ? 1 : 0), x, z);
     }
@@ -86,13 +91,13 @@
       pon(o, new THREE.OctahedronGeometry(0.28), liso('#ffffff'), 0, 0, 0.42);
       cajas.push({ o, vuelve: 0 });
     }
-    const rampas = [120, 250].map(i => {
+    const rampas = (neon ? Neon.RAMPAS : [120, 250]).map(i => {
       const r = new THREE.Group(); r.position.set(pts[i].x, 0, pts[i].z); r.rotation.y = Math.atan2(tan[i].x, tan[i].z); g.add(r);
-      pon(r, new THREE.BoxGeometry(ANCHO * 0.8, 0.12, 2), toon('#ff8a2b'), 0, 0.22, 0).rotation.x = -0.22;
-      for (const x of [-1.6, 0, 1.6]) pon(r, new THREE.ConeGeometry(0.3, 0.7, 3), liso('#ffffff'), x, 0.34, 0).rotation.x = Math.PI / 2 - 0.22;
+      pon(r, new THREE.BoxGeometry(ANCHO * 0.8, 0.12, 2), neon ? liso('#c22a86') : toon('#ff8a2b'), 0, 0.22, 0).rotation.x = -0.22;
+      for (const x of [-1.6, 0, 1.6]) pon(r, new THREE.ConeGeometry(0.3, 0.7, 3), liso(neon ? '#7dfbff' : '#ffffff'), x, 0.34, 0).rotation.x = Math.PI / 2 - 0.22;
       return i;
     });
-    return { g, pts, tan, lados, cajas, rampas, P };
+    return { g, pts, tan, lados, cajas, rampas, P, neon: luces };
   }
 
   // --- El kart ---
@@ -149,7 +154,7 @@
       return k;
     });
     carrera = { id, pista, k, red: red && { ...red, envio: 0, n: 0, metas: {} }, cosas: [], intro: 3.4, cuenta: 4, reloj: 0, fin: null, antes: performance.now(), cam: null };
-    camara.fov = 55; camara.far = 160; escena.fog = new THREE.Fog(id === 'mar' ? pista.P.cielo[0] : pista.P.cielo[1], 30, id === 'mar' ? 95 : 135); escena.fog.color.convertLinearToSRGB(); camara.updateProjectionMatrix(); suelo.visible = false;
+    camara.fov = 55; camara.far = 160; escena.fog = new THREE.Fog(id === 'mar' ? pista.P.cielo[0] : pista.P.cielo[1], 30, id === 'mar' ? 95 : 135); if (pista.neon) { escena.fog.color.set(pista.P.niebla); escena.fog.near = 45; escena.fog.far = 170; luz.color.set('#cbb4ff'); sol.color.set('#ffb0c8'); } else escena.fog.color.convertLinearToSRGB(); camara.updateProjectionMatrix(); suelo.visible = false;
     $('lcd').classList.add('corriendo'); $('lcd').classList.toggle('carrera-mar', id === 'mar'); $('lcd').style.setProperty('--cielo', `linear-gradient(${pista.P.cielo[0]},${pista.P.cielo[1]} 55%)`);
     document.body.classList.add('corriendo', 'peleando'); cabina.hidden = $('salida').hidden = false; $('salir').textContent = 'Salir de la carrera';
     girar(0); pisar(false); ajustar(); SONIDOS.entrada();
@@ -157,7 +162,7 @@
   function salir() {
     const C = carrera; if (!C) return;
     C.k.forEach(k => soltar(k.g)); C.cosas.forEach(o => soltar(o.o)); soltar(C.pista.g); carrera = null; limpiarEfectos();
-    escena.fog = null; camara.fov = 35; camara.far = 50; camara.position.set(0, 2.1, 6.4); camara.lookAt(0, 1, 0); camara.updateProjectionMatrix(); suelo.visible = true;
+    escena.fog = null; luz.color.set('#ffffff'); sol.color.set('#ffffff'); camara.fov = 35; camara.far = 50; camara.position.set(0, 2.1, 6.4); camara.lookAt(0, 1, 0); camara.updateProjectionMatrix(); suelo.visible = true;
     $('lcd').classList.remove('corriendo', 'carrera-mar'); document.body.classList.remove('corriendo', 'peleando');
     cabina.hidden = $('salida').hidden = podio.hidden = true; $('salir').textContent = 'Salir de la arena'; ajustar();
     cambiar();
@@ -210,7 +215,7 @@
       g = giro.x || (teclas.ArrowRight ? 1 : teclas.ArrowLeft ? -1 : 0);
       derrape = derrapando || !!teclas.z;
     } else { // piloto automático: apunta un poco adelante, en su carril
-      const j = (k.i + 12) % N, c = k.gusto + Math.sin(C.reloj * 0.7 + k.gusto * 3) * 0.8;
+      const j = (k.i + (P.neon ? 8 : 12)) % N, c = k.gusto + Math.sin(C.reloj * 0.7 + k.gusto * 3) * 0.8;
       const quiere = Math.atan2(P.pts[j].x + P.lados[j].x * c - k.x, P.pts[j].z + P.lados[j].z * c - k.z);
       let d = quiere - k.h; d = Math.atan2(Math.sin(d), Math.cos(d));
       g = Math.max(-1, Math.min(1, -d * 3));
@@ -231,6 +236,7 @@
       if (k.carga > 0.6) { k.turbo = Math.max(k.turbo, k.carga > 1.4 ? 1.4 : 0.7); nota(300, 1000, 0.2); }
       k.carga = 0;
     }
+    if (P.neon && Neon.luz(k, lat)) { if (k.yo && k.turbo < 0.4) nota(320, 1300, 0.28, 0.16, 'sawtooth'); k.turbo = Math.max(k.turbo, 1.1); }
     k.v += (max - k.v) * Math.min(1, dt * (k.turbo > 0 ? 5 : 1.6));
     if (k.trompo <= 0) k.h -= g * (derrape ? 2.9 : 2.1) * dt * Math.min(1, k.v / 6);
     k.x += Math.sin(k.h) * k.v * dt; k.z += Math.cos(k.h) * k.v * dt;
@@ -365,6 +371,7 @@
       if (k.volador) k.m.alas.forEach(a => a.g.rotation.y = a.sx * (0.5 + Math.sin(t * (k.y > 0 ? 28 : 10)) * 0.6));
       if (k.turbo > 0 && Math.random() < 0.6) explotar(k.x - Math.sin(k.h) * 1.1, 0.5 + k.y, k.z - Math.cos(k.h) * 1.1, ['#ff8a2b', '#ffd93d'], 2, 1);
     });
+    if (C.pista.neon) { Neon.rodar(C, golpear); Neon.estelas(C, dt); }
     // cámara detrás, siguiendo con suavidad
     if (C.cam === null) C.cam = yo.h;
     C.cam += Math.atan2(Math.sin(yo.h - C.cam), Math.cos(yo.h - C.cam)) * Math.min(1, dt * 6);

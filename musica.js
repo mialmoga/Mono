@@ -46,6 +46,14 @@
         F5 - D5 F5 A5 - F5 . | E5 - C5 E5 A5 - - . | D5 F5 A#5 - F5 - D5 . | C5 F5 A5 - F5 - C5 . |
         G5 - A#5 G5 D5 - G5 . | E5 - G5 E5 C5 - E5 G5 | A5 C6 A5 F5 C5 - F5 . | G5 . E5 . C5 . . .`],
       R: ['Bb C F C', 'A#5 . F5 . D5 . F5 . | G5 . E5 . C5 . E5 . | F5 A5 C6 A5 F5 - - . | C5 . C5 . E5 G5 C6 .'] },
+    synth: { bpm: 126, energia: 2, forma: FORMA, onda: true, // Desierto Neón
+      A: ['Am Am F F C C G Em', `
+        A4 - - E5 - - A5 - | G5 - E5 - - - C5 D5 | C5 - - F5 - - A5 - | G5 - F5 - - - E5 . |
+        E5 - - G5 - - C6 - | B5 - G5 - - - E5 G5 | D5 - - G5 - - B5 - | B5 - A5 - G5 - E5 .`],
+      B: ['F G Am Am F G C E', `
+        C6 - - - A5 - F5 - | D6 - - - B5 - G5 - | E6 - - - - - C6 - | A5 - C6 - E5 - - . |
+        A5 - F5 A5 C6 - - . | B5 - G5 B5 D6 - - . | E6 - D6 C6 G5 - E5 - | G#5 - B5 - E6 - - .`],
+      R: ['Am G F E', 'A5 . A5 . . A5 . E5 | G5 . G5 . . G5 . D5 | F5 . F5 . . F5 . C5 | E5 G#5 B5 E6 D6 B5 G#5 E5'] },
     carrera: { bpm: 144, energia: 2, forma: FORMA,
       A: ['G D Em C G D C D', `
         G5 G5 . D5 G5 . B5 . | A5 A5 . F#5 D5 . F#5 A5 | B5 - G5 E5 G5 - B5 . | C6 - B5 A5 G5 - E5 . |
@@ -237,6 +245,8 @@
       gaita: { capas: [['square', 1, 0.8], ['triangle', 1, 1], ['sine', 2, 0.25]], ataque: 0.035, sosten: 0.9, corte: 1900, brillo: 1.5, vibra: 16 },
       metal: { capas: [['sawtooth', 1, 1], ['sawtooth', 1.006, 0.8], ['square', 0.5, 0.3]], ataque: 0.016, sosten: 0.75, corte: 2400, brillo: 2.2, vibra: 10 },
       bajo: { capas: [['triangle', 1, 1], ['sine', 2, 0.55], ['sawtooth', 1, 0.45]], ataque: 0.008, sosten: 0.55, corte: 900, brillo: 3 } /* con armónicos, para que se oiga en la bocina del teléfono */,
+      laser: { capas: [['sawtooth', 1.005, 1], ['sawtooth', 0.995, 1], ['square', 0.5, 0.25]], ataque: 0.012, sosten: 0.8, suelta: 0.18, corte: 3200, brillo: 1.6, vibra: 12 },
+      galope: { capas: [['sawtooth', 1, 1], ['square', 1.004, 0.5], ['sine', 1, 0.8]], ataque: 0.004, sosten: 0.45, suelta: 0.04, corte: 620, brillo: 4.5 },
       marimba: { capas: [['sine', 1, 1], ['sine', 4, 0.22], ['triangle', 1, 0.25]], ataque: 0.004, sosten: 0.02, suelta: 0.25 },
       cajita: { capas: [['sine', 1, 1], ['sine', 3.01, 0.16], ['sine', 2, 0.2]], ataque: 0.004, sosten: 0.12, suelta: 0.5 },
       flauta: { capas: [['sine', 1, 1], ['triangle', 1.003, 0.35]], ataque: 0.06, sosten: 0.9, suelta: 0.3, vibra: 12 },
@@ -254,7 +264,7 @@
       const raiz = K.raiz + sube, grave = suelo(raiz, 0), quinta = suelo(raiz, 7), coro = K.tonos.map(s => { let m = raiz + s + 24; while (m > 71) m -= 12; while (m < 58) m += 12; return m; });
       const corte = K.parte === 'R', redoble = K.ultimo && b >= 4 && !noche;
       if (b === 0 && corte && !noche && e.compases[(i / 8 | 0) % e.compases.length - 1]?.parte !== 'R' && N && sab !== 'tranqui') pega('choque', ini, 0.07, 'der');
-      if (sab === 'cumbia') cumbia(); else if (sab === 'clasica') gameboy(); else tranqui();
+      if (e.onda && sab === 'cumbia') synth(); else if (sab === 'cumbia') cumbia(); else if (sab === 'clasica') gameboy(); else tranqui();
 
       function cumbia() {
         const h = () => ini + Math.random() * 0.006; // manos de verdad: nadie cae exacto
@@ -281,6 +291,16 @@
         if (redoble) { pega(b < 6 ? 'conga' : 'tumba', h(), 0.15, 'izq'); pega(b < 6 ? 'conga' : 'tumba', ini + c / 2, 0.11, 'izq'); }
         else if (lleno) { if (b === 2) pega('seco', h(), 0.09, 'izq'); if (b === 6) pega('conga', h(), 0.13, 'izq'); if (b === 7) pega('tumba', h(), 0.13, 'izq'); if (b === 3 && N > 1) pega('conga', h(), 0.08, 'izq', 1.1); }
         if (K.parte !== 'A' && b % 2 === 0) pega('campana', h(), b % 4 ? 0.022 : 0.036, 'der');
+      }
+
+      function synth() { // sintetizadores de los ochenta: bajo a galope, arpegio y colchón
+        if (n) { const d = c * n.largo * 0.95, m = n.alta + sube; toca(ini, d, m, 0.05, 'voz', I.laser); if (lleno > 1) toca(ini, d, n.baja + sube, 0.024, 'dos', I.laser); }
+        for (const [k, v] of b % 2 ? [[0, 1], [0.5, 0.75]] : [[0, 1.1]]) toca(ini + k * c, c * (b % 2 ? 0.42 : 0.8), b === 7 && k ? quinta : grave + (b % 2 && !k ? 12 : 0), 0.2 * v, 'bajo', I.galope); // ta, ta-ta
+        if (b === 0) coro.forEach(m => toca(ini, c * 7.6, m, 0.017, 'coro', I.colchon));
+        if (lleno) for (let k = 0; k < 2; k++) toca(ini + k * c / 2, c * 0.4, coro[[0, 1, 2, 1][(b * 2 + k) % 4]] + 12, 0.014, 'der', I.gb2);
+        if (corte && b > 3) { pega('caja', ini, 0.1); pega('caja', ini + c / 2, 0.08); }
+        if (b % 2 === 0) pega('bombo', ini, 0.27); if (b % 4 === 2) { pega('caja', ini, 0.17); pega('caja', ini + 0.012, 0.09, 'der', 0.72); }
+        pega('platillo', ini, b % 2 ? 0.04 : 0.018, 'der'); if (furia || K.parte === 'B') pega('platillo', ini + c / 2, 0.02, 'der');
       }
 
       function gameboy() { // cuatro canales y ya, como la de antes
@@ -333,7 +353,7 @@
     if (ceremonia) return null; // la evolución trae su propia fanfarria
     if (lucha) return lucha.fin !== null ? null : lucha.jefe ? 'jefe' : apuros() ? 'apuro' : 'combate';
     if (pelea) return pelea.fin ? null : apuros() ? 'apuro' : 'combate';
-    if (carrera) return carrera.fin !== null || carrera.intro > 0 ? null : 'carrera'; // entra con el ¡arrancan!
+    if (carrera) return carrera.fin !== null || carrera.intro > 0 ? null : carrera.id === 'neon' ? 'synth' : 'carrera'; // entra con el ¡arrancan!
     if (pintura) return pintura.fase === 'juega' || pintura.fase === 'mira' ? 'combate' : pintura.fase === 'pausa' ? null : 'pueblo';
     if (escondite) return ['busca', 'cuenta'].includes(escondite.fase) ? null : 'pueblo'; // calladita, para oír las pistas
     if (patos) return patos.oye || patos.pausa || patos.fase === 'prende' || patos.fase === 'final' ? null : 'cielo'; // con el micrófono abierto, calladita
@@ -357,8 +377,8 @@
     }
     if (!escena) return;
     const e = ESCENAS[escena], noche = escena === 'pueblo' && esNoche();
-    const ultima = escena === 'carrera' && carrera.k.find(k => k.yo)?.vuelta >= 2, furia = ultima || escena === 'jefe' && (lucha?.boss?.vida < 200 || vuelo?.jefe?.vida < vuelo?.jefe?.max * 0.4);
-    const bpm = e.bpm * (sabor === 'tranqui' ? 0.78 : sabor === 'cumbia' && e.energia > 1 ? 0.92 : 1) * (noche ? 0.85 : 1) * (furia ? 1.14 : 1);
+    const ultima = (escena === 'carrera' || escena === 'synth') && carrera && carrera.k.find(k => k.yo)?.vuelta >= 2, furia = ultima || escena === 'jefe' && (lucha?.boss?.vida < 200 || vuelo?.jefe?.vida < vuelo?.jefe?.max * 0.4);
+    const bpm = e.bpm * (sabor === 'tranqui' ? 0.78 : sabor === 'cumbia' && e.energia > 1 && !e.onda ? 0.92 : 1) * (noche ? 0.85 : 1) * (furia ? 1.14 : 1);
     // cuando truena un poder, la música baja y se tapa; bajo el agua también suena más opaca
     const hechizo = $('lcd').classList.contains('hechizo'), hondo = escena === 'mar' || lucha?.agua || pelea?.agua || $('lcd').classList.contains('bajoagua');
     motor.tono(hechizo ? 0.4 : 0.8, hechizo ? 900 : hondo ? 2600 : 18000);
