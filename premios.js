@@ -8,7 +8,8 @@ const ARTICULOS = [['gorra', 'Gorra', 15], ['mono', 'Moño', 15], ['fiesta', 'Fi
   ['brote', 'Brotecito', 20], ['mariposa', 'Mariposa', 25], ['boina', 'Boina', 30], ['corbata', 'Corbatita', 30], ['casco', 'Casco de obra', 35], ['antenitas', 'Antenitas', 35],
   ['conejo', 'De conejo', 40], ['helice', 'Hélice', 45], ['rana', 'De rana', 50], ['mochila', 'Mochila', 50], ['hongo', 'De hongo', 55], ['tutu', 'Tutú', 55],
   ['pirata', 'Pirata', 60], ['unicornio', 'Unicornio', 90, 12],
-  ['burro', 'Orejas de burro', 10], ['letrero', 'Letrero de popó', 12], ['calzon', 'Calzón de sombrero', 14], ['cono', 'Cono de vergüenza', 16], ['payaso', 'Payasito', 18], // para hacer el ridículo (ridiculo.js)
+  ['copete', 'Copete de galán', 45], ['bob', 'Bob francés', 50], ['melena', 'Melena de novela', 75], ['condesa', 'Peluca de condesa', 90], // pelucas (pelucas.js)
+  ['burro', 'Orejas de burro', 10], ['letrero', 'Letrero de popó', 12], ['calzon', 'Calzón de sombrero', 14], ['cono', 'Cono de vergüenza', 16], ['payaso', 'Payasito', 18], ['tubos', 'Tubos en el pelo', 15], // para hacer el ridículo (ridiculo.js)
   ['mariposas', 'Mariposas', 150], ['nubecita', 'Nubecita', 160], ['pollito', 'Pollito', 180], ['pececito', 'Pececito', 190], ['dron', 'Dron', 210], ['disco', 'Bola disco', 230],
   ['capaheroe', 'Capa de héroe', 250], ['planetas', 'Planetas', 280], ['jetpack', 'Jetpack', 300], ['fuego', 'Corona de fuego', 320], ['arcoiris', 'Arcoíris', 350], ['alasluz', 'Alas de luz', 400]]; // los de lujo se mueven solos (pro.js)
 // [id, nombre, precio, cromos necesarios]

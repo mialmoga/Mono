@@ -344,7 +344,7 @@
   }
   setInterval(() => {
     if (!audio) return;
-    const quiero = mudo || sabor === 'no' || document.hidden || audio.state !== 'running' ? null : cual();
+    const quiero = mudo || window.Espera?.oscuro || sabor === 'no' || document.hidden || audio.state !== 'running' ? null : cual();
     if (!motor) { if (!quiero) return; motor = crearMotor(audio); }
     if (!quiero && !escena && Date.now() < probando) return;
     if (quiero !== escena) {

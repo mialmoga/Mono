@@ -19,6 +19,7 @@ const Ridiculo = (() => {
     dibujo = new THREE.CanvasTexture(l); dibujo.colorSpace = THREE.SRGBColorSpace; return dibujo;
   }
   const PONER = {
+    tubos: o => Pelucas.poner('tubos', o),
     burro({ g, k, top, part, toon, G }) {
       part(g, new THREE.TorusGeometry(0.4 * k, 0.045, 6, 18), toon('#c8283c'), { p: [0, top - 0.1 * k, 0], r: [PI / 2, 0, 0], o: 0 });
       for (let i = 0; i < 5; i++) part(g, G.sph, toon('#4f4653'), { p: [Math.sin(i * 2.4) * 0.05, top + 0.05 + (i % 2) * 0.05, 0.14 - i * 0.07], s: [0.07 * k, 0.13 * k, 0.06 * k], r: [0.5, 0, Math.sin(i * 3) * 0.4], o: 0.02 });
@@ -80,7 +81,7 @@ const Ridiculo = (() => {
     if (!c || !s.nacida || ocupado() || s.durmiendo || accion || paseo.brio > 0.2) return;
     if (trae(s) === 'letrero') { const k = t % 13, u = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }; if (k > 7) c.grupo.rotation.y += PI * u((k - 7) / 0.7) + Math.sin(k * 5) * 0.12 * u((k - 7.7) * 3) * u((11.6 - k) * 3) + PI * u((k - 11.8) / 0.8); }
     if (!queja) queja = t + 6; const a = activo(s);
-    if (a && t > queja && $('panel').hidden) { queja = t + 45 + Math.random() * 30; decirVoz(alguno({ burro: ['hiaaa… digo, hola', 'no me jales la oreja'], letrero: ['¿qué traigo atrás?', '¿por qué se ríen?'], calzon: ['no es mío, eh', 'mínimo está limpio…'], cono: ['no alcanzo a rascarme', 'oigo el mar aquí'], payaso: ['honk honk…', 'no le veo la gracia'] }[a.a].concat(['no me veas…', `me faltan ${falta(s)}…`, `${a.de || 'ese'} me las paga`])), true, 'decepcion'); }
+    if (a && t > queja && $('panel').hidden) { queja = t + 45 + Math.random() * 30; decirVoz(alguno({ burro: ['hiaaa… digo, hola', 'no me jales la oreja'], letrero: ['¿qué traigo atrás?', '¿por qué se ríen?'], calzon: ['no es mío, eh', 'mínimo está limpio…'], cono: ['no alcanzo a rascarme', 'oigo el mar aquí'], payaso: ['honk honk…', 'no le veo la gracia'], tubos: ['ya casi estoy, cinco minutos', '¡se me zafó un tubo!'] }[a.a].concat(['no me veas…', `me faltan ${falta(s)}…`, `${a.de || 'ese'} me las paga`])), true, 'decepcion'); }
   }
 
   // --- Un favor en un solo teléfono: en el arcade, el que pierda hace el ridículo ---

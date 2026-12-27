@@ -98,16 +98,16 @@ const Facciones = (() => {
   function pintaOjo(iris, blanco, sueno, pupila, piel, lado) {
     const clave = [iris, blanco, sueno, pupila, sueno ? piel + lado : ''].join(); let m = hechos.get(clave); if (m) return m;
     if (hechos.size > 300) hechos.clear();
-    m = new THREE.ShaderMaterial({ vertexShader: VERT.replace('vP;', 'vP; varying float vCierre;').replace('vP = position;', 'vP = position; vCierre = length(modelViewMatrix[1].xyz)/length(modelViewMatrix[0].xyz);'), uniforms: { uIris: { value: new THREE.Color(iris) }, uParpado: { value: new THREE.Color(piel).multiplyScalar(0.86) }, uBlanco: { value: +blanco }, uSueno: { value: sueno ? 0.5 : 9 }, uLado: { value: lado }, uPupila: { value: ['redonda', 'rasgada', 'corazon', 'estrella'].indexOf(pupila) } },
-      fragmentShader: `varying vec3 vP; varying float vCierre; uniform vec3 uIris, uParpado; uniform float uBlanco, uSueno, uPupila, uLado;
+    m = new THREE.ShaderMaterial({ vertexShader: VERT.replace('vP;', 'vP; varying float vCierre;').replace('vP = position;', 'vP = position; vCierre = length(modelViewMatrix[1].xyz)/length(modelViewMatrix[0].xyz);'), uniforms: { uDil: { value: 1 }, uIris: { value: new THREE.Color(iris) }, uParpado: { value: new THREE.Color(piel).multiplyScalar(0.86) }, uBlanco: { value: +blanco }, uSueno: { value: sueno ? 0.5 : 9 }, uLado: { value: lado }, uPupila: { value: ['redonda', 'rasgada', 'corazon', 'estrella'].indexOf(pupila) } },
+      fragmentShader: `varying vec3 vP; varying float vCierre; uniform vec3 uIris, uParpado; uniform float uBlanco, uSueno, uPupila, uLado, uDil;
       float en(float d, float r){ return 1.0 - smoothstep(r - 0.035, r + 0.035, d); }
       void main(){ vec2 p = vP.xy; float R = mix(1.0, 0.70, uBlanco); vec2 q = (p - vec2(0.0, -0.03*uBlanco))/R; float k = length(q);
         vec3 ir = mix(uIris*0.22, uIris*1.15 + 0.04, smoothstep(0.55, -0.75, q.y)); ir += uIris*0.55*en(length((q - vec2(0.0, -0.62))*vec2(0.75, 1.5)), 0.30); // luz de abajo
         float an = atan(q.y, q.x); ir *= 0.90 + 0.30*smoothstep(0.35, 0.8, k)*(0.5 + 0.5*sin(an*17.0 + sin(an*5.0)*2.0)); ir += (uIris*0.5 + 0.06)*en(abs(k - 0.70), 0.03)*smoothstep(0.35, -0.6, q.y); // rayitos y aro de luz
         ir = mix(ir, uIris*0.07, smoothstep(0.80, 0.93, k));
-        float t = mix(0.60, 0.50, uBlanco), pu; vec2 a = q/t;
+        float t = min(mix(0.60, 0.50, uBlanco)*uDil, 0.78), pu; vec2 a = q/t;
         if(uPupila < 0.5) pu = en(k, t);
-        else if(uPupila < 1.5) pu = en(length(q*vec2(2.3, 0.95)), t*1.15);
+        else if(uPupila < 1.5) pu = en(length(q*vec2(2.3/uDil, 0.95)), mix(0.60, 0.50, uBlanco)*1.15);
         else if(uPupila < 2.5){ a = a*0.95 + vec2(0.0, 0.12); float b = a.y - 0.62*sqrt(abs(a.x)); pu = en(sqrt(a.x*a.x + b*b), 0.86); }
         else { float w = abs(mod(atan(a.x, a.y) + 0.6283, 1.2566) - 0.6283); pu = en(length(a)*(cos(w) + 1.35*sin(w))*0.86, 1.0); }
         ir = mix(ir, uPupila > 1.5 ? mix(uIris, vec3(1.0), 0.72) : vec3(0.008, 0.007, 0.016), pu);
@@ -124,10 +124,15 @@ const Facciones = (() => {
   }
   const rayitas = l => [0.32, 0.72, 1.12].map((a, i) => [new THREE.ConeGeometry(0.13, 0.62 - i * 0.07, 5), { p: [l * Math.cos(a) * 1.2, Math.sin(a) * 1.2, 0.03], r: [0, 0, l * (a - Math.PI / 2 + (i - 1) * -0.1)], c: TINTA }]);
   const PESTANAS = { 1: junta(rayitas(1)), '-1': junta(rayitas(-1)), 0: junta([...rayitas(1), ...rayitas(-1)]) };
+  // La pupila de cada Mono: g.userData.pup (1 = normal). El material se comparte entre Monos, así que se avisa justo antes de dibujar
+  const viva = (m, g) => { m.onBeforeRender = () => { const u = m.material.uniforms?.uDil, v = g.userData.pup ?? 1; if (u && u.value !== v) { u.value = v; m.material.uniformsNeedUpdate = true; } }; };
+  // chueca: a las copias de copias les quedó una de cada tamaño
+  function mirar(ojos, v = 1) { ojos.forEach(g => g.userData.pup = v*(g.userData.chueca || 1)); }
+  function revivir(ojos, chueca) { ojos.forEach((g, i) => { g.traverse(o => { if (o.material?.uniforms?.uDil) viva(o, g); }); if (chueca) g.userData.chueca = i % 2 ? 0.55 : 1.3; }); mirar(ojos); }
   // rx, ry: medio ancho y medio alto; lado: -1, 0 o 1
   function ojo(part, g, F, { rx, ry, rz, blanco, lado, piel, solo }) {
     const almendra = F.mirada === 'almendra'; if (almendra) { rx *= 1.1; ry *= 0.84; }
-    part(g, lisa, pintaOjo(F.iris, blanco, F.mirada === 'sonolienta', F.pupila, piel, lado), { s: [rx, ry, rz], r: [0, 0, almendra ? lado * 0.24 : 0], o: blanco ? 0.018 : 0 });
+    const m = part(g, lisa, pintaOjo(F.iris, blanco, F.mirada === 'sonolienta', F.pupila, piel, lado), { s: [rx, ry, rz], r: [0, 0, almendra ? lado * 0.24 : 0], o: blanco ? 0.018 : 0 }); viva(m, g);
     if (F.mirada === 'pestanas' && (lado || solo)) part(g, PESTANAS[lado], PINTADO, { s: [rx, ry, Math.max(rx, 0.1)], o: 0 });
   }
 
@@ -137,5 +142,5 @@ const Facciones = (() => {
   const ROSA = rubor('#ff6f9c'), ROJA = rubor('#d42a5c');
   function chapitas(part, par, piel, sitios) { const h = new THREE.Color(piel).getHSL({}, THREE.SRGBColorSpace), m = (h.h > 0.86 || h.h < 0.06) && h.s > 0.3 ? ROJA : ROSA; return sitios.map(([x, y, z, k]) => part(par, lisa, m, { p: [x, y, z], s: [0.13 * k, 0.085 * k, 0.035], r: [0, Math.sign(x) * 0.4, 0], o: 0 })); }
 
-  return { de, heredar, CLAVES, cubo, CUERNOS, ala, PIE, MANO, huella, boca, ojo, chapitas };
+  return { de, heredar, CLAVES, cubo, CUERNOS, ala, PIE, MANO, huella, boca, ojo, chapitas, mirar, revivir };
 })();

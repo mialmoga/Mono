@@ -445,6 +445,21 @@ body:has(#device[data-material=elemento]) #pedal{text-shadow:0 1px 3px #000,0 0 
 .zangoloteo canvas{animation:zango .16s linear}
 @keyframes zango{25%{translate:4px -3px}50%{translate:-4px 2px}75%{translate:2px 3px}}
 .asomado .globo{top:13%;font-size:10px;z-index:4}
+/* para que le hagas caso */
+.piedrita{position:absolute;left:0;top:0;width:19px;height:16px;background:#8d8a99;border:3px solid #2a2438;border-radius:55% 45% 50% 60%;box-shadow:inset -3px -3px #6a6678,inset 2px 2px #c4c1d0;pointer-events:none;z-index:3}
+.grieta{position:absolute;inset:0;pointer-events:none;z-index:2;transition:opacity .8s}#lcd .grieta svg{width:100%;height:100%;margin:0;shape-rendering:auto}.grieta path{fill:none;stroke-linejoin:round;stroke-linecap:round}
+#lcd #notita{position:absolute;left:12px;top:58px;z-index:3;width:132px;min-height:92px;padding:18px 9px 8px;border:0;border-radius:2px 2px 14px 2px;background:linear-gradient(#0000 0 0),var(--hoja);color:var(--tinta-n);font:700 14px/1.25 'Comic Sans MS','Chalkboard SE','Segoe Print',cursive;text-align:left;transform:rotate(var(--giro));box-shadow:2px 4px 0 rgba(20,16,40,.35);cursor:pointer;animation:pega .3s ease-out}
+#lcd #notita[hidden]{display:none}#notita span{display:block}#notita small{display:block;margin-top:5px;font-size:12px;text-align:right}
+#notita::before{content:'';position:absolute;left:36%;top:-7px;width:44px;height:15px;background:rgba(200,232,255,.8);transform:rotate(-4deg)}
+#cadenita{position:absolute;top:0;height:50%;width:22px;z-index:3;pointer-events:none;transform-origin:50% 0}#cadenita[hidden]{display:none}
+#cadenita i{position:absolute;left:50%;top:0;bottom:20px;width:8px;margin-left:-4px;background:radial-gradient(circle at 40% 35%,#fff6c8 0 1px,#e0b84a 1.6px 2.8px,#5a3d10 3.2px 3.9px,#0000 4px) 0 0/8px 8px}
+#cadenita b{position:absolute;left:50%;bottom:0;width:14px;height:20px;margin-left:-10px;background:linear-gradient(90deg,#ffe9a0,#d9a836 60%,#a87420);border:3px solid #2a1b0a;border-radius:7px 7px 9px 9px;box-sizing:content-box}
+#apagon{position:fixed;inset:0;z-index:90;width:100%;border:0;margin:0;padding:0;background:#000;cursor:pointer;font:inherit}#apagon[hidden]{display:none}
+#apagon small{position:absolute;left:0;right:0;bottom:16%;font-size:10px;color:#9a96b8;animation:sale 1s 5s both}
+.ojitos{position:absolute;left:0;right:0;top:42%;display:flex;justify-content:center;gap:20px;animation:sale .3s 2s both}
+.ojitos i{width:30px;height:38px;border-radius:50%;background:radial-gradient(circle at 62% 34%,#fff 0 4px,#0000 5px),radial-gradient(circle at 50% 54%,#0a0812 0 11px,#0000 12px),#cfcbe6;animation:guino 4.2s 2s infinite}
+@keyframes sale{from{opacity:0}}@keyframes guino{0%,44%,50%,56%,100%{scale:1 1}47%,53%{scale:1 .06}}
+@keyframes pega{from{scale:1.5;opacity:0}}
 #guardame{position:absolute;left:5%;right:5%;bottom:22%;z-index:6;background:#fffbe8;color:#2a3519;border:3px solid #2a3519;border-radius:12px;padding:10px;font-size:9px;line-height:1.7}
 #guardame p{margin:0 0 8px}#guardame button{margin:0 5px}#ultimorespaldo{font-size:8px;margin:4px 0}
 

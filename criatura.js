@@ -224,6 +224,7 @@ const Criaturas = (() => {
     corona: { '#ffcc22': 'metal', '#e0457b': 'cristal' }, casco: { '*': 'metal' }, vikingo: { '#f7f3e3': 'mate', '*': 'metal' }, laurel: { '#ffd93d': 'metal', '*': 'mate' }, halo: { '*': 'perla' },
     collar: { '#ffcc22': 'metal', '#ffe14d': 'metal', '#3df0c0': 'cristal' }, santa: { '*': 'peluche' }, bufanda: { '*': 'peluche' }, orejas: { '*': 'peluche' }, conejo: { '*': 'peluche' }, alas: { '*': 'peluche' }, tutu: { '*': 'peluche' },
     burro: { '*': 'peluche' }, calzon: { '*': 'mate' }, payaso: { '#ff2d3f': 'gomita', '*': 'peluche' }, letrero: { '*': 'mate' },
+    copete: { '*': 'gomita' }, bob: { '#ffcc22': 'metal', '#3df0c0': 'cristal', '*': 'mate' }, melena: { '*': 'mate' }, condesa: { '#ff7fb0': 'gomita', '*': 'mate' }, tubos: { '#6b3f2a': 'mate', '*': 'gomita' },
     boina: { '*': 'mate' }, gorra: { '*': 'mate' }, chistera: { '*': 'mate' }, chef: { '*': 'mate' }, paja: { '*': 'mate' }, pescador: { '*': 'mate' }, charro: { '#ffcc22': 'metal', '*': 'mate' }, pirata: { '*': 'mate' }, bruja: { '#ffcc22': 'metal', '*': 'mate' }, catrina: { '*': 'mate' },
     capa: { '#ffcc22': 'metal', '*': 'mate' }, mochila: { '*': 'mate' }, parche: { '*': 'mate' }, bigote: { '*': 'peluche' }, brote: { '*': 'mate' }, flor: { '*': 'mate' }, guirnalda: { '*': 'mate' }, mono: { '*': 'perla' }, corbata: { '*': 'perla' },
     hongo: { '*': 'gomita' }, antenitas: { '#44405a': 'metal', '*': 'gomita' }, diadema: { '#c9c6d8': 'metal', '*': 'gomita' }, rana: { '#62bf5a': 'gomita' }, mariposa: { '#241838': 'mate', '*': 'cristal' }, unicornio: { '*': 'perla' }, cuernos: { '*': 'mate' }, audifonos: { '#c9c6d8': 'metal' }
@@ -240,6 +241,7 @@ const Criaturas = (() => {
     // gorros y lentes siguen a la cabeza
     if (testa && !['bufanda', 'collar', 'capa', 'alas', 'corbata', 'mochila', 'tutu', 'letrero', ...Pro.CUERPO].includes(id)) { testa.add(g); g.position.y = -testa.position.y; }
     else if (testa?.scale.x > 1) g.scale.set(testa.scale.x * 0.96, 1, testa.scale.x * 0.96); // lo del cuello se ensancha con la cabezota
+    if (Pelucas.es(id)) return Pelucas.poner(id, { g, f, k, top, toon, ojos, testa });
     if (Ridiculo.es(id)) return Ridiculo.poner(id, { g, f, k, top, part, toon, G, ojos, testa });
     if (Pro.es(id)) return Pro.poner(id, { g, f, k, top, part, toon, borde, G, ojos });
     const cono = (r, h, c, x, y, z, rz = 0) => part(g, new THREE.ConeGeometry(r, h, 8), toon(c), { p: [x, y, z], r: [0, 0, rz], o: 0 })

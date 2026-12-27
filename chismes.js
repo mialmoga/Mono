@@ -12,7 +12,7 @@ window.Chismes = (() => {
     for (const k in f) if (![...Juego.todas, ...Juego.caja].some(m => String(m.id) === k)) delete f[k];
     if (vengo) anotar('vengo', e, otro); else if (v === 3 || v > 3 && v % 5 === 0) anotar('racha', e, otro, v); else if (v === -3 || v < -3 && v % 5 === 0) anotar('salado', e, otro, -v); else if (Math.random() < 0.5) anotar(gane ? 'gano' : 'perdio', e, otro); else guardarBolsa();
   }
-  const apodo = e => { const v = bolsa.fama?.[e.id] || 0, c = Ridiculo.activo(e); if (e.muerta) return 'el fantasma'; if (c) return { burro: 'el orejón', letrero: 'el del letrerito', calzon: 'el del calzón', cono: 'cabeza de lámpara', payaso: 'el payasito' }[c.a]; if ((bolsa.torneo || 0) >= RIVALES.length) return 'el campeón'; return v >= 10 ? 'la leyenda' : v >= 5 ? 'el invencible' : v >= 3 ? 'el picudo' : v <= -5 ? 'el saladísimo' : v <= -3 ? 'el salado' : ''; };
+  const apodo = e => { const v = bolsa.fama?.[e.id] || 0, c = Ridiculo.activo(e); if (e.muerta) return 'el fantasma'; if (c) return { burro: 'el orejón', letrero: 'el del letrerito', calzon: 'el del calzón', cono: 'cabeza de lámpara', payaso: 'el payasito', tubos: 'cabeza de tubos' }[c.a]; if ((bolsa.torneo || 0) >= RIVALES.length) return 'el campeón'; return v >= 10 ? 'la leyenda' : v >= 5 ? 'el invencible' : v >= 3 ? 'el picudo' : v <= -5 ? 'el saladísimo' : v <= -3 ? 'el salado' : ''; };
 
   // Doña Pico exagera, Don Musgo no cree en nadie y Tita es fan
   const DICE = {

@@ -8,6 +8,8 @@ const GESTOS = {
   estirarse: [1.8, (p, k) => { const s = sube(k); p.sy += s * 0.28; p.sx -= s * 0.1; p.brazo(0, s * 2, k); p.ojos = 1 - s * 0.8; }],
   bailar: [3, (p, k) => { const w = Math.sin(k * PI2 * 4); p.x += w * 0.28; p.rz += w * 0.22; p.ladea = -w * 0.3; p.y += Math.abs(Math.sin(k * PI2 * 8)) * 0.18; p.brazo(0, 1 + w, k); p.pasos = 1; p.boca = 'smile'; }],
   enojo: [1.7, (p, k) => { p.x += Math.sin(k * 90) * 0.04; p.sy -= 0.08; p.cabeceo = 0.25; p.ojos = 0.45; p.pasos = 1; p.boca = 'sad'; p.brazo(0, -0.4, k); }],
+  impaciente: [2.2, (p, k) => { const s = Math.min(1, sube(k) * 2.5); p.cabeceo = -0.22 * s * (k < 0.45 ? 1 : 0.2); p.ladea = 0.2 * s; p.ojos = k < 0.45 ? 0.5 : 0.7; p.sy += Math.max(0, Math.abs(Math.sin(k * 34)) - 0.7) * 0.05; p.pasos = 1; p.boca = 'flat'; p.brazo(0, 0.9, k); }], // ojos en blanco y taconeo
+  lanzar: [0.9, (p, k) => { p.brazo(1, k < 0.35 ? 2.6 * k / 0.35 : 2.6 - 3.4 * Math.min(1, (k - 0.35) / 0.2), 0.5); p.ry += k < 0.35 ? -0.35 * k / 0.35 : 0.3 * sube((k - 0.35) / 0.65); p.sy += k < 0.35 ? -0.06 : 0.06 * sube(k); p.boca = 'open'; }],
   maroma: [1.1, (p, k) => { p.y += sube(k) * 0.85; p.rx += k * PI2; p.ojos = 0.2; p.boca = 'open'; }],
   trompo: [1, (p, k) => { p.ry += k * PI2 * 2; p.y += sube(k) * 0.3; p.brazo(0, 1.4, k); }],
   sorpresa: [1, (p, k) => { p.y += sube(k * 1.6) * 0.5; p.sy += sube(k * 2) * 0.12; p.ojos = 1.45; p.boca = 'open'; }],
@@ -102,13 +104,20 @@ function andarFuera(m, e, x, z, w, b, gira, escala = 1) {
   const resp = Math.sin(t * 2.5 + (e.semilla % 7)) * 0.03, alto = vuela ? 0.22 + Math.sin(t * 3) * 0.04 : 0;
   g.position.set(x, (p.y + alto) * escala, z); g.rotation.set(p.rx, gira + p.ry, p.rz); g.userData.base ??= g.scale.clone(); const s = g.userData.base;
   g.scale.set(s.x * escala * (1 + p.sx - resp / 2), s.y * escala * (1 + p.sy + resp), s.z * escala * (1 + p.sx - resp / 2));
-  const ojos = (t + e.semilla % 5) % 3.4 < 0.13 ? 0.1 : p.ojos ?? 1; m.ojos.forEach(o => o.scale.y = ojos);
+  const ojos = (t + e.semilla % 5) % 3.4 < 0.13 ? 0.1 : p.ojos ?? 1; m.ojos.forEach(o => o.scale.y = ojos); Facciones.mirar(m.ojos, luzPupila());
   const boca = p.boca || 'smile'; for (const k in m.boca) m.boca[k].visible = k === boca;
   m.brazos.forEach(k => k.g.rotation.z = k.base + k.ph * (p.colgar || 0) + (p.vaiven || 0) * Math.sin(w) + Math.sin(t * 2.6 + k.ph) * 0.08);
   m.alas.forEach(k => k.g.rotation.y = k.sx * (0.5 + Math.sin(t * 16) * 0.6)); if (m.cola) m.cola.rotation.y = Math.sin(t * 4) * 0.35;
   articula(m, p, b > 0.1); return p;
 }
-let xAntes = 0;
+// Pupilas: chiquitas con sol, grandes de noche, enormes con comida o cariños, y un puntito del susto
+const luzPupila = () => ({ noche: 1.42, tarde: 1.05 }[$('lcd').dataset.hora] ?? 0.72);
+let pupila = 1, xAntes = 0;
+function cuadroPupila(s) {
+  const n = gesto?.n, k = gesto ? t - gesto.t0 : 9, a = accion?.id;
+  const meta = n === 'sorpresa' && k < 0.9 ? 0.36 : n === 'enojo' || n === 'berrinche' || n === 'impaciente' ? 0.62 : a === 'comer' || !$('comidas').hidden ? 1.6 : a === 'mimo' || a === 'jugar' ? 1.55 : ['cosquillas', 'mariposa', 'festejo', 'curioso'].includes(n) ? 1.32 : luzPupila();
+  pupila += (meta - pupila) * (meta < 0.5 ? 0.4 : 0.12); Facciones.mirar(c.ojos, pupila + (s.muerta ? 0 : Math.sin(t * 2.2) * 0.012));
+}
 function cuadroAnima() {
   const s = Juego.s;
   if (ocupado()) globo?.remove();
@@ -159,6 +168,7 @@ function cuadroAnima() {
   if (t < hablando) { p.cabeceo += Math.sin(t * 28) * 0.07; g.scale.y += Math.abs(Math.sin(t * 14)) * 0.03; }
   g.scale.x += p.sx; g.scale.z += p.sx; g.scale.y += p.sy;
   if (p.ojos !== null) c.ojos.forEach(o => o.scale.y = p.ojos);
+  cuadroPupila(s);
   const boca = t < hablando ? (Math.sin(t * 28) > 0 ? 'open' : 'smile') : p.boca;
   if (boca && c.boca[boca]) for (const k in c.boca) c.boca[k].visible = k === boca;
   c.brazos.forEach(b => { const lado = b.ph > 0 ? 1 : 0; if (p.brazos[lado]) b.g.rotation.z = b.base + b.ph * p.brazos[lado]; });
