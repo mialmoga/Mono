@@ -595,7 +595,7 @@ function cripto(dt){
     u.value=40*exp(-t*.6)-.35*ss(4,9,t);U.uCen.value.set(B.p.x,B.p.z);
     B.sec=ss(3.2,12.5,t);for(let j=0;j<8;j++)K.ret[j]=ss(.2+.045*K.orden[j],.62+.045*K.orden[j],B.sec);
     if(t>12.6){K.m='tun';K.t=0;u.value=-1;botones()}
-  }else if(K.m==='tun'){K.dias=min(3285,exp(t*.55))}
+  }else if(K.m==='tun'){K.dias=K.desde?max(0,Date.now()-K.desde)/864e5:min(3285,exp(t*.55))}
   else if(K.m==='gota'){
     const c=t-.55;gota.visible=c<0;gota.position.set(U.uCen.value.x,max(.1,.3+4*(1-(t/.55)**2)),U.uCen.value.y);
     if(c>=0){if(c-dt<0)U.uOnda.value=0;u.value=.25+1.5*Math.pow(c,1.65);
@@ -613,7 +613,7 @@ const baraja=()=>K.orden.sort(()=>Math.random()-.5);
 function seca(){if(K.m!=='agua')return;K.m='seca';K.t=0;baraja();met=null;B.fase=0;cambia('busca');botones()}
 function moja(x,z){if(K.m!=='tun')return;K.m='gota';K.t=0;baraja();U.uCen.value.set(x,z);botones()}
 function botones(){const a=K.m==='agua',b=$('bSeco');$('bAlga').hidden=$('bNadar').hidden=!a;b.disabled=K.m==='seca'||K.m==='gota';b.textContent={agua:'Secar',seca:'Secando…',tun:'Echar gota',gota:'Reviviendo…'}[K.m]}
-const lapso=d=>d<60?floor(d)+(d<2?' día':' días'):d<730?floor(d/30.4)+' meses':floor(d/365)+' años';
+const lapso=d=>d<1/1440?'recién seco':d<1/24?floor(d*1440)+' min':d<1?floor(d*24)+(d<1/12?' hora':' horas'):d<60?floor(d)+(d<2?' día':' días'):d<730?floor(d/30.4)+' meses':floor(d/365)+' años';
 function mundo(dt){
   for(const f of fil)for(const c of f.cel)if(c.crece&&B.t>c.crece){c.F[c.i]=min(1,c.F[c.i]+dt/12);if(c.F[c.i]>=1)c.crece=0}
   for(let i=bolas.length-1;i>=0;i--){const b=bolas[i];b.esc=min(1,b.esc+dt*2);

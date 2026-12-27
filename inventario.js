@@ -80,6 +80,7 @@ function pintarCosas() {
     titulo(`Accesorios ${mios} de ${ARTICULOS.length}`), rejilla(accs),
     titulo(`Muebles ${casa} de ${MUEBLES.length}`), rejilla(muebles),
     titulo('Fondos'), rejilla(fondos),
+    titulo('Tapices'), rejilla(Tapices.LISTA.map(([id, nombre, precio]) => ficha(Tapices.mini(id), nombre, Tapices.tiene(id) ? Tapices.puesto() === id ? 'Puesto' : 'Poner' : `Tienda $${precio}`, !Tapices.tiene(id), Tapices.tiene(id) ? () => { Tapices.poner(id); pintarCosas(); lcd(); } : null))),
     titulo(`Peces del mar ${Object.keys(bolsa.acuario || {}).length} de 8`), rejilla(window.Mar?.coleccion(ficha) || []),
     titulo('Poderes'), renglon(poderes),
     titulo('Combo Taquero'), renglon(`Tacos: ${cuantos('tacopastor')} de 3. MoNo-Colas: ${cuantos('monocola')} de 3. Dale los dos con menos de 10 minutos de diferencia.`),

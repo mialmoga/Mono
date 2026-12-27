@@ -38,6 +38,7 @@ window.Gotita = (() => {
     const s = Juego.s; let M = null, comidas = 0, fue = 'agua', luz_ = false; const azar = (a, b) => a + Math.random() * (b - a);
     // una sola luz para los dos: si está dormido o a oscuras aquí, allá también
     const alumbrar = () => {
+      M.K.desde = s.seco || Date.now(); // los días secos son los de verdad
       const va = Tardi.oscuro(s), duerme = s.durmiendo && !s.tun && M.K.m === 'agua'; if (!!M.C.oz !== va) f.contentDocument.getElementById('bLuz').click(); luz_ = va;
       if (duerme && !M.K.z) M.duerme(); if (!duerme && M.K.z) M.K.m === 'agua' ? M.despierta() : M.K.z = 0;
     };
@@ -51,7 +52,7 @@ window.Gotita = (() => {
       if (!M) {
         try { M = f.contentWindow?.tardi || null; } catch {} if (!M) return; comidas = M.B.comidas;
         const n = Math.round(s.n.comida / 100 * 190); while (M.com.length > n) M.com.splice(Math.floor(Math.random() * M.com.length), 1); for (let i = M.com.length; i < n; i++) { const x = azar(-0.58, 0.42); M.traga(x, Math.max(0, Math.min(1, (0.45 - x) * 0.85 + azar(-0.15, 0.15)))); } // llega con la panza que trae
-        if (s.tun) { M.K.m = 'tun'; M.K.t = Math.log(Math.max(1, (Date.now() - (s.seco || Date.now())) / 864e5)) / 0.55; M.B.sec = 1; M.K.ret.fill(1); M.U.uAgua.value = -1; M.botones(); } fue = M.K.m; alumbrar(); return;
+        if (s.tun) { M.K.m = 'tun'; M.K.t = 0; M.B.sec = 1; M.K.ret.fill(1); M.U.uAgua.value = -1; M.botones(); } fue = M.K.m; alumbrar(); return;
       }
       if (Juego.s !== s) return; const m = M.K.m;
       if (M.B.comidas > comidas) { Juego.comio(BOCADO * (M.B.comidas - comidas)); comidas = M.B.comidas; }

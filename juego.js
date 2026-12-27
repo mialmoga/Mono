@@ -58,8 +58,8 @@ const Juego = (() => {
   function despiertas(e, desde, hasta) { let n = 0; desde = Math.max(desde, hasta - 720 * 3.6e6); for (let x = desde; x < hasta; x += 9e5) if (!leTocaDormir(e, horaDe(x))) n += Math.min(9e5, hasta - x) / 3.6e6; return n; }
   let adelanto = 0; // en modo prueba su reloj corre más que el tuyo
   function despertar() { if (!s.durmiendo || s.tun) return; s.durmiendo = false; delete s.solo; delete s.oscuro; s.vela = 1.5; guardar(); }
-  // la luz del microscopio: a oscuras solo se duerme si ya le tocaba o anda cansado
-  function apagar() { s.oscuro = true; if (!s.durmiendo && !s.tun && (leTocaDormir(s, horaDe(Date.now())) || s.n.energia < 30)) { s.durmiendo = true; s.vela = 0; } guardar(); }
+  // la luz del microscopio: a oscuras solo se duerme si anda cansado
+  function apagar() { s.oscuro = true; if (!s.durmiendo && !s.tun && s.n.energia < 30) { s.durmiendo = true; s.vela = 0; } guardar(); }
   function prender() { if (s.durmiendo) despertar(); delete s.oscuro; guardar(); }
   // El cariño sube y baja despacio
   function querer(n) { s.cari = tope(s.cari + n); guardar(); }
@@ -79,7 +79,7 @@ const Juego = (() => {
     const n = s.n, k = (solito ? 0.2 : 1) * (combo ? 1 / 3 : 1), // si llevas rato fuera, todo se le acaba más despacio: aguanta dos días
       toca = leTocaDormir(s, hora);
     if (s.vela) s.vela = Math.max(0, s.vela - h);
-    if (!s.durmiendo && !s.vela && !atento && (toca || n.energia < 4)) { s.durmiendo = true; s.solo = 1; }
+    if (!s.durmiendo && !s.vela && !atento && (toca || n.energia < (agua && s.oscuro ? 30 : 4))) { s.durmiendo = true; s.solo = 1; }
     if (!s.durmiendo) s.cari = Math.max(5, s.cari - 0.2 * h * (s.cari / 50) * (s === g.criaturas[g.activa] ? 1 : 0.5));
     const p = perso(s), calma = p === 'tranquilo' ? 0.85 : 1;
     const antes = etapaEdad(s);
@@ -139,7 +139,7 @@ const Juego = (() => {
     curar() { if (!s.enfermo) return 'No está enfermo.'; s.enfermo = false; s.malT = 0; },
     jugar() { if (s.enfermo) return 'Se siente mal. Cúralo primero.'; if (s.n.energia < 8) return 'Está muy cansado para jugar.'; s.n.animo = tope(s.n.animo + (perso(s) === 'jugueton' ? 28 : 20)); s.n.energia -= 8; contar('jug'); },
     banar() { s.n.limpieza = 100; s.popos = 0; s.malT = 0; },
-    dormir() { if (s.tun) return 'Está seco. Le falta agua.'; if (s.durmiendo) despertar(); else { s.durmiendo = true; s.vela = 0; } }
+    dormir() { if (s.tun) return 'Está seco. Le falta agua.'; if (s.tipo === 'tardi') return void (s.oscuro || s.durmiendo ? prender() : apagar()); if (s.durmiendo) despertar(); else { s.durmiendo = true; s.vela = 0; } }
   };
   // Cada bocado: [id, nombre, precio, comida, energía, ánimo, limpieza, cuánto empalaga]
   function alimentar([, , , comida, energia, animo, limpieza, empalaga], favorita) {
