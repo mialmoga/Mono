@@ -11,7 +11,7 @@ window.Mudanza = (() => {
     for (const [k, max] of [['cupones', 1e6], ['combos', 1e5]]) if (entero(b[k], max)) bolsa[k] = Math.max(b[k], bolsa[k] || 0);
     for (const id of ['tacopastor', 'monocola']) if (entero(b.cosecha?.[id], 3)) bolsa.cosecha = { ...bolsa.cosecha, [id]: Math.max(b.cosecha[id], cuantos(id)) };
     if (Number.isFinite(b.combo) && b.combo > (bolsa.combo || 0)) bolsa.combo = Math.min(b.combo, Date.now() + 3 * 864e5);
-    for (const k of ['cupDia', 'infDia', 'clones', 'carreras', 'mesas', 'retos', 'pescas', 'peces', 'perlas']) { const d = b[k]; if (fecha(d?.f) && entero(d.n, 9999) && !(bolsa[k]?.f > d.f) && !(bolsa[k]?.f === d.f && bolsa[k].n >= d.n)) bolsa[k] = { f: d.f, n: d.n }; } // lo ya ganado hoy sigue contando
+    for (const k of ['cupDia', 'infDia', 'clones', 'carreras', 'mesas', 'retos', 'pescas', 'peces', 'perlas']) { const d = b[k]; if (fecha(d?.f) && entero(d.n, 9999) && !(bolsa[k]?.f > d.f) && !(bolsa[k]?.f === d.f && bolsa[k].n >= d.n)) bolsa[k] = { f: d.f, n: d.n, ...(k === 'clones' && Array.isArray(d.ids) && { ids: d.ids.filter(x => entero(x, 2 ** 53)).slice(0, 8) }) }; } // lo ya ganado hoy sigue contando
     for (const id of ['tacopastor', 'monocola']) if (fecha(b.comboDia?.[id]) && !(bolsa.comboDia?.[id] >= b.comboDia[id])) bolsa.comboDia = { ...bolsa.comboDia, [id]: b.comboDia[id] };
     for (const k of ['acuario', 'buceo']) for (const [id, n] of Object.entries(b[k] || {})) if (/^[a-z]{1,20}$/.test(id) && entero(n, 9999)) bolsa[k] = { ...bolsa[k], [id]: Math.max(n, bolsa[k]?.[id] || 0) };
     const w = b.pintura; if (w && entero(w.n) && entero(w.gano)) { const m = bolsa.pintura ??= { n: 0, gano: 0, monos: 6 }; m.n = Math.max(m.n, w.n); m.gano = Math.max(m.gano, w.gano); }

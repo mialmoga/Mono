@@ -2,7 +2,9 @@
 // e.clon = { g: qué tan copia es (1, 2, 3…), o: id de quien salió, de: su nombre, m: rarezas, mat: material raro, tono: cambio de color, gar: ya es garabato }
 window.Clones = (() => {
   const PRECIO = 60, HORA = 36e5, alguno = l => l[Math.floor(Math.random() * l.length)];
-  const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }, yaHoy = () => bolsa.clones?.f === hoy();
+  const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }, TOPE = 3;
+  // van: cuántos clones hoy; ids: a quién ya se le sacó copia hoy, y los recién salidos del frasco, que descansan hasta mañana
+  const deHoy = () => bolsa.clones?.f === hoy() ? { n: bolsa.clones.n || 0, ids: bolsa.clones.ids || [] } : { n: 0, ids: [] };
   const TITULO = ['Clon', 'Copia de copia', 'Copia de copia de copia', 'Ya ni se entiende'], titulo = g => TITULO[Math.min(3, g - 1)];
   const MAT = { metal: 'de metal', cristal: 'de cristal', perla: 'de perla' }, RARO = { ojo: 'con un ojo de más', tuerto: 'tuerto', brazo: 'con un brazo de más', unala: 'con una sola ala', cabezon: 'cabezón' };
   const lista = l => l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l.at(-1)}` : l[0] || '';
@@ -28,7 +30,7 @@ window.Clones = (() => {
     if (d.modo === 'sobreviviente') d.edad = Math.min(d.edad, 900);
     const id = crypto.getRandomValues(new Uint32Array(1))[0], inicio = C.gar ? 'desperte en un frazko. ¿kien soi? ¿i mi mano?' : C.g > 1 ? 'Desperté en un frasco. Otra vez. ¿O fue a otro?' : 'Desperté en un frasco. Afuera había alguien igualito a mí.';
     const aCaja = !Juego.hallar({ ...d, id, nacida: true, visto: Date.now(), cari: 40, clon: C, pens: Date.now(), n: { comida: 70, energia: 80, animo: 70, limpieza: 40 }, diario: [[Date.now(), +(d.edad || 0).toFixed(1), inicio]] }, false); if (aCaja) return null;
-    pagar(-PRECIO); bolsa.clones = { f: hoy(), n: 1 }; guardarBolsa(); const e = [...Juego.todas, ...Juego.caja].find(x => x.id === id); Chismes.anotar('clon', e); Tarjetero.revisar(); return { e, que };
+    const H = deHoy(); pagar(-PRECIO); bolsa.clones = { f: hoy(), n: H.n + 1, ids: [...H.ids, base.id, id] }; guardarBolsa(); const e = [...Juego.todas, ...Juego.caja].find(x => x.id === id); Chismes.anotar('clon', e); Tarjetero.revisar(); return { e, que };
   }
 
   // --- La pantalla del laboratorio ---
@@ -36,11 +38,11 @@ window.Clones = (() => {
   const pantalla = el('div'); pantalla.id = 'laboratorio'; pantalla.hidden = true; document.body.append(pantalla); let vivo = null;
   function cerrar() { if (vivo) { cancelAnimationFrame(vivo.cuadro); vivo.E.traverse(o => { if (o.isMesh && o.userData.mio) { o.geometry.dispose(); o.material.dispose(); } }); if (vivo.m) soltar(vivo.m.grupo); vivo = null; } pantalla.hidden = true; pantalla.replaceChildren(); }
   function abrir(base) {
-    const g = (base.clon?.g || 0) + 1, raro = chanceRaro(g), falta = yaHoy() ? 'Hoy ya clonaste a uno. La máquina se enfría hasta mañana.' : bolsa.monedas < PRECIO ? `Te faltan ${PRECIO - bolsa.monedas} monedas.` : Juego.todas.length >= Juego.MAX && Juego.caja.length >= 60 ? 'No cabe nadie más: ni en la guardería ni en la Caja.' : '';
+    const g = (base.clon?.g || 0) + 1, raro = chanceRaro(g), H = deHoy(), falta = H.n >= TOPE ? 'Ya van tres clones hoy. La máquina echa humo: hasta mañana.' : H.ids.includes(base.id) ? `${nombreDe(base)} ya estuvo hoy en el frasco. Mañana sí, o prueba con otro.` : bolsa.monedas < PRECIO ? `Te faltan ${PRECIO - bolsa.monedas} monedas.` : Juego.todas.length >= Juego.MAX && Juego.caja.length >= 60 ? 'No cabe nadie más: ni en la guardería ni en la Caja.' : '';
     const ODDS = [['Idéntico', 80 - raro], ['Sale raro', raro], ['Material precioso', 15], ['Mutante legendario', 5]].filter(x => x[1] > 0);
     Carta.cerrar(); pantalla.hidden = false;
     pantalla.replaceChildren(el('div', 'papelito', '', el('h1', '', 'LABORATORIO'), el('div', 'retr', '', retrato({ ...base, muerta: false })), el('p', '', g === 1 ? `Vas a sacarle copia a ${nombreDe(base)}. El original no se toca.` : `${nombreDe(base)} ya es una copia. Va a salir: ${titulo(g).toLowerCase()}.`),
-      ...ODDS.map(([x, n]) => { const r = el('div', 'odd', '', el('span', '', x), el('b', '', `${n}%`)); r.style.setProperty('--n', n + '%'); return r; }), ...(g === 3 ? [el('p', 'ojo', 'Ya casi no hay tinta: puede salir en garabato.')] : g > 3 ? [el('p', 'ojo', 'Sale en garabato, eso es seguro.')] : []), el('p', '', falta || `Cuesta ${PRECIO} monedas (tienes ${bolsa.monedas}). Uno al día.`),
+      ...ODDS.map(([x, n]) => { const r = el('div', 'odd', '', el('span', '', x), el('b', '', `${n}%`)); r.style.setProperty('--n', n + '%'); return r; }), ...(g === 3 ? [el('p', 'ojo', 'Ya casi no hay tinta: puede salir en garabato.')] : g > 3 ? [el('p', 'ojo', 'Sale en garabato, eso es seguro.')] : []), el('p', '', falta || `Cuesta ${PRECIO} monedas (tienes ${bolsa.monedas}). ${H.n === 2 ? 'Es el último de hoy.' : `Hoy te quedan ${TOPE - H.n}, de Monos distintos.`}`),
       el('div', 'botones', '', Object.assign(boton(`Clonar $${PRECIO}`, () => { const r = clonar(base); r ? maquina(r) : cerrar(); }, 'si'), { disabled: !!falta }), boton('Mejor no', () => { cerrar(); Tarjetero.refrescar(); }))));
   }
   const LETRERO = { igual: 'IDÉNTICO', raro: 'SALIÓ RARO', chido: '¡SALIÓ CHIDO!', legendario: '¡MUTANTE LEGENDARIO!' };
