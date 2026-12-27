@@ -101,17 +101,12 @@
     if (e.muerta) m.fantasma();
     if (pista !== 'mar') Mar.pecera(m, e);
     const g = new THREE.Group(), cuerpo = new THREE.Group(); g.add(cuerpo); escena.add(g);
-    const color = Magia.elemento(e).colores[0];
-    pon(cuerpo, new THREE.BoxGeometry(1.1, 0.28, 1.6), toon(color), 0, 0.36, 0);
-    pon(cuerpo, new THREE.BoxGeometry(0.7, 0.22, 0.45), toon(color), 0, 0.42, 0.95);
-    pon(cuerpo, new THREE.BoxGeometry(1.2, 0.1, 0.25), toon('#2a1b3e'), 0, 0.72, -0.85);
-    const ruedas = [];
-    for (const x of [-0.66, 0.66]) for (const z of [-0.55, 0.62]) { const r = pon(cuerpo, new THREE.CylinderGeometry(0.27, 0.27, 0.24, 9), toon('#2a1b3e'), x, 0.27, z); r.rotation.z = Math.PI / 2; ruedas.push(r); }
-    m.grupo.position.set(0, 0.46, -0.1); cuerpo.add(m.grupo);
+    const coche = Kartito.crear(e); cuerpo.add(coche.g);
+    m.grupo.position.set(0, coche.asiento, -0.16); cuerpo.add(m.grupo);
     const burbuja = pon(cuerpo, new THREE.IcosahedronGeometry(1.25, 1), Brillos.burbuja('#bfefff', 0.18), 0, 0.85, 0);
     burbuja.visible = false;
     const sombrita = pon(g, new THREE.CircleGeometry(0.95, 10), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.22 }), 0, 0.04, 0); sombrita.rotation.x = -Math.PI / 2;
-    return { m, g, cuerpo, ruedas, burbuja, sombrita };
+    return { m, g, cuerpo, ruedas: coche.ruedas, guia: coche.guia, burbuja, sombrita };
   }
 
   // --- La carrera ---
@@ -365,7 +360,7 @@
       k.cuerpo.position.y = k.y + (C.intro > 0 ? Math.sin(t * 30 + n) * 0.015 : 0);
       k.cuerpo.rotation.y = k.trompo > 0 ? k.trompo * 14 : k.carga > 0 ? -g * 0.45 : -g * 0.12;
       k.cuerpo.rotation.z = -g * 0.08; k.cuerpo.rotation.x = k.y > 0 ? -k.vy * 0.04 : 0;
-      k.ruedas.forEach(r => r.rotation.x += k.v * dt * 3);
+      k.ruedas.forEach(r => r.rotation.x += k.v * dt * 3); k.guia.forEach(r => r.rotation.y += (-g * 0.45 - r.rotation.y) * Math.min(1, dt * 12)); // las de adelante voltean con el volante
       k.burbuja.visible = k.escudo > 0;
       if (k.volador) k.m.alas.forEach(a => a.g.rotation.y = a.sx * (0.5 + Math.sin(t * (k.y > 0 ? 28 : 10)) * 0.6));
       if (k.turbo > 0 && Math.random() < 0.6) explotar(k.x - Math.sin(k.h) * 1.1, 0.5 + k.y, k.z - Math.cos(k.h) * 1.1, ['#ff8a2b', '#ffd93d'], 2, 1);
