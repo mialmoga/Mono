@@ -4,7 +4,7 @@ const Voces = (() => {
   // boca: por dónde resuena cada vocal (dos resonancias)
   const BOCA = { a: [820, 1300], o: [520, 920], u: [340, 760], e: [520, 1850], i: [330, 2350], m: [260, 900] };
   // cuerpo: [tono base, tamaño de la boca (más chico = más agudo), qué tan rasposo]
-  const CUERPO = { dino: [112, 0.80, 0.70], peludo: [150, 0.92, 0.50], pear: [128, 0.84, 0.45], wide: [118, 0.80, 0.42], cube: [105, 0.76, 0.40], tall: [215, 1.06, 0.22], blob: [300, 1.22, 0.12], gota: [330, 1.28, 0.10], gem: [390, 1.38, 0.08] };
+  const CUERPO = { tardi: [350, 1.32, 0.06], dino: [112, 0.80, 0.70], peludo: [150, 0.92, 0.50], pear: [128, 0.84, 0.45], wide: [118, 0.80, 0.42], cube: [105, 0.76, 0.40], tall: [215, 1.06, 0.22], blob: [300, 1.22, 0.12], gota: [330, 1.28, 0.10], gem: [390, 1.38, 0.08] };
   // cada sonido: [tono al empezar, en medio, al final, cuánto dura, pausa, raspa de más, aire, boca al empezar, boca al final, volumen]
   const SONIDOS_DE = {
     feliz: [[[1, 1.45, 1.25, .15, .05, -.1, .05, 'm', 'a', .9], [1.15, 1.75, 1.45, .2, 0, -.1, .05, 'u', 'a', 1]], [[1.1, 1.3, 1.6, .22, .04, 0, .05, 'm', 'e', 1]], [[1, 1.2, 1.1, .1, .04, 0, .05, 'm', 'o', .8], [1.1, 1.3, 1.2, .1, .04, 0, .05, 'm', 'a', .9], [1.3, 1.7, 1.5, .18, 0, -.1, .05, 'u', 'i', 1]]],

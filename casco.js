@@ -21,12 +21,12 @@ float fb(vec2 p){ return ru(p)*0.53 + ru(p*2.03 + 7.0)*0.27 + ru(p*4.1 + 3.0)*0.
 float caja(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
 float gl(float x, float w){ return exp(-x*x/(w*w)); }
 // 0 en la orilla y 1 en el centro, siguiendo las mismas esquinas que el CSS
-#if MAT > 27 && PIEZA == 0
+#if (MAT == 28 || MAT == 29) && PIEZA == 0
 float corte(vec2 P){ float s = abs(sin(P.x*3.14159*13.0/uTam.x)); return (1.0 - pow(s, 0.5))*(uEsqX < 50.0 ? 9.0 : 19.0)*smoothstep(0.79, 0.92, P.y/uTam.y); }
 #endif
 float borde(vec2 P){ float ry = P.y < uTam.y*0.5 ? uEsq2.x : uEsq2.y; float y = min(P.y, uTam.y - P.y), x = min(P.x, uTam.x - P.x);
   vec2 q = vec2(1.0 - x/uEsqX, 1.0 - y/ry); float u = 1.0 - (q.x > 0.0 && q.y > 0.0 ? length(q) : max(max(q.x, q.y), 0.0));
-#if MAT > 27 && PIEZA == 0
+#if (MAT == 28 || MAT == 29) && PIEZA == 0
   u -= corte(P)/ry;
 #endif
   return u; }
@@ -55,7 +55,7 @@ float orilla(vec2 P){ // 0 en el filo de la pieza
   return 1.0 - length(P - uTam*0.5)/(uTam.x*0.5);
 #endif
 }
-#if MAT > 27
+#if (MAT == 28 || MAT == 29)
 // --- Carcasa de fantasma: niebla con caritas, cadena, fueguitos y, al final, alas ---
 vec4 carita(vec2 P){ // x: el cuerpo, y: ojos y boca, z: solo los ojos
   vec2 q = P/vec2(62.0, 70.0); vec2 c = floor(q); float h = az(c + 3.7); if(h < 0.34) return vec4(0.0); vec2 f = (fract(q) - 0.5 - (vec2(az(c + 1.0), az(c + 8.0)) - 0.5)*0.34)*vec2(62.0, 70.0); float g = (az(c + 5.0) - 0.5)*0.7, t = 0.95 + 0.40*az(c + 9.0); f = vec2(f.x*cos(g) + f.y*sin(g), f.y*cos(g) - f.x*sin(g))/t;
@@ -85,7 +85,7 @@ float relE(vec2 P){
   vec3 v = vor(P/58.0 + 3.0); return min(v.y*11.0, 3.0) - v.x*5.0;
 #elif MAT == 24
   float co = rayita(vec2(P.x*0.060, P.y*0.013 + ru(P*0.02)*0.5), 0.0), mu = smoothstep(0.50, 0.60, fb(P*0.021 + 4.0)); return min(co*34.0, 3.6)*(1.0 - mu) + mu*(2.6 + (ru(P*0.45) + ru(P*0.9))*1.5);
-#elif MAT > 27
+#elif (MAT == 28 || MAT == 29)
   float hr = (fb(P*0.022) - 0.5)*3.0;
   #if PIEZA == 0
   if(uNiv > 1.5){ vec2 c = cadena(P); hr = mix(hr, 3.6*sqrt(clamp(-c.x/1.7, 0.0, 1.0)) + 0.6, 1.0 - smoothstep(-0.4, 0.4, c.x)) - 1.6*gl(c.x - 1.6, 1.4); if(c.y < 0.12) hr = 3.4*sqrt(clamp((0.12 - c.y)*1.6, 0.0, 1.0)); }
@@ -94,6 +94,8 @@ float relE(vec2 P){
   #endif
   #endif
   return hr;
+#elif MAT == 30
+  return (ru(P*0.012) - 0.5)*2.0;
 #elif MAT == 27
   float o = orilla(P) + (fb(P*0.03) - 0.5)*0.10; vec3 v = vor(P/27.0); return o < 0.13 ? (fb(P*0.12) - 0.5)*5.0 : o < 0.24 ? 0.0 : min(v.y*13.0, 4.0) - v.x*5.5;
 #else
@@ -120,7 +122,9 @@ vec3 emite(vec2 P){
   vec2 o = ojos(P); return mix(vec3(1.0,0.80,1.0), vec3(0.45,0.0,0.65), o.y)*o.x;
 #elif MAT == 26
   vec3 c = vec3(0.0); for(int i=0;i<3;i++){ float e = 9.0 + float(i)*8.0; vec2 q = P/e + float(i)*5.0; vec2 k = floor(q); float h = az(k + 0.5); vec2 f = abs(fract(q) - 0.5 - (vec2(az(k + 2.0), az(k + 4.0)) - 0.5)*0.6)*e; float s = step(0.86 + 0.02*float(i), h); c += mix(vec3(0.75,0.85,1.0), vec3(1.0,0.75,0.95), az(k + 6.0))*s*(gl(length(f), 0.7 + float(i)*0.35) + (i == 2 ? 0.8*gl(f.x*f.y, 0.8)*gl(length(f), 5.0) : 0.0)); } return c;
-#elif MAT > 27
+#elif MAT == 30
+  float bu = 0.0; for(int i=0;i<3;i++){ float e = 26.0 + 22.0*float(i); vec2 q = P/e + float(i)*3.7, k = floor(q); float h = az(k + 0.7); vec2 f = (fract(q) - 0.5 - (vec2(az(k + 2.0), az(k + 4.0)) - 0.5)*0.5)*e; float r = e*(0.10 + 0.14*h); if(az(k + 9.0) > 0.62) bu += gl(length(f) - r, 1.1)*0.7 + gl(length(f - vec2(-r, -r)*0.45), r*0.22)*0.8; } return vec3(0.8, 0.97, 1.0)*bu; // burbujitas
+#elif (MAT == 28 || MAT == 29)
   vec4 z = carita(P); vec3 c = vec3(0.70,1.0,0.94)*z.z*(CAPA == 1 ? 0.95 : 0.0); vec2 q = P/26.0; vec2 k = floor(q); float h = az(k + 0.9); vec2 f = (fract(q) - 0.5 - (vec2(az(k + 2.0), az(k + 4.0)) - 0.5)*0.6)*26.0; c += vec3(0.75,1.0,0.95)*step(0.80, h)*(gl(length(f), 1.1) + 0.35*gl(length(f), 4.0));
   float o = orilla(P); if(uNiv > 0.5) c += (MAT == 29 ? vec3(1.0,0.86,0.45) : vec3(0.35,1.0,0.86))*(gl(o - 0.05, 0.035)*0.65 + gl(o - 0.04, 0.10)*0.20);
   if(uNiv > 2.5) c += fuegos(P)*0.9; return c;
@@ -259,7 +263,15 @@ void main(){
     float hu = fb(P*0.014 + vec2(ru(P*0.018), ru(P*0.018 + 7.0))*1.6); col = vec3(0.022,0.012,0.045) + vec3(0.42,0.10,0.72)*pow(hu*1.25, 4.0)*0.95 + vec3(0.75,0.30,1.0)*gl(hu - 0.55, 0.018)*0.28; col *= 0.6 + 0.7*wr; col += vec3(0.55,0.22,0.95)*pow(1.0 - N.z, 1.8)*0.75; col *= mix(0.6, 1.0, ao); col += cuarto(r, 0.012)*(F + 0.10) + vec3(0.9,0.8,1.0)*sp*0.4;
   #elif MAT == 26
     vec2 z = (P - uTam*vec2(0.5, 0.60))/uTam.x; z = vec2(z.x*0.94 + z.y*0.34, (z.y*0.94 - z.x*0.34)*1.25); float d = length(z), an = atan(z.y, z.x) - log(d + 0.05)*2.4; float br = pow(0.5 + 0.5*cos(an*2.0), 2.2)*exp(-d*1.6), ne = fb(P*0.013 + 3.0), nb = fb(P*0.021 + 9.0); col = mix(vec3(0.02,0.015,0.08), vec3(0.10,0.06,0.30), ne); col += vec3(0.95,0.35,0.80)*pow(ne*1.25, 4.0)*0.75 + vec3(0.20,0.45,1.0)*pow(nb*1.25, 4.0)*0.85; col += mix(vec3(0.55,0.50,1.0), vec3(1.0,0.75,0.95), nb)*br*(0.45 + nb)*0.95; col += E; col *= 0.7 + 0.42*wr; col += vec3(0.50,0.45,1.0)*pow(1.0 - N.z, 1.8)*0.6; col *= mix(0.65, 1.0, ao); col += cuarto(r, 0.013)*(F + 0.09) + vec3(1.0)*sp*0.3;
-  #elif MAT > 27
+  #elif MAT == 30
+    { float f = 1.0 - N.z, lejos = 1.0 - smoothstep(0.0, 0.30, o); vec2 z = (P - uTam*0.5)/uTam; float pel = f*1.3 + z.x*0.9 - z.y*0.7 + fb(P*0.006)*1.5; vec3 ar = 0.5 + 0.5*cos(6.2831*(pel + vec3(0.0, 0.33, 0.67)));
+      col = mix(uC, vec3(1.0), 0.35)*(0.62 + 0.5*wr); col = mix(col, ar, 0.30 + 0.42*lejos); col += cuarto(r, 0.012)*(F*1.1 + 0.10) + vec3(1.0)*sp*0.7 + E*0.6;
+      a = 0.24 + 0.50*lejos*lejos + 0.30*f; a = max(a, gl(o - 0.03, 0.022)*0.92);
+  #if PIEZA != 0
+      a = min(1.0, a + 0.22);
+  #endif
+      a = clamp(a + max(0.0, fibra(cuarto(r, 0.012)) - 0.9)*0.7 + sp*0.6 + fibra(E)*0.35, 0.0, 0.96); }
+  #elif (MAT == 28 || MAT == 29)
     vec2 w = P*0.0115; vec2 gi = vec2(ru(w*2.1), ru(w*2.1 + 5.0))*1.9; float n1 = fb(w*1.25 + gi), n2 = fb(w*1.9 + gi.yx*1.3 + 11.0), n3 = fb(w*0.9 + gi*0.6 + 23.0), hebra = gl(n1 - 0.52, 0.022) + 0.6*gl(n2 - 0.47, 0.018); bool angel = MAT == 29;
     vec3 hondo = angel ? vec3(0.66,0.70,0.90) : vec3(0.025,0.17,0.22), medio = angel ? vec3(0.93,0.92,0.98) : vec3(0.22,0.62,0.63), claro = angel ? vec3(1.0,0.985,0.93) : vec3(0.82,0.99,0.95);
     col = mix(hondo, medio, smoothstep(0.28, 0.66, n1)); col = mix(col, claro, smoothstep(0.46, 0.76, n2)*0.80); col = mix(col, angel ? mix(uC, vec3(1.0), 0.62) : uC*0.92 + 0.06, smoothstep(0.44, 0.66, n3)*(angel ? 0.55 : 0.58)); col += claro*hebra*(angel ? 0.05 : 0.17);
@@ -337,7 +349,7 @@ void main(){
   { float z = 1.0 - smoothstep(-1.0, 1.0, caja(P - vec2(uTam.x*0.5, 63.0), vec2(uTam.x*0.5 - 15.0, 50.0), 14.0)); float y = mod(P.y - 13.0, 20.0) - 10.0; float s = caja(vec2(P.x - uTam.x*0.5, y), vec2(uTam.x*0.5 - 23.0, 5.5), 5.5); if(z > 0.0){ float g = 0.35 + 0.65*wr; vec3 go = (HUEVO ? uC*0.62 : vec3(0.10,0.10,0.13))*(g + 0.12) + cuarto(r, 0.2)*0.07; col = mix(col, mix(col*0.42, go, 1.0 - smoothstep(-0.5, 1.0, s)), z); } } // hule antiderrapante
 #endif
   col = max(col, 0.0); col = mix(col, 1.0 - exp(-col*1.35), smoothstep(0.75, 1.6, fibra(col))); col += (az(P*3.7) - 0.5)*0.008;
-  gl_FragColor = vec4(clamp(col, 0.0, 1.0)*al, al);
+  al *= a; gl_FragColor = vec4(clamp(col, 0.0, 1.0)*al, al);
 }`;
   // --- El taller: dibuja por rebanadas y sin prisa, para que un teléfono modesto no se trabe ni se rinda ---
   const VERSION = 5, raiz = document.documentElement, urls = {}, puestas = {};

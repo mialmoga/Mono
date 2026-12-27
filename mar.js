@@ -46,7 +46,7 @@
   const burbujasCasa = burbujas(casa, 9);
   let antes = 0;
   window.cuadroMarCasa = () => {
-    const s = Juego.s, enCasa = !ocupado() && s.nacida && !s.muerta && esAcuatico(s), dt = Math.min(0.1, t - antes); antes = t;
+    const s = Juego.s, enCasa = !ocupado() && s.nacida && !s.muerta && esAcuatico(s) && !Tardi.es(s), dt = Math.min(0.1, t - antes); antes = t;
     const combate = !!(lucha?.agua || pelea?.agua), aqui = enCasa || combate; // el mismo fondo sirve de arena
     pelea?.agua && pelea.modelos.forEach((m, i) => m.grupo.position.y += 0.2 + Math.sin(t * 2.4 + i * 2) * 0.1);
     casa.visible = aqui;
@@ -207,7 +207,7 @@
     if ((m.trae || '') === k) return;
     m.puesto?.removeFromParent(); m.puesto = ponerEquipo(m, k); m.trae = k;
   }
-  const pecera = (m, e) => { if (esAcuatico(e)) traje(m, 'pecera'); };
+  const pecera = (m, e) => { if (esAcuatico(e) && !Tardi.es(e)) traje(m, 'pecera'); };
 
   function entrar() {
     const P = pueblo;

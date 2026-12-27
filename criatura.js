@@ -333,7 +333,8 @@ const Criaturas = (() => {
     const colClasico = { piel: color(0, 0.7, 0.66), panza: color(0.06, 0.8, 0.86), acento: color(uno([0.1, 0.5, 0.85]), 0.75, 0.57) };
 
     let hecho; const F = finos(semilla, genes);
-    if (!genes && esClasica(semilla)) hecho = { ...clasica(tipo, al, uno, colClasico, F), col: colClasico };
+    if (tipoId === 'tardi') hecho = Tardi.cuerpo(semilla, { part, toon, zde, F });
+    else if (!genes && esClasica(semilla)) hecho = { ...clasica(tipo, al, uno, colClasico, F), col: colClasico };
     else {
       tipo.armar({ al, uno, col: {}, bola() {}, cono() {}, ojos() {} });
       hecho = cuerpo(semilla, genes || genesNuevos(semilla), F);
@@ -342,7 +343,7 @@ const Criaturas = (() => {
     const nombre = silaba() + silaba() + (r() < 0.3 ? silaba() : '');
 
     const { inner, piezas, col, cabeza } = hecho;
-    const forma = genes?.forma || (esClasica(semilla) ? tipo.id : rasgos(semilla).shape);
+    const forma = tipoId === 'tardi' ? 'tardi' : genes?.forma || (esClasica(semilla) ? tipo.id : rasgos(semilla).shape);
     // Normaliza tamaño para que todas quepan en pantalla y en la arena
     inner.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(inner);
@@ -351,7 +352,7 @@ const Criaturas = (() => {
     articular(inner, piezas, forma);
     const mats = materiales(semilla, genes); forrar(inner, piezas.testa, col.piel, mats); col.material = mats.m1;
     for (const k in piezas.boca) piezas.boca[k].visible = k === 'smile';
-    return { grupo, ...piezas, ponerAcc: id => accesorio(inner, piezas, cabeza, id), forma, semilla, tipo: tipo.nombre, tipoId: tipo.id, col, nombre: nombre[0].toUpperCase() + nombre.slice(1),
+    return { grupo, ...piezas, ponerAcc: id => accesorio(inner, piezas, cabeza, id), forma, semilla, tipo: forma === 'tardi' ? 'Tardígrado' : tipo.nombre, tipoId: forma === 'tardi' ? 'tardi' : tipo.id, col, nombre: nombre[0].toUpperCase() + nombre.slice(1),
       brotar() { // alas que salen al evolucionar
         const piel = toon('#' + new THREE.Color(col.piel).lerp(new THREE.Color('#ffffff'), 0.35).getHexString()), f = cabeza;
         for (const s of [-1, 1]) {
@@ -462,7 +463,7 @@ const Criaturas = (() => {
   }
   // «metal» o «cabeza de metal, cuerpo de gomita»
   function deQue(e, corto) {
-    if (e.clon?.gar) return 'garabato'; if (e.clon?.mat) return NOMBRE_MAT[e.clon.mat];
+    if (e.tipo === 'tardi') return corto ? 'gelatina' : 'agua y puro aguante'; if (e.clon?.gar) return 'garabato'; if (e.clon?.mat) return NOMBRE_MAT[e.clon.mat];
     const g = genesDe(e.semilla, e.tipo, e.genes), n = k => NOMBRE_MAT[g[k]], dos = ['peludo', 'dino', 'pear'].includes(g.forma);
     if (corto) return [...new Set([dos && n('m2'), n('m1'), n('m3')].filter(Boolean))].join(' + ');
     const l = [dos && g.m2 !== g.m1 ? `cabeza de ${n('m2')}, cuerpo de ${n('m1')}` : `cuerpo de ${n('m1')}`, g.m3 !== g.m1 && `detalles de ${n('m3')}`].filter(Boolean);
@@ -483,6 +484,7 @@ const Criaturas = (() => {
   const finos = (semilla, genes) => Facciones.de(azar(semilla ^ 0x63617261), genes), DE_FINOS = new Set(Facciones.CLAVES);
   const genesDe = (semilla, tipoId, genes) => { const g = genesBase(semilla, tipoId, genes); return { ...g, ...materiales(semilla, g), ...finos(semilla, g) }; };
   function genesBase(semilla, tipoId, genes) {
+    if (tipoId === 'tardi') return Tardi.genes(semilla);
     if (genes) return genes;
     if (!esClasica(semilla)) return genesNuevos(semilla);
     const r = azar(semilla), al = (a, b) => a + r() * (b - a), uno = l => l[Math.floor(r() * l.length)];
@@ -514,5 +516,5 @@ const Criaturas = (() => {
     return h;
   }
 
-  return { tipo: t => tipos.push(t), crear, genesDe, deQue, cruzar, huevo: col => Huevo.hacer(col), toon };
+  return { tipo: t => tipos.push(t), crear, genesDe, deQue, cruzar, huevo: col => col.tardi ? Tardi.huevo(col) : Huevo.hacer(col), toon };
 })();

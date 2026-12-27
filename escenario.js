@@ -5,7 +5,7 @@ const Escenario = (() => {
   // orilla: hasta dónde llega el piso · techado: ahí no cae la lluvia
   const LUGARES = {
     pradera: { n: 0, orilla: 5.6 }, playa: { n: 1, orilla: 3.1 }, bosque: { n: 2, orilla: 5 }, nieve: { n: 3, orilla: 5.4 }, cuarto: { n: 4, orilla: 3.2, techado: true }, espacio: { n: 5, orilla: 5.2, techado: true, oscuro: true },
-    azotea: { n: 6, orilla: 3.2 }, cueva: { n: 7, orilla: 4.4, techado: true, oscuro: true }, arena: { n: 8, orilla: 3.6 }, torneo: { n: 9, orilla: 3.8, techado: true }
+    azotea: { n: 6, orilla: 3.2 }, cueva: { n: 7, orilla: 4.4, techado: true, oscuro: true }, arena: { n: 8, orilla: 3.6 }, torneo: { n: 9, orilla: 3.8, techado: true }, gota: { n: 10, orilla: 4.6, techado: true }, seca: { n: 11, orilla: 4.6, techado: true }
   };
   const HORA = { dia: { alto: '#58aef0', bajo: '#d9f2ff', tinte: [1, 1, 1] }, tarde: { alto: '#7a68bd', bajo: '#ffbd86', tinte: [1.0, 0.84, 0.74] }, noche: { alto: '#141b4a', bajo: '#46539a', tinte: [0.36, 0.41, 0.72] } };
   const rgb = h => { const c = new THREE.Color(h).convertLinearToSRGB(); return new THREE.Vector3(c.r, c.g, c.b); };
@@ -122,6 +122,18 @@ const Escenario = (() => {
       { float k = max(uNoche, LUGAR == 9 ? 0.8 : uTarde*0.5); for(int i=0;i<2;i++){ float s = float(i)*2.0 - 1.0; vec2 o = vec2(s*4.9, 4.55), q = p - o; float a = atan(q.x, -q.y) + s*(0.72 + 0.16*sin(uT*0.7 + s)); c += vec3(1.0, 0.93, 0.70)*0.34*k*(1.0 - lin(0.07, 0.20, abs(a)))*lin(8.5, 0.5, length(q)); c = mix(c, vec3(1.0, 0.97, 0.82), en(length(q) - 0.26)*step(0.1, k)); } } // reflectores`
   ];
   PINTA[9] = PINTA[8];
+  // 10 la gota del tardígrado · 11 la misma, ya seca
+  PINTA[10] = PINTA[11] = `vec2 q = p - vec2(0.0, 1.9); float d = length(q*vec2(0.85, 1.0)); vec3 c;
+    #if LUGAR == 11
+      c = mix(vec3(0.97, 0.90, 0.72), vec3(0.72, 0.56, 0.38), lin(0.5, 5.5, d)); c *= 0.95 + 0.08*step(0.5, bRuido(p*1.3)); for(int i=0;i<3;i++){ float f = float(i), r = 2.6 + f*0.75 + 0.25*bRuido(q*0.8 + f*9.0); c = mix(c, vec3(0.62, 0.46, 0.30), en(abs(d - r) - 0.03)*0.5); } // las orillas que deja una gota al secarse
+    #else
+      c = mix(vec3(0.86, 0.99, 0.94), vec3(0.20, 0.62, 0.66), lin(0.3, 5.4, d)); c += vec3(0.10, 0.12, 0.06)*pow(max(0.0, sin(q.x*1.1 + q.y*0.6 + bRuido(p*0.6 + uT*0.10)*4.0)), 6.0)*(1.0 - lin(0.0, 4.0, d));
+      for(int i=0;i<4;i++){ float f = float(i), x = p.x*(0.94 - 0.2*mod(f, 2.0)) + p.y*(mod(f, 2.0) < 0.5 ? 0.35 : -0.42) + 0.28*sin(p.y*1.1 + f*2.0 + uT*0.25) - (f*2.35 - 3.9), s = p.y*1.7 + f; float w = 0.17 + 0.04*f*0.5, m = 1.0 - smoothstep(w, w + 0.05 + 0.05*mod(f + 1.0, 2.0), abs(x)); vec3 a = mix(vec3(0.34, 0.68, 0.30), vec3(0.56, 0.84, 0.40), step(0.0, x)); a = mix(a, vec3(0.20, 0.48, 0.24), step(abs(fract(s) - 0.5), 0.05)); a = mix(a, vec3(0.16, 0.45, 0.18), en(length(vec2(x, (fract(s + 0.5) - 0.5)*0.55)) - 0.07)); c = mix(c, a, m*0.62*lin(0.2, 2.0, abs(p.x))); } // filamentos de alga, célula por célula
+      for(int i=0;i<6;i++){ float f = float(i), h = bAzar(vec2(f, 3.0)), g = f*1.3 + uT*0.06*(h - 0.5); vec2 o = vec2(mod(h*17.0 + uT*(0.05 + 0.05*h), 9.0) - 4.5, 0.7 + 3.6*bAzar(vec2(f, 8.0)) + 0.12*sin(uT*0.7 + f)), z = p - o; z = mat2(cos(g), -sin(g), sin(g), cos(g))*z; float l = 0.42 + 0.2*h, e = abs(z.y) - 0.13*(1.0 - pow(min(1.0, abs(z.x)/l), 2.0)); if(abs(z.x) < l){ c = mix(c, vec3(0.45, 0.33, 0.10), en(e - 0.03)*0.6); c = mix(c, mix(vec3(0.98, 0.86, 0.45), vec3(0.80, 0.60, 0.22), step(0.5, fract(z.x*13.0))*step(0.03, abs(z.y))), en(e)*0.85); } } // diatomeas
+      for(int i=0;i<7;i++){ float f = float(i), h = bAzar(vec2(f, 21.0)), r = 0.07 + 0.14*h; vec2 z = p - vec2(h*9.0 - 4.5 + 0.1*sin(uT + f), mod(f*0.9 + uT*(0.16 + 0.12*h), 6.0) - 0.4); float b = length(z); c = mix(c, vec3(1.0), (en(abs(b - r) - 0.015) + en(length(z - vec2(-r, r)*0.4) - r*0.16))*0.75); }
+      { float b = d + 0.05*sin(atan(q.y, q.x)*3.0 + uT*0.6); c = mix(c, vec3(0.08, 0.30, 0.36), lin(3.7, 4.5, b)*0.75); c += vec3(0.75, 0.95, 1.0)*(1.0 - lin(0.0, 0.10, abs(b - 3.95)))*0.55; } // la orilla de la gota
+    #endif
+    `;
 
   // --- Piso de cada lugar ---
   const PISO = [
@@ -135,7 +147,10 @@ const Escenario = (() => {
     `{ vec2 g = q*1.7, k = floor(g), f = fract(g); float h = bAzar(k); c = mix(vec3(0.80, 0.47, 0.36), vec3(0.88, 0.56, 0.42), h); c *= 0.96 + 0.08*step(0.5, bRuido(q*6.0)); c *= 1.0 - 0.24*step(min(min(f.x, f.y), min(1.0 - f.x, 1.0 - f.y)), 0.03); c = mix(c, vec3(0.70, 0.62, 0.60), step(0.72, bRuido(q*0.8 + 4.0))*0.35); }`,
     `c = vec3(0.43, 0.34, 0.56)*mix(0.84, 1.10, floor(fb(q*1.1)*5.0 + 0.5)/5.0); { float n = abs(bRuido(q*0.9 + 3.0) - 0.5); float z = (1.0 - lin(0.012, 0.035, n))*lin(1.5, 2.4, r); c = mix(c, vec3(1.0, 0.48, 0.12)*(0.85 + 0.3*bRuido(q*3.0 + uT*0.6)), z); c += vec3(0.8, 0.22, 0.04)*(1.0 - lin(0.03, 0.12, n))*0.35*lin(1.5, 2.4, r); }`,
     `c = vec3(0.95, 0.80, 0.55)*mix(0.92, 1.05, floor(bRuido(q*1.1)*4.0 + 0.5)/4.0); c *= 1.0 - 0.09*step(0.88, bRuido(q*13.0)); { float d = length(q*vec2(0.86, 1.25)); c = mix(c, vec3(1.0, 0.97, 0.90), (1.0 - lin(0.035, 0.05, abs(d - 1.95)))*0.95); c = mix(c, vec3(1.0, 0.97, 0.90), (1.0 - lin(0.02, 0.035, abs(q.x)))*step(d, 1.95)*0.85); c = mix(c, vec3(0.93, 0.44, 0.30), (1.0 - lin(0.40, 0.42, d))*0.85); c = mix(c, vec3(1.0, 0.94, 0.84), 1.0 - lin(0.17, 0.19, d)); }`,
-    `{ vec2 g = q*1.25, k = floor(g), f = fract(g); float h = mod(k.x + k.y, 2.0); c = mix(vec3(0.95, 0.90, 0.95), vec3(0.70, 0.58, 0.80), h); c *= 0.97 + 0.06*step(0.5, abs(bRuido(q*2.2 + h*5.0) - 0.5)*8.0); c *= 1.0 - 0.14*step(min(min(f.x, f.y), min(1.0 - f.x, 1.0 - f.y)), 0.018); c += 0.10*step(abs(fract((q.x + q.y)*0.35) - 0.5), 0.10); } { float d = length(q*vec2(0.86, 1.25)); c = mix(c, vec3(0.74, 0.13, 0.26)*(0.95 + 0.07*step(0.5, bRuido(q*20.0))), 1.0 - lin(1.93, 1.95, d)); c = mix(c, vec3(1.0, 0.80, 0.36), 1.0 - lin(0.045, 0.06, abs(d - 1.86))); float a = atan(q.y*1.25, q.x*0.86), w = abs(mod(a + 1.5708 + 0.6283, 1.2566) - 0.6283); c = mix(c, vec3(1.0, 0.80, 0.36), step(d*(cos(w) + 1.35*sin(w)), 0.62)); }`
+    `{ vec2 g = q*1.25, k = floor(g), f = fract(g); float h = mod(k.x + k.y, 2.0); c = mix(vec3(0.95, 0.90, 0.95), vec3(0.70, 0.58, 0.80), h); c *= 0.97 + 0.06*step(0.5, abs(bRuido(q*2.2 + h*5.0) - 0.5)*8.0); c *= 1.0 - 0.14*step(min(min(f.x, f.y), min(1.0 - f.x, 1.0 - f.y)), 0.018); c += 0.10*step(abs(fract((q.x + q.y)*0.35) - 0.5), 0.10); } { float d = length(q*vec2(0.86, 1.25)); c = mix(c, vec3(0.74, 0.13, 0.26)*(0.95 + 0.07*step(0.5, bRuido(q*20.0))), 1.0 - lin(1.93, 1.95, d)); c = mix(c, vec3(1.0, 0.80, 0.36), 1.0 - lin(0.045, 0.06, abs(d - 1.86))); float a = atan(q.y*1.25, q.x*0.86), w = abs(mod(a + 1.5708 + 0.6283, 1.2566) - 0.6283); c = mix(c, vec3(1.0, 0.80, 0.36), step(d*(cos(w) + 1.35*sin(w)), 0.62)); }`,
+    // 10 fondo de la gota · 11 seco
+    `c = vec3(0.60, 0.86, 0.76)*mix(0.92, 1.06, floor(bRuido(q*0.9)*4.0 + 0.5)/4.0); { vec2 g = q*2.1, k = floor(g); float h = bAzar(k); vec2 f = fract(g) - 0.5 - (vec2(h, bAzar(k + 3.0)) - 0.5)*0.4; float w = 0.15 + 0.16*h, d = length(f); if(h > 0.35){ c = mix(c, vec3(0.42, 0.74, 0.40), 1.0 - smoothstep(w, w + 0.03, d)); c = mix(c, vec3(0.72, 0.93, 0.58), 1.0 - smoothstep(w*0.45, w*0.45 + 0.03, length(f + vec2(0.05, 0.04)))); } }`,
+    `c = vec3(0.93, 0.82, 0.62)*mix(0.92, 1.05, floor(bRuido(q*0.9)*4.0 + 0.5)/4.0); { vec2 k = floor(q*1.6), f = fract(q*1.6); float a = 9.0, b = 9.0; for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++){ vec2 v = vec2(float(i), float(j)), o = v + vec2(bAzar(k + v), bAzar(k + v + 7.0)) - f; float m = dot(o, o); if(m < a){ b = a; a = m; } else b = min(b, m); } c = mix(vec3(0.58, 0.42, 0.28), c, smoothstep(0.03, 0.08, sqrt(b) - sqrt(a))); }`
   ];
 
   // --- Lo que está cerca y tiene volumen ---
@@ -152,6 +167,13 @@ const Escenario = (() => {
       caja('#b9684a', 0.24, 0.7, 0.24, 0.62, 1.75, -0.2); for (let i = 0; i < 6; i++) humo.push([x + 0.62 * k, 2.12 * k, z - 0.2 * k, i / 6]); if (luz) { halo(-0.42, 0.62, 0.9, '#ffb84a', 1.5 * k); } }
     const foquitos = (x1, y1, z1, x2, y2, z2, n, cae, cs) => { en(0, 0); let a; for (let i = 0; i <= n; i++) { const u = i / n, x = x1 + (x2 - x1) * u, y = y1 + (y2 - y1) * u - Math.sin(u * Math.PI) * cae, z = z1 + (z2 - z1) * u; foco(cs[i % cs.length], [x, y - 0.05, z], 0.045, null, G.hoja); if (a) { const d = Math.hypot(x - a[0], y - a[1], z - a[2]); caja('#3a3040', d, 0.012, 0.012, (x + a[0]) / 2, (y + a[1]) / 2, (z + a[2]) / 2, [0, 0, Math.atan2(y - a[1], x - a[0])]); } a = [x, y, z]; if (luz && i % 2) halo(x, y - 0.05, z, cs[i % cs.length], 0.55); } };
 
+    if (id === 'gota') {
+      const tira = (x, z, n, k, a, b) => { en(x, z, k, 1); for (let i = 0; i < n; i++) L.pon(G.tubo, i % 2 ? a : b, [Math.sin(i * 0.8 + x) * 0.09, 0.13 + i * 0.25, 0], [0.1 - i * 0.004, 0.27, 0.1 - i * 0.004], [0, i, Math.cos(i * 0.8 + x) * 0.25]); sombra(x, z, 0.3 * k); };
+      for (const [x, z, n, k] of [[-2.35, -1.9, 9, 1.05], [-2.75, -2.6, 11, 1.2], [-1.9, -2.9, 7, 1], [2.45, -2.2, 10, 1.1], [2.95, -2.9, 12, 1.2], [1.85, -3.1, 6, 0.95]]) tira(x, z, n, k, '#5cc447', '#3f9a2c');
+      for (const [x, z, r] of [[-1.55, -1.95, 0.3], [2.0, -1.5, 0.24], [-2.9, -1.4, 0.36], [1.3, -2.8, 0.34]]) { en(x, z, 1); bola('#4fae3a', r, 0, r * 0.9, 0); for (let i = 0; i < 10; i++) { const a = i * 2.4, y = 1 - 1.7 * (i + 0.5) / 10, q = Math.sqrt(1 - y * y); bola(i % 2 ? '#a6e86a' : '#2f8a34', r * 0.24, Math.sin(a) * q * r * 0.93, r * 0.9 + y * r * 0.93, Math.cos(a) * q * r * 0.93); } sombra(x, z, r * 1.1); }
+      for (const [x, z, a] of [[1.6, -1.3, 0.5], [-1.2, -2.6, -0.7], [2.9, -1.6, 1.2]]) { en(x, z, 1); L.pon(G.cristal, '#e8b84a', [0, 0.09, 0], [0.4, 0.09, 0.12], [0, a, 0]); L.pon(G.cristal, '#fbe6a0', [0, 0.13, 0], [0.26, 0.07, 0.05], [0, a, 0]); }
+    }
+    if (id === 'seca') for (const [x, z, k] of [[-2.2, -2.2, 1], [2.3, -2.4, 1.2], [-2.9, -3.1, 1.3], [1.7, -1.7, 0.7]]) { en(x, z, k); for (let i = 0; i < 4; i++) L.pon(G.hoja, i % 2 ? '#a8894a' : '#8a7040', [Math.sin(i * 1.6) * 0.16, 0.1 + i * 0.03, Math.cos(i * 1.6) * 0.1], [0.06, 0.24, 0.04], [0.9 * Math.cos(i), 0, 1.1 * Math.sin(i * 1.6)]); sombra(x, z, 0.3 * k); }
     if (id === 'pradera') { casita(-2.35, -4.3, 0.72, { pared: '#ffdc9e', zocalo: '#d8603a', techo: '#d9593a', puerta: '#2f8f9a', nieve: navidad }); planta(['bosque', 'arbol'], 2.75, -3.9, 1.35); planta(['bosque', 'arbol'], -3.35, -2.9, 1.2); planta(['bosque', 'arbol'], 1.7, -5, 1); planta(['bosque', 'roca'], 2.35, -2, 0.9); regar('bosque', 46, 1.15, 1.9, 5);
       en(0, 0); for (let i = 0; i < 7; i++) { const x = -3.4 + i * 0.32; caja('#fff6e4', 0.07, 0.34, 0.03, x + 3.5, 0.17, -3.2); } caja('#e9dcc4', 2.1, 0.04, 0.025, 1.05, 0.13, -3.2); caja('#e9dcc4', 2.1, 0.04, 0.025, 1.05, 0.26, -3.2); }
     if (id === 'playa') { planta(['playa', 'arbol'], -2.15, -1.9, 1.85); planta(['playa', 'arbol'], 2.5, -2.05, 1.5); regar('playa', 30, 1.05, 1.8, 2.7); en(1.35, -2.2, 0.95); tubo('#f5f0e6', 0.02, 0.9, 0, 0.45, 0); for (let i = 0; i < 10; i++) L.pon(G.hoja, i % 2 ? '#fff8ec' : '#ff7a5a', [Math.cos(i * 0.628) * 0.24, 0.86, Math.sin(i * 0.628) * 0.24], [0.28, 0.05, 0.12], [0, -i * 0.628, -0.3]); caja('#3fc1c9', 0.3, 0.015, 0.5, -0.35, 0.012, 0.2, [0, 0.3, 0]); sombra(1.35, -2.2, 0.5); en(-1.3, -2.1, 1.1); [[0, 0, 0.26], [0.17, 0, 0.17], [-0.17, 0, 0.17]].forEach(([x, , h]) => { tubo('#e2bd76', 0.085, h, x, h / 2, 0); L.pon(G.cono, '#d2a45c', [x, h + 0.05, 0], [0.1, 0.12, 0.1]); }); }
@@ -207,15 +229,15 @@ const Escenario = (() => {
     base.add(g); A = { g, u, uS, pinta, id, D }; cuadros = 0;
   }
   function quitar() { if (!A) return; base.remove(A.g); A.g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); A.pinta.dispose(); A = null; }
-  const cual = () => lucha ? lucha.lugar || 'arena' : pelea ? 'arena' : LUGARES[bolsa.fondo] ? bolsa.fondo : 'pradera';
+  const cual = () => lucha ? lucha.lugar || 'arena' : pelea ? 'arena' : Tardi.es(Juego.s) && !ocupado() ? Juego.s.tun ? 'seca' : 'gota' : LUGARES[bolsa.fondo] ? bolsa.fondo : 'pradera';
   const bajoAgua = () => $('lcd').classList.contains('bajoagua');
   function cuadro(t) {
     const fuera = mapa || pueblo || laber || carrera, agua = bajoAgua(), usa = !fuera && !agua && suelo.visible;
     suelo.material.visible = suelo.children[0].material.visible = !usa; base.visible = usa; $('lcd').classList.toggle('conEscenario', usa); $('lcd').classList.toggle('techado', usa && !!LUGARES[cual()].techado); if (!usa) return;
-    const clima = climaAhora(), nube = { nublado: 0.6, lluvia: 0.85, tormenta: 1 }[clima] || 0, k = [cual(), $('lcd').dataset.hora, nube, temporada()];
+    const clima = climaAhora(), nube = { nublado: 0.6, lluvia: 0.85, tormenta: 1 }[clima] || 0, enGota = ['gota', 'seca'].includes(cual()), k = enGota ? [cual(), 'dia', 0, 0] : [cual(), $('lcd').dataset.hora, nube, temporada()]; // la lámpara del microscopio no sabe de horas
     if (k.join() !== clave) { clave = k.join(); armar_(...k); }
     const v = lucha ? lucha.p.map(f => Math.round(f.vida)).join() : pelea ? String(pelea.visto) : ''; if (v !== vidas) { vidas = v; animo = 1; } animo = lucha && lucha.fin !== null || pelea?.fin ? 1 : Math.max(0.12, animo * 0.985); A.u.uAnimo.value = animo;
-    dormir += ((Juego.s.durmiendo && !ocupado() ? 1 : 0) - dormir) * 0.05; A.uS.value = dormir;
+    dormir += ((Juego.s.durmiendo && !Juego.s.tun && !ocupado() ? 1 : 0) - dormir) * 0.05; A.uS.value = dormir;
     if (cuadros++ % 3 === 0) { hoja.material = A.pinta; const antes = render.getRenderTarget(); render.setRenderTarget(lienzo); render.render(escP, camP); render.setRenderTarget(antes); }
   }
   // miniatura para la tienda y Mis cosas

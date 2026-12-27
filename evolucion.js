@@ -13,7 +13,7 @@
     irA(null); cerrar(); accion = null;
     const s = Juego.s, viejo = modelo(s), paso = Juego.evolucionar(); // se guarda de una vez: si cierras, no se pierde
     // a unos pocos sin alas les brotan al crecer
-    const alas = ['joven', 'adulto'].includes(paso.f) && !conAlas(s) && (s.semilla >>> 7) % 6 === 0;
+    const alas = !Tardi.es(s) && ['joven', 'adulto'].includes(paso.f) && !conAlas(s) && (s.semilla >>> 7) % 6 === 0;
     if (alas) { s.brote = true; Juego.guardar(); window.anotarDiario?.(s.id, '¡Le brotaron alas! Ahora vuela.'); }
     // y a otros pocos, aletas
     const aletas = ['joven', 'adulto'].includes(paso.f) && !conAlas(s) && !conAletas(s) && (s.semilla >>> 11) % 6 === 0;

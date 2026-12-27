@@ -129,6 +129,7 @@
     if (!caja.contains(e.target) || ocupado()) return; const s = Juego.s;
     if (asomo) { e.stopImmediatePropagation(); e.preventDefault(); atender(); return; }
     if (!s.nacida || !s.durmiendo || s.muerta) return;
+    if (s.tun) { e.stopImmediatePropagation(); Gotita.regar(); return lcd(); }
     e.stopImmediatePropagation();
     if (Date.now() - medio < 5000) { medio = 0; Juego.despertar(); hacerGesto('bostezo'); decirVoz(alguno(['¿mmm? ¿qué pasó?', 'aaaum… ya voy']), true, 'sueno'); lcd(); }
     else { medio = Date.now(); emitir('z', 0.4, 2); voz('dormido'); decir('Shhh… toca otra vez para despertarlo.'); lcd(); }

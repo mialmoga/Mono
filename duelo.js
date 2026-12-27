@@ -14,6 +14,7 @@ const poderTotal = e => Juego.STATS.reduce((a, k) => a + (e[k] || 0), 0);
 // Por qué estos dos no pueden jugarse algo en serio (null si sí pueden)
 function sinDuelo(mio, suyo) {
   if (mio.id === suyo.id) return 'Es el mismo Mono.';
+  if (mio.tipo === 'tardi' || suyo.tipo === 'tardi') return 'A un tardígrado no hay cómo matarlo. Ya lo intentó el espacio.';
   if (mio.muerta || suyo.muerta) return 'Un fantasma no puede pelear a muerte.';
   if (mio.modo !== suyo.modo) return `Solo ${mio.modo === 'eterno' ? 'eterno con eterno' : 'sobreviviente con sobreviviente'}. Elige otro Mono o rechaza.`;
   if (veterano(mio) !== veterano(suyo)) return veterano(suyo) ? 'Ese reto es de Veteranos (10 días o más).' : 'Ese reto es de Novatos (menos de 10 días).';

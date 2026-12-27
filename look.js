@@ -5,12 +5,12 @@ const PLACA = 'data:image/svg+xml,' + encodeURIComponent("<svg xmlns='http://www
 let limpio = false, material = 'brillante';
 try { { let v = localStorage.getItem('mono-limpio'); if (v === null) localStorage.setItem('mono-limpio', v = Juego.todas.some(e => e.nacida) ? '0' : '1'); limpio = v === '1'; } const m = localStorage.getItem('mono-carcasa'); if (m in MATERIALES) material = m; } catch {}
 // Carcasa especial: la de su elemento, solo para los raros (cuerpo de metal, cristal o perla, o los que nacen dorados, sombra o brillantes)
-const DE_ELEMENTO = { fuego: 'lava', agua: 'agua viva', rayo: 'plasma', hielo: 'glaciar', planta: 'selva', sombra: 'obsidiana', cosmico: 'galaxia', cristal: 'geoda', alma: 'fantasma' };
-const esRaro = e => { if (!e.nacida) return false; const g = Criaturas.genesDe(e.semilla, e.tipo, e.genes); return !!g.raro || ['metal', 'cristal', 'perla'].includes(g.m1); };
+const DE_ELEMENTO = { fuego: 'lava', agua: 'agua viva', rayo: 'plasma', hielo: 'glaciar', planta: 'selva', sombra: 'obsidiana', cosmico: 'galaxia', cristal: 'geoda', alma: 'fantasma', cigoto: 'burbuja' };
+const esRaro = e => { if (!e.nacida || Tardi.es(e)) return false; const g = Criaturas.genesDe(e.semilla, e.tipo, e.genes); return !!g.raro || ['metal', 'cristal', 'perla'].includes(g.m1); };
 // Los que ya se fueron tienen la suya, de ectoplasma. Progresa con ellos, y si en vida traían carcasa rara la niebla guarda su color
 const traeAlma = s => s.nacida && s.muerta && !s.sinAlma;
 const deAlma = s => { const n = Espectros.nivel(s), suyo = s.carcasa && esRaro(s) ? Magia.elemento({ ...s, muerta: false }).colores[0] : '#2fc4ad'; return { n: n === 4 ? 9 : 8, id: 'alma', nivel: n, colores: [suyo, '#d8fff6'] }; };
-window.carcasaEspecial = () => { const s = Juego.s; if (traeAlma(s)) return deAlma(s); return !s.muerta && s.carcasa && esRaro(s) ? Magia.elemento(s) : null; };
+window.carcasaEspecial = () => { const s = Juego.s; if (Tardi.es(s)) return { n: 10, id: 'cigoto', colores: [Tardi.genes(s.semilla).c1, '#ffffff'] }; if (traeAlma(s)) return deAlma(s); return !s.muerta && s.carcasa && esRaro(s) ? Magia.elemento(s) : null; };
 let lookDe = '';
 window.revisarCarcasa = () => { // al cambiar de Mono, cada quien trae la suya
   const s = Juego.s, k = [s.id, s.nacida, s.carcasa, s.muerta, s.sinAlma, Espectros.nivel(s)].join(); if (k === lookDe) return; lookDe = k; pintarLook();
@@ -46,6 +46,7 @@ Graficos.al(() => { finura = 1; pintarLook(); ajustar(); });
 $('estilo').onclick = () => { limpio = !limpio; guardaLook(); pintarLook(); ajustar(); };
 $('carcasa').onclick = () => {
   const l = Object.keys(MATERIALES), s = Juego.s, i = l.indexOf(material);
+  if (Tardi.es(s)) { decir('La suya es de burbuja y no se quita.'); return lcd(); }
   if (s.muerta) { // el fantasma da la vuelta igual: todas las de siempre y al final la suya
     if (!s.sinAlma) { s.sinAlma = true; material = l[0]; } else if (i === l.length - 1) delete s.sinAlma; else material = l[i + 1]; Juego.guardar();
   } else if (s.carcasa && esRaro(s)) { s.carcasa = false; material = l[0]; Juego.guardar(); } // la especial va al final de la vuelta

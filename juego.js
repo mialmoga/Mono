@@ -57,7 +57,7 @@ const Juego = (() => {
   // Cuántas horas estuvo despierto en ese rato: dormido no te extraña
   function despiertas(e, desde, hasta) { let n = 0; desde = Math.max(desde, hasta - 720 * 3.6e6); for (let x = desde; x < hasta; x += 9e5) if (!leTocaDormir(e, horaDe(x))) n += Math.min(9e5, hasta - x) / 3.6e6; return n; }
   let adelanto = 0; // en modo prueba su reloj corre más que el tuyo
-  function despertar() { if (!s.durmiendo) return; s.durmiendo = false; delete s.solo; s.vela = 1.5; guardar(); }
+  function despertar() { if (!s.durmiendo || s.tun) return; s.durmiendo = false; delete s.solo; s.vela = 1.5; guardar(); }
   // El cariño sube y baja despacio
   function querer(n) { s.cari = tope(s.cari + n); guardar(); }
 
@@ -67,7 +67,11 @@ const Juego = (() => {
 
   // el Combo Taquero (combo.js) frena las necesidades de todos hasta cierta hora; al arrancar todavía no hay bolsa y se lee de lo guardado
   const finCombo = ahora => { try { return Math.min(ahora + 2592e5, (typeof bolsa === 'undefined' ? JSON.parse(localStorage.getItem('mono-tienda')) : bolsa)?.combo || 0); } catch { return 0; } };
+  // El tardígrado no se muere: se seca, se hace bolita y espera su gota de agua, aunque pasen meses
+  function secar() { s.tun = true; s.seco = Date.now(); s.durmiendo = true; s.enfermo = false; s.popos = 0; s.criticoT = 0; s.malT = 0; delete s.solo; }
+  function remojar() { if (!s.tun) return; delete s.tun; delete s.seco; s.durmiendo = false; s.vela = 2; for (const k in s.n) s.n[k] = Math.max(s.n[k], k === 'limpieza' ? 90 : 45); guardar(); }
   function paso(h, hora, atento, solito, combo) {
+    if (s.tun) return;
     const n = s.n, k = (solito ? 0.2 : 1) * (combo ? 1 / 3 : 1), // si llevas rato fuera, todo se le acaba más despacio: aguanta dos días
       toca = leTocaDormir(s, hora);
     if (s.vela) s.vela = Math.max(0, s.vela - h);
@@ -90,7 +94,7 @@ const Juego = (() => {
     s.cuidadoSum += (n.comida + n.energia + n.animo + n.limpieza) / 4 * h;
     s.cuidadoT += h;
     const critico = n.comida === 0 || Object.values(n).filter(v => v === 0).length >= 2;
-    s.criticoT = critico ? s.criticoT + h : 0;
+    s.criticoT = critico ? s.criticoT + h : 0; if (s.tipo === 'tardi' && n.comida === 0) return secar();
     s.et ??= etapaNueva();
     s.et.sum += (n.comida + n.energia + n.animo + n.limpieza) / 4 * h; s.et.t += h;
     // Al tocarle una etapa nueva queda pendiente: la rama la decide la crianza de la que termina
@@ -108,7 +112,7 @@ const Juego = (() => {
       const a = g.criaturas.find(e => Espectros.nivel(e) === 4 && Date.now() - (e.salvo || 0) > 6048e5);
       if (a) { a.salvo = Date.now(); s.criticoT = 0; s.enfermo = false; for (const k in n) n[k] = Math.max(n[k], 35); salvado = [nombreDe(a), s.id]; }
     }
-    if (s.modo === 'sobreviviente' && (s.criticoT >= 48 || s.edad >= 960)) { s.muerta = true; s.adios = s.edad >= 960 ? 'vejez' : 'descuido'; s.durmiendo = false; s.enfermo = false; s.popos = 0; delete s.pend; }
+    if (s.modo === 'sobreviviente' && s.tipo !== 'tardi' && (s.criticoT >= 48 || s.edad >= 960)) { s.muerta = true; s.adios = s.edad >= 960 ? 'vejez' : 'descuido'; s.durmiendo = false; s.enfermo = false; s.popos = 0; delete s.pend; }
   }
 
   // Avanza todas las criaturas según el reloj
@@ -130,11 +134,11 @@ const Juego = (() => {
     curar() { if (!s.enfermo) return 'No está enfermo.'; s.enfermo = false; s.malT = 0; },
     jugar() { if (s.enfermo) return 'Se siente mal. Cúralo primero.'; if (s.n.energia < 8) return 'Está muy cansado para jugar.'; s.n.animo = tope(s.n.animo + (perso(s) === 'jugueton' ? 28 : 20)); s.n.energia -= 8; contar('jug'); },
     banar() { s.n.limpieza = 100; s.popos = 0; s.malT = 0; },
-    dormir() { if (s.durmiendo) despertar(); else { s.durmiendo = true; s.vela = 0; } }
+    dormir() { if (s.tun) return 'Está seco. Le falta agua.'; if (s.durmiendo) despertar(); else { s.durmiendo = true; s.vela = 0; } }
   };
   // Cada bocado: [id, nombre, precio, comida, energía, ánimo, limpieza, cuánto empalaga]
   function alimentar([, , , comida, energia, animo, limpieza, empalaga], favorita) {
-    if (s.durmiendo) return 'Está dormido. Tócalo dos veces para despertarlo.';
+    if (s.tun) return 'Así seco no come. Le falta una gota de agua.'; if (s.durmiendo) return 'Está dormido. Tócalo dos veces para despertarlo.';
     if (empalaga && s.enfermo) return 'Ya le duele la panza.';
     if (empalaga) { s.dulces = (s.dulces || 0) + empalaga; contar('dul'); if (s.dulces > 3) { s.enfermo = true; s.dulces = 0; } }
     else if (s.n.comida > 85) { s.sobrecomidas++; contar('dul'); }
@@ -206,7 +210,7 @@ const Juego = (() => {
   }
   function elegir(i) { g.activa = i; s = g.criaturas[i]; guardar(); }
   // Crianza: dos adultos bien cuidados, con un día de descanso entre crías
-  const puedeCriar = e => !e.enfermo && e.nacida && !e.muerta && !e.durmiendo && ['adulto', 'viejo'].includes(fase(e)) &&
+  const puedeCriar = e => e.tipo !== 'tardi' && !e.enfermo && e.nacida && !e.muerta && !e.durmiendo && ['adulto', 'viejo'].includes(fase(e)) &&
     e.edad - (e.ultimaCria ?? -99) >= 24 && Object.values(e.n).reduce((a, b) => a + b) / 4 >= 50;
   // remoto: el segundo padre vive en otro teléfono
   function criar(a, b, genes, semilla, nombres, remoto) {
@@ -304,9 +308,10 @@ const Juego = (() => {
     alimentar, aprender, practicar, hallar, cansar, perso, rumbo, encajar, sacar, llenarCaja, get caja() { return g.caja; },
     premiar(puntos) { contar('jug'); s.n.animo = tope(s.n.animo + Math.min(25, puntos * 2)); s.n.energia = tope(s.n.energia - 8); guardar(); },
     puedeEvolucionar, evolucionar, puedeCriar, criar, jugaron, puedePelear, registrarPelea, MAX, STATS, get s() { return s; }, get todas() { return g.criaturas; }, get activa() { return g.activa; }, get salvado() { return salvado; }, set salvado(v) { salvado = v; },
-    set factor(f) { avanzar(); factor = f; if (f === 1) adelanto = 0; }, horario, despiertas, despertar, querer, presente() { g.toque = Date.now(); },
+    set factor(f) { avanzar(); factor = f; if (f === 1) adelanto = 0; }, horario, despiertas, despertar, remojar, querer, presente() { g.toque = Date.now(); },
     fase, avanzar, guardar, cargar, elegir, nuevo, liberar, exportar, exportarUno, leer, repetidas, importar, puedeEntrenar, entrenar,
     hacer(a) {
+      if (s.tun) return a === 'banar' ? window.Gotita.regar() : 'Está seco. Le falta una gota de agua.';
       if (a !== 'dormir' && s.durmiendo) return 'Está dormido. Tócalo dos veces para despertarlo.';
       const aviso = acciones[a](); guardar(); if (!aviso && a !== 'dormir' && a !== 'curar') window.evento?.(a); return aviso;
     }
