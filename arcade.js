@@ -165,6 +165,7 @@ function aletear(f) {
 }
 function cuadroLucha() {
   if (lucha.jefe) return Jefe.cuadro();
+  if (lucha.drama) return Drama.arcade(lucha);
   const L = lucha, ahora = performance.now(), dt = Math.min(0.05, (ahora - L.antes) / 1000); L.antes = ahora;
   const [a, b] = L.p;
   if (L.fin === null && L.red === 'visita') dibujarRemoto(dt);
@@ -185,7 +186,7 @@ function cuadroLucha() {
       for (const f of L.p) f.x = Math.max(-1.62, Math.min(1.62, f.x));
       if (Math.abs(a.x - b.x) < 0.55 && a.y < 0.5 && b.y < 0.5) { const s = Math.sign(b.x - a.x) || 1, m = (0.55 - Math.abs(a.x - b.x)) / 2; a.x -= s * m; b.x += s * m; }
       marcador();
-      if (a.vida <= 0 || b.vida <= 0 || L.queda <= 0) terminarLucha();
+      if (a.vida <= 0 || b.vida <= 0 || L.queda <= 0) { if (Drama.entra(L)) return; terminarLucha(); }
     }
     if (L.red === 'host' && ((L.envio -= dt) <= 0 || L.fin !== null)) {
       L.envio = 0.05; mandarEstado();
@@ -196,8 +197,9 @@ function cuadroLucha() {
   if (L.fin !== null) {
     const g = L.p[L.fin], p = L.p[1 - L.fin];
     g.m.grupo.position.y = Math.abs(Math.sin(t * 6)) * 0.5; g.m.grupo.rotation.y = Math.sin(t * 3) * 0.6;
-    p.m.grupo.rotation.z = L.fin ? 1.3 : -1.3; p.m.grupo.position.y = 0.35;
-    if (Math.random() < 0.15) explotar(g.x, 1.8, 0.3, ['#ff5d8f', '#ffd93d', '#6ee7ff', '#9dff7a'], 5, 2);
+    if (L.honra) { g.m.grupo.position.y = 0; g.m.grupo.rotation.set(0.12, 0, 0); }
+    p.m.grupo.rotation.z = L.fin ? 1.3 : -1.3; p.m.grupo.position.y = 0.35; Drama.tirar(p, L.caido);
+    if (!L.honra && Math.random() < 0.15) explotar(g.x, 1.8, 0.3, ['#ff5d8f', '#ffd93d', '#6ee7ff', '#9dff7a'], 5, 2);
   }
   L.temblor *= Math.exp(-7 * dt);
   camara.position.set((Math.random() - 0.5) * L.temblor, 2.1 + (Math.random() - 0.5) * L.temblor, 6.4);
@@ -229,7 +231,7 @@ function terminarLucha(forzado) {
   if (gane && (L.red || L.p[1 - L.yo].e.salvaje)) window.evento?.('ganar');
   let premio = '';
   if (real && !real.muerta) { real.n.energia = Math.max(0, real.n.energia - 10); if (gane) { real.victorias++; real.n.animo = Math.min(100, real.n.animo + 15); } Juego.guardar(); }
-  if (gane) { const n = L.p[1 - L.yo].e.salvaje ? 10 : 5; bolsa.monedas += n; guardarBolsa(); premio = ` +${n} monedas`; SONIDOS.gana(); } else SONIDOS.falla();
+  if (gane) { const n = L.p[1 - L.yo].e.salvaje ? 10 : 5; bolsa.monedas += n; guardarBolsa(); premio = ` +${n} monedas`; if (!L.drama) SONIDOS.gana(); } else if (!L.drama) SONIDOS.falla();
   letrero(a.vida <= 0 || b.vida <= 0 ? 'K.O.' : '¡TIEMPO!', 0, true);
   $('info').textContent = `¡Gana ${L.p[L.fin].m.nombre}!${premio}`;
   if (L.alTerminar) $('info').textContent += ' ' + (L.alTerminar(gane) || '');
@@ -256,6 +258,7 @@ const miGolpe = g => { if (!lucha) return; if (lucha.jefe) return Jefe.golpe(g);
 $('salir').addEventListener('click', () => {
   if (!lucha) return;
   if (lucha.jefe) return Jefe.boton();
+  if (lucha.drama) { Drama.saldar(lucha); return salirLucha(); }
   if (lucha.red && lucha.fin === null) { // salirse a media pelea en red cuenta como derrota
     if (Date.now() - (lucha.huir || 0) > 3000) { lucha.huir = Date.now(); $('info').textContent = 'Si sales, pierdes. Toca otra vez.'; letrero('¿Seguro?', lucha.yo, true); return; }
     Red.enviar({ t: 'rindo' }); terminarLucha(1 - lucha.yo);
@@ -273,14 +276,14 @@ function mandarEstado() {
 function mensajeLucha(m) {
   const L = lucha;
   if (L?.jefe) return Jefe.mensaje(m);
-  if (!L?.red) return;
+  if (!L?.red || L.drama) return; // el golpe final ya está decidido
   if (m.t === 'rindo') { if (L.fin === null) { terminarLucha(L.yo); $('info').textContent = 'Tu rival se salió. ' + $('info').textContent; } return; }
   if (L.red === 'host') {
     if (m.t === 'in') L.remoto = { x: Math.sign(m.x) || 0, y: Math.sign(m.y) || 0 };
     if (m.t === 'atq' && (m.g === 'especial' || m.g === 'bazuca' || Object.hasOwn(GOLPES, m.g))) atacar(1, m.g);
     return;
   }
-  if (m.t === 'fin') { if (L.fin === null) terminarLucha(m.gana ? 1 : 0); return; }
+  if (m.t === 'fin') { if (L.fin === null) { const d = Drama.leer(m.d); d ? Drama.entra(L, d) : terminarLucha(m.gana ? 1 : 0); } return; }
   if (m.t !== 'st' || L.fin !== null) return;
   L.queda = m.q; L.intro = m.i;
   m.p.forEach(([x, y, vida, poder, acto, ft, aturdido, cubre, firmes, balas], i) => Object.assign(L.p[i], { meta: x, y, vida, poder, acto, t: ft, aturdido, cubre, firmes, balas }));
@@ -302,7 +305,7 @@ function dibujarRemoto(dt) {
 }
 function cortarLucha() {
   if (lucha?.jefe) return Jefe.cortar();
-  if (lucha?.red && lucha.fin === null) { salirLucha(); decir('Se cortó la conexión: no se cambió nada.'); lcd(); }
+  if (lucha?.red && lucha.fin === null && !lucha.drama) { salirLucha(); decir('Se cortó la conexión: no se cambió nada.'); lcd(); }
 }
 
 $('arcade').onclick = () => {

@@ -93,7 +93,7 @@ const INTRO = 1.5, TURNO = 1.2;
 let antes = 0;
 function limpiarEfectos() {
   moverChispas(9);
-  window.Magia?.apagar(); document.querySelectorAll('.gritazo').forEach(e => e.remove());
+  window.Drama?.quitar(); window.Magia?.apagar(); document.querySelectorAll('.gritazo').forEach(e => e.remove());
   camara.position.set(0, 2.1, 6.4);
   document.querySelectorAll('.dano,.destello').forEach(e => e.remove());
 }
@@ -108,7 +108,7 @@ function cuadroPelea() {
     pelea.guion = res.turnos.map((tu, n) => {
       const remate = n === res.turnos.length - 1 && tu.dano > 0;
       const tipo = remate ? 'remate' : tu.arma || tu.bloqueo ? '' : tu.tipo === 'critico' && criticos++ < 2 ? 'escena' : tu.dano && (n % 3 === 2 || tu.tipo === 'critico') ? 'poder' : '';
-      const carga = tipo === 'remate' ? 1.2 : tipo === 'escena' ? 1 : 0, resto = tipo === 'remate' ? 2.4 : tipo ? 1.5 : TURNO;
+      const carga = tipo === 'remate' ? Drama.PUM : tipo === 'escena' ? 1 : 0, resto = tipo === 'remate' ? Drama.EPILOGO - Drama.PUM : tipo ? 1.5 : TURNO;
       const paso = { desde, carga, resto, tipo }; desde += carga + resto; return paso;
     });
     pelea.hasta = desde;
@@ -118,8 +118,8 @@ function cuadroPelea() {
   if (i < 0 && total >= INTRO) i = res.turnos.length;
   const paso = pelea.guion[i], turno = res.turnos[i];
   const cargando = paso && total - paso.desde < paso.carga;
-  const f = !paso ? 0 : cargando ? 0 : (total - paso.desde - paso.carga) / paso.resto;
-  let magia = null, cerca = 0, foco = 0;
+  const f = !paso ? 0 : cargando ? 0 : (total - paso.desde - paso.carga) / (paso.tipo === 'remate' ? 2.4 : paso.resto);
+  let magia = null, cerca = 0, foco = 0; const ultimo = pelea.guion.at(-1), s = ultimo?.tipo === 'remate' ? total - ultimo.desde : -1, enDrama = s >= 0 && s < Drama.FIN; if (enDrama && !pelea.drama) pelea.drama = Drama.auto(pelea);
   modelos.forEach((m, k) => {
     const g = m.grupo;
     g.position.set(k ? 1.15 : -1.15, 0, 0); g.rotation.set(0, k ? -1 : 1, 0); g.scale.setScalar(0.8);
@@ -135,7 +135,7 @@ function cuadroPelea() {
   if (turno && total >= INTRO) {
     const q = turno.quien, a = modelos[q].grupo, otro = modelos[1 - q].grupo, d = q ? -1 : 1;
     const el = pelea.elementos[q];
-    if (paso.tipo && pelea.gritado !== i) {
+    if (paso.tipo && paso.tipo !== 'remate' && pelea.gritado !== i) {
       pelea.gritado = i;
       Magia.grito(paso.tipo === 'remate' ? el.final : el.ataque, el);
       nota(180, 720, paso.carga ? 0.7 : 0.25); if (!mudo && audio) Voces.decir(audio, quienes[q], paso.carga ? 'rugido' : 'enojo', 0.8);
@@ -176,16 +176,16 @@ function cuadroPelea() {
   } else if (i >= res.turnos.length) {
     const g = res.ganador, w = modelos[g].grupo, l = modelos[1 - g];
     w.position.y = Math.abs(Math.sin(t * 5)) * 0.6; w.rotation.y += Math.sin(t * 2.5) * 0.9;
-    l.grupo.rotation.z = g ? -1.3 : 1.3; l.grupo.position.y = 0.45; l.ojos.forEach(o => o.scale.y = 0.1);
+    l.grupo.rotation.z = g ? -1.3 : 1.3; l.grupo.position.y = 0.45; Drama.tirar({ m: l }, pelea.drama?.caido); if (pelea.riesgo === 'muerte') { w.position.y = 0; w.rotation.set(0.12, 0, 0); } l.ojos.forEach(o => o.scale.y = 0.1);
     if (!pelea.fin) {
       pelea.fin = true; Juego.registrarPelea(quienes[g], quienes[1 - g]);
-      $('info').textContent = `¡Gana ${modelos[g].nombre}! ${pelea.nota || ''}${Rivales.finAuto(quienes, g)}`; $('salida').hidden = false; SONIDOS.gana(); if (!mudo && audio) Voces.decir(audio, quienes[g], 'euforia', 0.8, 0.9);
+      $('info').textContent = `¡Gana ${modelos[g].nombre}! ${pelea.nota || ''}${Rivales.finAuto(quienes, g)}`; $('salida').hidden = false; if (!pelea.drama) { SONIDOS.gana(); if (!mudo && audio) Voces.decir(audio, quienes[g], 'euforia', 0.8, 0.9); }
     }
-    if (Math.random() < 0.12) explotar(w.position.x, 2.3, 0.3, ['#ff5d8f', '#ffd93d', '#6ee7ff', '#9dff7a'], 5, 1.8);
+    if (!enDrama && pelea.riesgo !== 'muerte' && Math.random() < 0.12) explotar(w.position.x, 2.3, 0.3, ['#ff5d8f', '#ffd93d', '#6ee7ff', '#9dff7a'], 5, 1.8);
   }
   pelea.firmes ??= quienes.map(() => 3); modelos.forEach((m, k) => Pro.mover(m.grupo, { firmes: pelea.firmes[k], cubre: turno?.bloqueo && turno.quien !== k, dispara: turno?.arma && turno.quien === k }));
   camara.position.set(foco * cerca * 0.55 + (Math.random() - 0.5) * temblor, 2.1 - cerca * 0.35 + (Math.random() - 0.5) * temblor, 6.4 - cerca * 1.7);
-  if (magia) Magia.cuadro(...magia); else Magia.apagar();
+  if (enDrama) Drama.cuadro(s); else { if (Drama.de) Drama.quitar(); if (magia) Magia.cuadro(...magia); else Magia.apagar(); }
   moverChispas(dt);
 }
 

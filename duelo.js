@@ -164,7 +164,7 @@ function pelearReto(yo, el, semilla) {
   if (!real) return;
   if (yo.forma === 'arcade') {
     empezarLucha(par[0].criatura, par[1].criatura, host ? 'host' : 'visita');
-    lucha.alTerminar = gane => saldar(gane, yo, el);
+    lucha.riesgo = yo.riesgo; lucha.alTerminar = gane => saldar(gane, yo, el);
     return;
   }
   const quienes = host ? [real, el.criatura] : [el.criatura, real];
@@ -183,5 +183,5 @@ function pelearReto(yo, el, semilla) {
   }
   const datos = JSON.parse(JSON.stringify(par.map(x => x.criatura)));
   arrancar(datos, quienes, par.map(x => x.estrategia), semilla);
-  pelea.nota = saldar(pelea.res.ganador === lugar, yo, el);
+  pelea.riesgo = yo.riesgo; pelea.nota = saldar(pelea.res.ganador === lugar, yo, el);
 }

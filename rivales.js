@@ -93,5 +93,5 @@ const Rivales = (() => {
   const lista = e => [...(e.riv || [])].sort((a, b) => b.t - a.t).map(r => `${r.d ? '✕' : '★'} ${r.n}: ${r.g} a ${r.p}${r.de ? ` (hay que vengar a ${r.de})` : r.d ? ' (le debe una)' : ''}`);
   const legado = e => { const r = peor(e); return r ? { i: r.i, s: r.s, n: r.n, ...(r.w && { w: 1 }) } : null; };
   function heredar(e, r, de) { if (!r || !Number.isFinite(r.i) || r.i === e.id || e.riv?.length) return ''; e.riv = [{ i: r.i, s: +r.s || 0, n: String(r.n).slice(0, 40), g: 0, p: 0, d: 1, t: Date.now(), de: String(de).slice(0, 40), ...(r.w && { w: 1 }) }]; return ` Y un pleito pendiente con ${r.n}.`; }
-  return { fin, finAuto, vuelve, elegido, peor, lista, legado, heredar, caras, cejas };
+  return { fin, finAuto, vuelve, elegido, peor, lista, legado, heredar, caras, cejas, con };
 })();

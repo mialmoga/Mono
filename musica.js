@@ -351,8 +351,8 @@
   function cual() {
     if (surf) return null; // ahí la música es la rolita
     if (ceremonia) return null; // la evolución trae su propia fanfarria
-    if (lucha) return lucha.fin !== null ? null : lucha.jefe ? 'jefe' : apuros() ? 'apuro' : 'combate';
-    if (pelea) return pelea.fin ? null : apuros() ? 'apuro' : 'combate';
+    if (lucha) return lucha.fin !== null || lucha.drama ? null : lucha.jefe ? 'jefe' : apuros() ? 'apuro' : 'combate';
+    if (pelea) return pelea.fin || Drama.de ? null : apuros() ? 'apuro' : 'combate';
     if (carrera) return carrera.fin !== null || carrera.intro > 0 ? null : carrera.id === 'neon' ? 'synth' : 'carrera'; // entra con el ¡arrancan!
     if (pintura) return pintura.fase === 'juega' || pintura.fase === 'mira' ? 'combate' : pintura.fase === 'pausa' ? null : 'pueblo';
     if (escondite) return ['busca', 'cuenta'].includes(escondite.fase) ? null : 'pueblo'; // calladita, para oír las pistas
