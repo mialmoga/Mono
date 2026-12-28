@@ -231,7 +231,7 @@ function terminarLucha(forzado) {
   if (gane && (L.red || L.p[1 - L.yo].e.salvaje)) window.evento?.('ganar');
   let premio = '';
   if (real && !real.muerta) { real.n.energia = Math.max(0, real.n.energia - 10); if (gane) { real.victorias++; real.n.animo = Math.min(100, real.n.animo + 15); } Juego.guardar(); }
-  if (gane) { const n = L.p[1 - L.yo].e.salvaje ? 10 : 5; bolsa.monedas += n; guardarBolsa(); premio = ` +${n} monedas`; if (!L.drama) SONIDOS.gana(); } else if (!L.drama) SONIDOS.falla();
+  if (gane) { const n = L.p[1 - L.yo].e.salvaje ? 10 : 5; bolsa.monedas += n; guardarBolsa(); premio = ` +${n} monedas.`; if (!L.drama) SONIDOS.gana(); } else if (!L.drama) SONIDOS.falla();
   letrero(a.vida <= 0 || b.vida <= 0 ? 'K.O.' : '¡TIEMPO!', 0, true);
   $('info').textContent = `¡Gana ${L.p[L.fin].m.nombre}!${premio}`;
   if (L.alTerminar) $('info').textContent += ' ' + (L.alTerminar(gane) || '');

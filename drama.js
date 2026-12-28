@@ -1,6 +1,8 @@
 // El golpe del gane, como en el cine: se congela la pelea, el ganador habla muy serio y junta su poder,
 // la víctima cierra los ojitos, ¡pum!, vuela en cámara lenta, rebota, y el ganador dice algo según lo que se jugaban.
 // La usan la pelea arcade y la automática. Aquí el tiempo es s: 0 cara, 1.7 vuelta, 3 víctima, 4 pum, 5.2 vuela, 7.9 epílogo, 11.5 fin.
+// algunos teléfonos solo repintan el renglón nuevo y dejan pixeles del anterior: cambiarle tantito el fondo repinta el letrero entero
+{ const l = document.getElementById('info'); let antes = ''; new MutationObserver(() => { if (l.textContent !== antes) { antes = l.textContent; l.classList.toggle('otro'); } }).observe(l, { childList: true, characterData: true, subtree: true }); }
 window.Drama = (() => {
   const VUELTA = 1.7, VICTIMA = 3, PUM = 4, VUELA = 5.2, EPILOGO = 7.9, FIN = 11.5, TAU = Math.PI * 2;
   const TIPOS = ['normal', 'revancha', 'venganza', 'muerte', 'honor'];
@@ -107,7 +109,7 @@ window.Drama = (() => {
 
   function volar(s, o, v) {
     const { g, p, dir } = D, h = p.alto * 0.5, f = (s - PUM) / 2.4, u = s - VUELA;
-    una('pum', () => { gota.removeFromParent(); Magia.grito(D.el.final, D.el); boca(g.m, 'open'); voz(g.e, 'rugido', 1.1); });
+    dice(''); una('pum', () => { gota.removeFromParent(); Magia.grito(D.el.final, D.el); boca(g.m, 'open'); voz(g.e, 'rugido', 1.1); });
     o.rotation.y = dir * 0.95; if (f < 0.5) { o.position.x += dir * Math.sin(Math.min(1, f * 2) * Math.PI) * 0.3; o.position.y = Math.sin(f * TAU) * 0.18; } else boca(g.m, 'flat'); brazos(g.m, null, f < 0.55 ? 1.2 : 0);
     if (f < 1) Magia.cuadro(D.el, 2, f, { x: g.x, y: 0.1, z: 0 }, { x: u > 0 ? D.cx ?? p.x : p.x, y: 0, z: 0 }); else Magia.apagar();
     if (u < 0) { v.position.x += Math.sin(t * 75) * 0.02; v.rotation.y = -dir * 0.5; camara.position.set(0, 2.1, 6.4); camara.lookAt(0, 1, 0); return; }
