@@ -4,6 +4,7 @@ const EVOLUCIONES = [
   { id: 'salvaje', nombre: 'Salvaje', si: (s, c) => c < 35,
     vestir(g, m) {
       g.traverse(o => { const c = o.material; if (c?.isMeshToonMaterial && c.color.getHex() !== 0xffffff) c.color.multiplyScalar(0.55); });
+      if (m.piel) m.piel.material.uniforms.uColor.value.multiplyScalar(0.6);
       for (let i = -2; i <= 2; i++)
         m.poner(new THREE.ConeGeometry(0.13, 0.5, 8), '#3b2347', i * 0.22, m.alto - Math.abs(i) * 0.1, -0.2).rotation.z = -i * 0.3;
     } },

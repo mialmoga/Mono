@@ -244,6 +244,7 @@ const Criaturas = (() => {
     if (Pelucas.es(id)) return Pelucas.poner(id, { g, f, k, top, toon, ojos, testa });
     if (Ridiculo.es(id)) return Ridiculo.poner(id, { g, f, k, top, part, toon, G, ojos, testa });
     if (Pro.es(id)) return Pro.poner(id, { g, f, k, top, part, toon, borde, G, ojos });
+    if (f.cuello && ['bufanda', 'collar', 'tutu'].includes(id)) f = { ...f, ...f.cuello, cy: id === 'tutu' ? 0.8 : f.cy }; // el tardígrado no tiene cuello: le quedan por fuera de la gelatina
     const cono = (r, h, c, x, y, z, rz = 0) => part(g, new THREE.ConeGeometry(r, h, 8), toon(c), { p: [x, y, z], r: [0, 0, rz], o: 0 })
       .add(new THREE.Mesh(new THREE.ConeGeometry(r + 0.03, h + 0.07, 8), borde));
     const cil = (r, h, c, y) => part(g, G.cyl, toon(c), { p: [0, y, 0], s: [r, h, r], o: 0.04 });
@@ -286,7 +287,7 @@ const Criaturas = (() => {
     if (id === 'mochila') { const y = f.cy - f.H * 0.3; part(g, G.box, toon('#f28a1b'), { p: [0, y, -f.D - 0.12], s: [f.W * 2.3, f.H * 1.05, 0.34], o: 0.04 }); for (const s of [-1, 1]) bola(0, '#8a5a2b', s * f.W * 0.78, y + f.H * 0.2, f.D * 0.3, [0.07, 0.3, 0.07]); }
     if (id === 'tutu') { const y = f.cy - f.H * 0.62; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; bola(0, i % 2 ? '#ff9bd2' : '#ffd1e8', Math.sin(a) * (f.W + 0.05), y, Math.cos(a) * (f.D + 0.05), [0.19, 0.07, 0.19]); } }
     if (id === 'bruja') { cil(0.62 * k, 0.05, '#2a1b3e', top); cono(0.34 * k, 0.72 * k, '#2a1b3e', 0, top + 0.37 * k, 0, 0.12); cil(0.3 * k, 0.08, '#ff8a2b', top + 0.09); }
-    if (id === 'bigote' && ojos.length) { const a = ojos[0], b = ojos[1] || a, r = a.userData.r, y = a.position.y - r * 2 + (testa ? testa.position.y : 0), z = a.position.z + r * 0.7, x = (a.position.x + b.position.x) / 2;
+    if (id === 'bigote' && ojos.length) { const a = ojos[0], b = ojos[1] || a, r = a.userData.r, y = f.hocico?.[0] ?? a.position.y - r * 2 + (testa ? testa.position.y : 0), z = f.hocico?.[1] ?? a.position.z + r * 0.7, x = (a.position.x + b.position.x) / 2;
       for (const s of [-1, 1]) { part(g, G.sph, NE, { p: [x + s * r * 0.8, y, z], s: [r * 0.95, r * 0.36, r * 0.4], r: [0, 0, s * -0.25], o: 0 }); part(g, G.sph, NE, { p: [x + s * r * 1.65, y + r * 0.25, z], s: [r * 0.22, r * 0.22, r * 0.22], o: 0 }); } }
     if (id === 'flor') { const x = -f.W * 0.45, z = f.D * 0.4; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; bola(0.1, '#ff8ad1', x + Math.cos(a) * 0.13, top + Math.sin(a) * 0.13, z); } bola(0.08, '#ffe03d', x, top, z + 0.07); }
     if (id === 'charro') { cil(0.78 * k, 0.06, '#8a5a2b', top); cil(0.74 * k, 0.03, '#ffcc22', top + 0.05); cono(0.33 * k, 0.55 * k, '#8a5a2b', 0, top + 0.28 * k, 0); cil(0.3 * k, 0.07, '#ffcc22', top + 0.1); }
@@ -368,8 +369,8 @@ const Criaturas = (() => {
       banda(color, adorno) { // cinta en la frente: mide su propia cabeza y se amolda a ella
         const casa = piezas.testa || inner; let nucleo = null, mayor = 0; inner.updateWorldMatrix(true, true); const alaCasa = casa.matrixWorld.clone().invert(), caja = new THREE.Box3(), q = new THREE.Vector3();
         casa.traverse(o => { if (!o.isMesh || !o.visible || !o.material.isMeshToonMaterial) return; o.geometry.computeBoundingBox(); caja.copy(o.geometry.boundingBox).applyMatrix4(new THREE.Matrix4().multiplyMatrices(alaCasa, o.matrixWorld)); caja.getSize(q); const v = q.x * q.y * q.z; if (v > mayor && (!piezas.brazos.some(b => b.g === o.parent))) { mayor = v; nucleo = o; } });
-        if (!nucleo) return; caja.copy(nucleo.geometry.boundingBox).applyMatrix4(new THREE.Matrix4().multiplyMatrices(alaCasa, nucleo.matrixWorld));
-        const eje = caja.getCenter(new THREE.Vector3()), techo = caja.max.y, alta = caja.max.y - caja.min.y, h = Math.min(0.15, alta * 0.1); let ojo = -9; for (const o of piezas.ojos) ojo = Math.max(ojo, o.position.y + o.userData.r * 1.15);
+        if (piezas.piel) nucleo = piezas.piel; if (!nucleo) return; caja.copy(nucleo.geometry.boundingBox).applyMatrix4(new THREE.Matrix4().multiplyMatrices(alaCasa, nucleo.matrixWorld));
+        const eje = caja.getCenter(new THREE.Vector3()), techo = caja.max.y, alta = piezas.piel ? cabeza.H * 2.4 : caja.max.y - caja.min.y, h = Math.min(0.15, alta * 0.1); let ojo = -9; for (const o of piezas.ojos) ojo = Math.max(ojo, o.position.y + o.userData.r * 1.15);
         const y = Math.min(ojo + h * 0.75, techo - alta * 0.12), N = 36, rayo = new THREE.Raycaster(), lado = nucleo.material.side; nucleo.material.side = THREE.DoubleSide;
         const radio = (a, alto) => { const de = new THREE.Vector3(eje.x + Math.sin(a) * 4, alto, eje.z + Math.cos(a) * 4), al = new THREE.Vector3(eje.x, alto, eje.z); casa.localToWorld(de); casa.localToWorld(al); rayo.set(de, al.clone().sub(de).normalize()); const t = rayo.intersectObject(nucleo, false)[0]; return t ? casa.worldToLocal(t.point).setY(0).distanceTo(new THREE.Vector3(eje.x, 0, eje.z)) : 0; };
         const R = Array.from({ length: N }, (_, i) => { const a = i / N * Math.PI * 2, s = y + (1 - Math.cos(a)) * h * -0.12; return [a, s, radio(a, s - h / 2), radio(a, s + h / 2)]; }); nucleo.material.side = lado; if (R.some(r => !r[2])) return;

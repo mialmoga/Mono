@@ -18,6 +18,7 @@ function cuadroVida() {
   if (!enCasa || !c) return;
   c.grupo.traverse(o => {
     const m = o.material;
+    if (o.userData.piel) { const u = m.uniforms?.uColor; if (u) { m.userData.base ??= u.value.clone(); u.value.copy(m.userData.base); if (s.enfermo) u.value.lerp(verde, 0.5); } return; } // la gelatina también se pone verde
     if (!m?.isMeshToonMaterial) return;
     m.userData.base ??= m.color.clone();
     m.color.copy(m.userData.base); if (s.enfermo) m.color.lerp(verde, 0.5);

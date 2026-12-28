@@ -65,7 +65,7 @@
     return { nombre, el, forma, estrellas, tipo: e.nacida ? m.tipo : 'Sorpresa',
       linea: e.nacida ? [m.tipo, e.muerta ? 'fantasma' : Juego.fase(e), forma].filter(Boolean).join(' · ') : 'Todavía no nace',
       hecho: e.nacida ? 'Hecho de ' + Criaturas.deQue(e, true) : '',
-      rasgos: [e.clon && window.Clones?.queTiene(e), e.nacida && esVolador(e) && 'Vuela', e.nacida && esAcuatico(e) && 'Nada', e.rango && `Veterano ${e.rango}`, e.modo === 'sobreviviente' ? 'Sobreviviente' : 'Compañero eterno'].filter(Boolean).join(' · '),
+      rasgos: [e.clon && window.Clones?.queTiene(e), e.nacida && esVolador(e) && 'Sabe volar', e.nacida && esAcuatico(e) && 'Sabe nadar', e.rango && `Veterano ${e.rango}`, e.modo === 'sobreviviente' ? 'Sobreviviente' : 'Compañero eterno'].filter(Boolean).join(' · '),
       frase: e.diario?.at(-1)?.[2] || (e.nacida ? 'Su historia apenas empieza.' : '¿Quién saldrá de aquí?') };
   }
 

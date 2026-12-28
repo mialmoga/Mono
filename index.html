@@ -192,7 +192,7 @@ function vestir(m, e, enCasa) {
   if (conAletas(e) && !m.aleteado && !Tardi.es(e)) { m.aletear(); m.aleteado = true; }
   const cuerpo = new THREE.Group(); cuerpo.add(...m.grupo.children);
   const formaDe = Secretas.asomo && e === Juego.s ? Secretas.asomo : e.forma; // ?forma=luchador para asomarse
-  EVOLUCIONES.find(x => x.id === formaDe)?.vestir(cuerpo, { secreto: m.secreto, alto: tam.y, ancho: tam.x, banda: m.banda, poner: (g, col, x, y, z) => poner(cuerpo, g, col, x, y, z) });
+  EVOLUCIONES.find(x => x.id === formaDe)?.vestir(cuerpo, { secreto: m.secreto, piel: m.piel, alto: tam.y, ancho: tam.x, banda: m.banda, poner: (g, col, x, y, z) => poner(cuerpo, g, col, x, y, z) });
   m.ponerAcc(Ridiculo.trae(e));
   if (e.rango) for (let i = 0; i < e.rango * 2; i++) { // aura de veterano
     const a = i / (e.rango * 2) * 6.283;

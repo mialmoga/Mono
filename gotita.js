@@ -50,7 +50,7 @@ window.Gotita = (() => {
     };
     const tic = () => {
       if (!M) {
-        try { M = f.contentWindow?.tardi || null; } catch {} if (!M) return; comidas = M.B.comidas;
+        try { M = f.contentWindow?.tardi || null; } catch {} if (!M) return; comidas = M.B.comidas; M.viste?.(s.forma); // allá también se le nota su forma
         const n = Math.round(s.n.comida / 100 * 190); while (M.com.length > n) M.com.splice(Math.floor(Math.random() * M.com.length), 1); for (let i = M.com.length; i < n; i++) { const x = azar(-0.58, 0.42); M.traga(x, Math.max(0, Math.min(1, (0.45 - x) * 0.85 + azar(-0.15, 0.15)))); } // llega con la panza que trae
         if (s.tun) { M.K.m = 'tun'; M.K.t = 0; M.B.sec = 1; M.K.ret.fill(1); M.U.uAgua.value = -1; M.botones(); } fue = M.K.m; alumbrar(); return;
       }

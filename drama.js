@@ -12,6 +12,13 @@ window.Drama = (() => {
     venganza: ['Esperé mucho este momento.', '¿Te acuerdas de mí?', 'Esta vez no.', 'Te dije que iba a volver.'],
     muerte: ['Que sea con honor.', 'Perdóname.', 'Fue un privilegio pelear contigo.', 'Aquí termina nuestro camino.'] };
   ANTES.honor = ANTES.muerte;
+  // el tardígrado no se muere, y lo presume
+  const INMORTAL = { antes: ['Sobreviví al espacio. Tú eres lunes.', 'Me congelaron casi al cero absoluto. ¿Y tú qué traes?', 'Mido medio milímetro. Me sobra.', 'Mi familia ya vio irse a los dinosaurios. Te vamos a ver irte a ti.', 'Espérame tantito. Me voy a hacer bolita.'],
+    paliza: [['consejo', 'grave', ['Sobreviví al espacio. Tú eras martes.', 'Ni agua necesité.']], ['bostezo', 'sueno', ['He tenido siestas de treinta años más emocionantes.']]],
+    parejo: [['ja', 'ja', ['¡Chuza!', 'Seco, pero contento.']], ['consejo', 'grave', ['Sobreviví al espacio. Tú eras martes.', 'Tranquilo. En cien años ni te acuerdas. Yo sí.']]],
+    apenas: [['fiu', 'fiu', ['Fiu… casi me sacas de la gotita.', 'Ni en el espacio me pegaron así.']]],
+    revancha: [['consejo', 'grave', ['Vuelve en cien años. Aquí voy a estar.', 'Yo no tengo prisa. ¿Tú?']], ['ja', 'ja', ['Otra vez, los mismos bolos.']]],
+    venganza: [['ja', 'ja', ['Me hice bolita, esperé, y mírame.', 'La paciencia es de tardígrados.']]] };
   // [pose, sonido, frases]
   const consejo = ['consejo', 'grave', ['Sigue entrenando y búscame cuando seas más fuerte.', 'Tienes talento. Te falta calle.', 'Regresa cuando ya no te tiemblen las patas.', 'Buen intento. De corazón.']];
   const reverencia = ['reverencia', 'honor', ['No hay vergüenza en una derrota cuando peleaste con honor.', 'Fue una batalla que nunca olvidaré.', 'Recordaré tu nombre, {x}.', 'Descansa. Peleaste bien, {x}.']];
@@ -65,16 +72,17 @@ window.Drama = (() => {
   let D = null; const eje = new THREE.Vector3(), mira = new THREE.Vector3();
   const voz = (e, k, f = 1, espera = 0) => { if (!mudo && audio?.state === 'running') Voces.decir(audio, e, k, f, espera); };
 
+  const honra = x => x === 'muerte' || x === 'honor';
   // g y p: { m, e, x, esc } de ganador y perdedor. saltar(ds) adelanta el reloj de quien la llama
   function crear(g, p, { tipo, vida, semilla, saltar }) {
     quitar(); const r = azar(semilla), uno = l => l[Math.floor(r() * l.length)]; if (!TIPOS.includes(tipo)) tipo = 'normal';
-    const [pose, son, frases] = uno(DESPUES[tipo === 'normal' ? vida < 0.25 ? 'apenas' : vida > 0.7 ? 'paliza' : 'parejo' : tipo]);
-    D = { g, p, tipo, pose, son, saltar, antes: uno(ANTES[tipo]), luego: uno(frases).replace('{x}', nombreDe(p.e)), hecho: {}, orden: [], el: Magia.elemento(g.e), s: 0, dir: Math.sign(p.x - g.x) || 1, ve: [g.m.grupo.visible, p.m.grupo.visible] };
+    const eterno = Tardi.es(g.e) && !honra(tipo), [pose, son, frases] = uno((eterno ? INMORTAL : DESPUES)[tipo === 'normal' ? vida < 0.25 ? 'apenas' : vida > 0.7 ? 'paliza' : 'parejo' : tipo]);
+    D = { g, p, tipo, pose, son, saltar, boliche: eterno && !g.e.muerta, antes: uno(eterno ? INMORTAL.antes : ANTES[tipo]), luego: uno(frases).replace('{x}', nombreDe(p.e)), hecho: {}, orden: [], el: Magia.elemento(g.e), s: 0, dir: Math.sign(p.x - g.x) || 1, ve: [g.m.grupo.visible, p.m.grupo.visible] };
     for (const q of [g, p]) { const o = q.m.grupo; o.position.set(q.x, 0, 0); o.rotation.set(0, 0, 0); o.scale.setScalar(q.esc); o.updateMatrixWorld(true); q.alto = 0; for (const j of q.m.ojos) q.alto = Math.max(q.alto, j.getWorldPosition(eje).y); q.alto = Math.max(0.55, q.alto || 0.8) * 1.35; const b = new THREE.Box3().setFromObject(o).getSize(mira); q.alto = Math.max(q.alto, Math.min(q.alto * 1.9, Math.max(b.y * 0.85, b.x * 0.95))); q.m.grupo.traverse(z => { D.orden.push([z, z.renderOrder]); z.renderOrder += 50; }); }
     document.querySelectorAll('.dano,.gritazo').forEach(e => e.remove()); escena.add(telon); hud.hidden = false; caja.classList.add('dramatico'); $('info').textContent = ''; return D;
   }
   function quitar() {
-    if (!D) return; for (const [o, n] of D.orden) o.renderOrder = n; D.g.m.grupo.visible = D.p.m.grupo.visible = true; telon.removeFromParent(); gota.removeFromParent(); hud.hidden = true; caja.classList.remove('dramatico'); D = null;
+    if (!D) return; for (const [o, n] of D.orden) o.renderOrder = n; D.g.m.grupo.visible = D.p.m.grupo.visible = true; telon.removeFromParent(); gota.removeFromParent(); guardar(); hud.hidden = true; caja.classList.remove('dramatico'); D = null;
     camara.position.set(0, 2.1, 6.4); camara.lookAt(0, 1, 0); Magia.apagar();
   }
   const una = (k, f) => { if (!D.hecho[k]) { D.hecho[k] = 1; f(); } };
@@ -107,11 +115,46 @@ window.Drama = (() => {
   }
   const H_ = q => q.alto;
 
+  // --- El boliche del tardígrado: se seca, rueda, ¡chuza!, y revive con una gota ---
+  let B = null;
+  function sacar(g, p, dir) {
+    guardar(); let k = 0; for (const j of g.m.ojos) k = Math.max(k, j.getWorldPosition(mira).y); k = Math.max(0.35, k / 1.43) * 1.15; const bola = new THREE.Group(), tun = Tardi.bolita(), agua = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 2), Brillos.burbuja('#7fd6ff', 0.45, 0.6)), bolos = [];
+    tun.position.y = -0.39; bola.add(tun); bola.scale.setScalar(k); bola.visible = agua.visible = false; escena.add(bola, agua);
+    const q = new THREE.LatheGeometry([[0, 0], [0.075, 0], [0.12, 0.13], [0.105, 0.25], [0.05, 0.36], [0.045, 0.41], [0.068, 0.47], [0.05, 0.53], [0, 0.55]].map(a => new THREE.Vector2(...a)), 9), blanco = Criaturas.toon('#fffaf0'), rojo = Criaturas.toon('#e8323f'), linea = new THREE.MeshBasicMaterial({ color: 0x1d1420, side: THREE.BackSide }), aro = new THREE.CylinderGeometry(0.058, 0.068, 0.045, 9);
+    for (const [x, z] of [[0.62, 0.42], [0.62, -0.42], [0.95, 0.68], [0.95, 0], [0.95, -0.68], [0.3, -0.75]]) { const a = new THREE.Group(), i = bolos.length, m = new THREE.Mesh(q, blanco), l = new THREE.Mesh(q, linea), r = new THREE.Mesh(aro, rojo); l.scale.set(1.24, 1.05, 1.24); l.position.y = -0.012; r.position.y = 0.355; a.add(l, m, r); a.scale.setScalar(0); escena.add(a); bolos.push({ a, x: p.x + dir * x, z, vx: dir * (1.3 + (i * 7 % 5) * 0.45), vy: 2.5 + (i * 3 % 4) * 0.45, vz: z * 1.7 + 0.25, g: 5 + i }); }
+    B = { bola, agua, bolos, k };
+  }
+  function guardar() { if (!B) return; for (const o of [B.bola, B.agua, ...B.bolos.map(b => b.a)]) { o.removeFromParent(); o.traverse(x => { x.geometry?.dispose(); x.material?.dispose(); }); } B = null; }
+  const LLUEVE = 6.75, MOJA = 7.0, REVIVE = 7.6;
+  function rodar(s, o) {
+    const { g, p, dir } = D; if (!B) sacar(g, p, dir); const { bola, agua, bolos, k } = B, r = 0.4 * k, d = s - PUM, u = s - VUELA, seca = suave(d / 0.4), polvo = ['#c08a4e', '#e9c98f', '#8b5a2b'];
+    una('seca', () => { Magia.grito('¡BOLA SECA!', { colores: ['#a8652a'] }); nota(520, 90, 0.4, 0.2, 'triangle'); });
+    // el cuerpo se encoge hasta volverse bolita, y al final al revés
+    const vuelve = suave((s - MOJA - 0.1) / (REVIVE - MOJA - 0.1)); g.m.grupo.visible = d < 0.34 || s >= REVIVE; o.rotation.y = d < 0.34 ? 0 : dir * 0.35; if (d < 0.34) { o.scale.multiplyScalar(1 - seca * 0.55); o.position.x += Math.sin(t * 70) * 0.03; }
+    if (d >= 0.34) una('bolita', () => { explotar(g.x, r, 0.4, polvo, 14, 1.6); nota(190, 70, 0.14, 0.5, 'sine'); }); bola.visible = d >= 0.34 && s < REVIVE;
+    // toma vuelo, rueda, pega y regresa botando
+    const meta = p.x - dir * (r + 0.25), atras = g.x - dir * 0.28; let x = g.x, y = r;
+    if (d < 0.75) x = g.x + (atras - g.x) * suave((d - 0.4) / 0.35); else if (u < 0) { x = atras + (meta - atras) * ((d - 0.75) / 0.45) ** 1.7; una('rueda', () => { nota(48, 105, 0.45, 0.5, 'sawtooth'); nota(70, 160, 0.45, 0.3, 'triangle'); }); if (Math.random() < 0.6) explotar(x - dir * r, 0.06, 0.3, polvo, 1, 0.7); }
+    else { const w = Math.min(1, u / 1.25), z = 1 - (1 - w) ** 1.6; x = meta + (g.x - meta) * z; y = r + Math.abs(Math.sin(Math.min(1, u / 1.05) * Math.PI * 2)) * 0.42 * (1 - w); }
+    bola.position.set(x, y, 0); bola.rotation.z = -(x - g.x) / r; bola.scale.setScalar(k * (d < 0.5 ? 0.7 + 0.3 * suave((d - 0.34) / 0.16) : 1));
+    if (u >= 0) una('chuza', () => { Magia.grito('¡CHUZA!', { colores: ['#e8323f'] }); D.temblor = 0.25; }); [0, 0.05, 0.09, 0.16, 0.25, 0.31].forEach((a, i) => { if (u >= a) una('palo' + i, () => nota(1150 - i * 90, 380, 0.07, 0.45, 'triangle')); });
+    bolos.forEach((b, i) => { // los bolos brincan a la pista y luego salen volando
+      const a = b.a, n = Math.max(0, Math.min(1, (d - 0.42 - i * 0.045) / 0.16)); a.scale.setScalar(k * 1.05 * n * (1 + Math.sin(n * Math.PI) * 0.3)); if (n > 0) una('plop' + i, () => nota(620 + i * 60, 900 + i * 60, 0.05, 0.2, 'sine'));
+      const f = Math.max(0, u - i * 0.03); if (!f) { a.position.set(b.x, 0, b.z); a.rotation.set(0, 0, 0); return; }
+      const alto = b.vy * f - 3.6 * f * f, cae = b.vy / 3.6, q = Math.min(f, cae); a.position.set(b.x + b.vx * q, Math.max(0.1, alto), b.z + b.vz * q); a.rotation.set(q * b.vz * 2, 0, f < cae ? -Math.sign(b.vx) * q * b.g : -Math.sign(b.vx) * 1.57); a.visible = f < cae + 0.9 || Math.sin(f * 40) > 0 && f < cae + 1.3;
+    });
+    // la gota
+    agua.visible = s > LLUEVE && s < MOJA + 0.45; if (s <= LLUEVE) return; const c = (s - LLUEVE) / (MOJA - LLUEVE);
+    if (c < 1) { agua.position.set(g.x, 2.9 - (2.9 - r * 2) * c * c, 0.05); agua.scale.set(0.9 * k, 1.2 * k, 0.9 * k); }
+    else { una('moja', () => { nota(760, 240, 0.2, 0.25, 'sine'); explotar(g.x, r * 1.8, 0.3, ['#9fe4ff', '#ffffff', '#5cc8f2'], 14, 1.7); }); const z = Math.min(1, (s - MOJA) / 0.45); agua.position.y = r * (2 - z * 1.6); agua.scale.set(k * (1 + z * 2.4), k * Math.max(0.05, 1 - z), k * (1 + z * 2.2)); bola.scale.set(k * (1 + vuelve * 0.2), k * (1 + vuelve * 0.75), k * (1 + vuelve * 0.2)); bola.position.y = r * (1 + vuelve * 0.75); bola.rotation.z = Math.sin(t * 34) * 0.1 * vuelve; }
+    if (s >= REVIVE) { una('revive', () => { ojitos(g.m, null); parpado(g.m, 1); boca(g.m, 'smile'); voz(g.e, 'euforia', 1.1); nota(420, 980, 0.18, 0.2, 'sine'); explotar(g.x, g.alto * 0.5, 0.4, ['#c9f3ff', '#ffffff', '#9fe4ff'], 16, 2.2); }); const z = Math.min(1, (s - REVIVE) / 0.3); o.scale.multiplyScalar(1 + Math.sin(z * Math.PI) * 0.2); o.position.y = Math.sin(z * Math.PI) * 0.2; }
+  }
+
   function volar(s, o, v) {
     const { g, p, dir } = D, h = p.alto * 0.5, f = (s - PUM) / 2.4, u = s - VUELA;
-    dice(''); una('pum', () => { gota.removeFromParent(); Magia.grito(D.el.final, D.el); boca(g.m, 'open'); voz(g.e, 'rugido', 1.1); });
-    o.rotation.y = dir * 0.95; if (f < 0.5) { o.position.x += dir * Math.sin(Math.min(1, f * 2) * Math.PI) * 0.3; o.position.y = Math.sin(f * TAU) * 0.18; } else boca(g.m, 'flat'); brazos(g.m, null, f < 0.55 ? 1.2 : 0);
-    if (f < 1) Magia.cuadro(D.el, 2, f, { x: g.x, y: 0.1, z: 0 }, { x: u > 0 ? D.cx ?? p.x : p.x, y: 0, z: 0 }); else Magia.apagar();
+    dice(''); una('pum', () => { gota.removeFromParent(); if (!D.boliche) Magia.grito(D.el.final, D.el); boca(g.m, 'open'); voz(g.e, 'rugido', 1.1); });
+    if (D.boliche) rodar(s, o); else o.rotation.y = dir * 0.95; if (D.boliche) ; else if (f < 0.5) { o.position.x += dir * Math.sin(Math.min(1, f * 2) * Math.PI) * 0.3; o.position.y = Math.sin(f * TAU) * 0.18; } else boca(g.m, 'flat'); brazos(g.m, null, f < 0.55 ? 1.2 : 0);
+    if (f < 1 && !D.boliche) Magia.cuadro(D.el, 2, f, { x: g.x, y: 0.1, z: 0 }, { x: u > 0 ? D.cx ?? p.x : p.x, y: 0, z: 0 }); else Magia.apagar();
     if (u < 0) { v.position.x += Math.sin(t * 75) * 0.02; v.rotation.y = -dir * 0.5; camara.position.set(0, 2.1, 6.4); camara.lookAt(0, 1, 0); return; }
     una('vuela', () => { voz(p.e, 'dolor', 1.1); nota(420, 70, 1.3, 0.16, 'sine'); SONIDOS.critico(); destello(); explotar(p.x, h, 0.5, ['#fff27a', '#ffffff', D.el.colores[0]], 26, 3.4); });
     const w = Math.max(0, u - 0.1), arco = [[0, 1.35, 1.55, 0, 0.62], [1.35, 2.05, 0.5, 0.62, 0.9], [2.05, 2.4, 0.15, 0.9, 1]].find(a => w < a[1]), giro = Math.min(1, w / 2.05), fin = Math.max(-2.1, Math.min(2.1, p.x + dir * 1.5));
@@ -119,12 +162,13 @@ window.Drama = (() => {
     [1.35, 2.05, 2.4].forEach((a, n) => { if (w >= a) una('bote' + n, () => { nota([150, 120, 95][n], 45, 0.22, [0.9, 0.6, 0.35][n], 'sine'); D.temblor = [0.2, 0.1, 0.05][n]; explotar(D.cx, 0.12, 0.5, ['#e9dcc0', '#ffffff', '#c9b48a'], [16, 9, 5][n], [2.2, 1.5, 1][n]); if (!n && D.tipo !== 'muerte' && D.tipo !== 'honor') ojitos(p.m, 'xx'); if (!n && (D.tipo === 'muerte' || D.tipo === 'honor')) { ojitos(p.m, null); parpado(p.m, 0.1); } }); });
     const c = p.x + (fin - p.x) * avance, r = -dir * (1 - (1 - giro) ** 1.4) * (TAU + 1.3); D.cx = c; v.position.set(c + Math.sin(r) * h, y - Math.cos(r) * h, 0); v.rotation.set(0, 0, r); if (D.tipo === 'muerte' || D.tipo === 'honor') parpado(p.m, w >= 1.35 ? 0.1 : 1);
     D.caido = { x: v.position.x, y: v.position.y, r }; D.temblor = (D.temblor || 0) * 0.86; const q = suave(u / 0.7), tx = c * 0.8, z = () => (Math.random() - 0.5) * D.temblor;
-    camara.position.set(tx * q + z(), 2.1 - q * 0.9 + z(), 6.4 - q * 1.5); camara.lookAt(tx * q, 1 - q * 0.05 + (y - 0.42) * 0.35 * q, 0);
+    const vuelta = D.boliche ? suave((s - 6.55) / 0.5) : 0, mx = tx * q * (1 - vuelta) + g.x * 0.85 * vuelta; // con boliche, la cámara regresa a ver cómo revive
+    camara.position.set(mx + z(), 2.1 - q * 0.9 + z(), 6.4 - q * 1.5 - vuelta * 0.5); camara.lookAt(mx, 1 - q * 0.05 + (y - 0.42) * 0.35 * q * (1 - vuelta), 0);
   }
   function tirar(q, k) { if (k) { q.m.grupo.position.set(k.x, k.y, 0); q.m.grupo.rotation.set(0, 0, k.r); } }
 
   function epilogo(s, o, v) {
-    const { g, p, dir, pose } = D, H = g.alto, m = g.m, k = suave(s / 0.7), w = s - 0.5; if (!D.caido) volar(EPILOGO - 0.001, o, v); tirar(p, D.caido); Magia.apagar();
+    const { g, p, dir, pose } = D, H = g.alto, m = g.m, k = suave(s / 0.7), w = s - 0.5; if (!D.caido) volar(EPILOGO - 0.001, o, v); tirar(p, D.caido); Magia.apagar(); if (B) { guardar(); g.m.grupo.visible = true; ojitos(m, null); }
     una('luego', () => { cejas(m, { reverencia: -0.4, cielo: -0.3, fiu: -0.35, consejo: 0.15, ja: 0.35, risa: 0.4 }[pose] ?? null); Facciones.mirar(m.ojos, 1); if (pose === 'fiu') escena.add(gota); }); if (w > 0) { dice(D.luego); una('dice', () => voz(g.e, D.son)); }
     const habla = w > 0 && w < 1.9 && Math.sin(s * 15) > 0; let a = -dir * 0.1, d = H * 2.7 - k * H * 0.35, ojos = 1, alto = H * 0.72; parpado(m, 1);
     if (pose === 'reverencia') { const b = suave((s - 0.3) / 1.1) - suave((s - 2.8) / 0.7) * 0.25; o.rotation.x = b * 0.55; a = -dir * 0.95; d = H * 3.1; alto = H * 0.6; ojos = b > 0.4 ? 0.1 : 0.7; boca(m, habla && w < 1.6 ? 'open' : 'sad'); }

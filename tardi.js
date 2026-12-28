@@ -26,16 +26,16 @@ const Tardi = (() => {
   // k: herramientas de criatura.js (part, toon, zde, F)
   function cuerpo(semilla, { part, toon, zde, F }) {
     const g = genes(semilla), q = geos(), inner = new THREE.Group(), piel = gelatina(g.c1, 0.34), dedo = gelatina(g.c1, 0.55), sin = { o: 0 };
-    const col = { piel: g.c1, panza: g.c3, acento: g.c2, tardi: true }, cabeza = { cy: 1.3, W: 0.46, H: 0.38, D: 0.4 };
+    const col = { piel: g.c1, panza: g.c3, acento: g.c2, tardi: true }, cabeza = { cy: 1.3, W: 0.46, H: 0.38, D: 0.4, cuello: { W: 0.6, D: 0.54 }, hocico: [1.3, 0.6] };
     const piezas = { ojos: [], brazos: [], orejas: [], alas: [], antenas: [], cola: null, nino: [], adulto: [], crecen: [] };
     // lo de adentro, que se ve a través
     piezas.tripa = part(inner, q.panza, toon(VACIA), { s: [1, 1, 0.85], o: 0 }); piezas.tripa.userData.tripa = true;
     part(inner, q.bola, toon('#f0a98e'), { p: [0, 1.2, 0.16], s: [0.085, 0.085, 0.1], ...sin });
     for (let i = 0; i < 11; i++) { const a = i * 2.4 + semilla % 7, y = 0.36 + i * 0.07; part(inner, q.bola, toon(i % 3 ? '#ffffff' : g.c2), { p: [Math.sin(a) * 0.37, y, Math.cos(a) * 0.31], s: [0.035, 0.035, 0.035], ...sin }); }
-    part(inner, q.cuerpo, piel, sin);
+    piezas.piel = part(inner, q.cuerpo, piel, sin); piezas.piel.userData.piel = 1; // la gelatina no es de caricatura: con esta marca la reconocen la cinta, la pintura y las medidas
     const pata = (x, y, z, k, cae) => { // con sus garritas
       const p = new THREE.Group(); p.position.set(x, y, z); inner.add(p); const s = Math.sign(x);
-      part(p, q.pata, dedo, { p: [s * 0.13 * k, -0.07 * k, 0.05], s: [0.2 * k, 0.12 * k, 0.13 * k], r: [0, 0, -s * cae], ...sin });
+      part(p, q.pata, dedo, { p: [s * 0.13 * k, -0.07 * k, 0.05], s: [0.2 * k, 0.12 * k, 0.13 * k], r: [0, 0, -s * cae], ...sin }).userData.piel = 2;
       for (const w of [-1, 0, 1]) part(p, q.gara, toon('#4f6d63'), { p: [s * (0.3 - 0.03 * Math.abs(w)) * k, (-0.07 - Math.tan(cae) * 0.17) * k, 0.05 + w * 0.06], s: [0.026, 0.11 * k, 0.026], r: [0, w * 0.5, -s * (Math.PI / 2 + cae + 0.25)], ...sin });
       return p;
     };

@@ -17,7 +17,7 @@ const caja_regalo = new THREE.Group(); caja_regalo.visible = false; escena.add(c
 const pinata = new THREE.Group(); pinata.visible = false; escena.add(pinata); // los tres se arman en fiestas.js
 
 const botonRegalo = Object.assign(document.createElement('button'), { id: 'regalo', textContent: '¡Abrir regalo!', hidden: true });
-$('lcd').append(botonRegalo);
+$('abajo').append(botonRegalo);
 const pendiente_regalo = () => (hayRegalo() || hayPinata()) && bolsa.regalo !== hoy() && !ocupado() && Juego.s.nacida;
 
 function villancico() { // Jingle Bells (dominio público)
