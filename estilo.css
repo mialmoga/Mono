@@ -797,3 +797,4 @@ html:not(.esculpido) #device[data-elemento=cigoto]{background:radial-gradient(ci
 /* durante el golpe final no se asoma nada encima de las barras */
 #lcd:has(.dramatico) #info,#lcd:has(.dramatico) #salida{visibility:hidden}
 #info.otro{background-color:color-mix(in srgb,var(--tinta) 99%,#fff)}
+#grande #tomarfoto{background:#ffd23f;color:#2a1b3a;border-color:#ffd23f;font-size:12px;padding:14px 16px}

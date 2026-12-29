@@ -1217,7 +1217,7 @@ const smoothMA=(a,w)=>{
 let taller=null, pedido=0;
 function alTaller(m,pasa,onProg){
   return new Promise((ok,no)=>{
-    const w=taller=new Worker(opt.base+'rolas.js'), fin=()=>{ w.terminate(); if(taller===w) taller=null; };
+    const w=taller=new Worker(window.PIEZA?PIEZA(opt.base+'rolas.js'):opt.base+'rolas.js'), fin=()=>{ w.terminate(); if(taller===w) taller=null; };
     w.onmessage=({data:d})=>{ if(d.r){ fin(); ok(d.r); } else if(d.e){ fin(); no(new Error(d.e)); } else onProg(d.p,d.l,d.x); };
     w.onerror=e=>{ fin(); no(new Error(e.message||'No se pudo abrir el taller de rolitas.')); }; w.postMessage(m,pasa);
   });

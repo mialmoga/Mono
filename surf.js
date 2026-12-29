@@ -1,8 +1,8 @@
 // Wavesurfer dentro del MoNo: aquí se abre, se le presta tu Mono de verdad y se cobra al final. El juego vive en surf/ y se baja solo al entrar.
 window.Surf = (() => {
-  const BASE = 'surf/', trae = src => new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), { src: BASE + src, onload: ok, onerror: () => no(new Error('sin conexión')) })));
+  const BASE = 'surf/', trae = src => new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), { src: PIEZA(BASE + src), onload: ok, onerror: () => no(new Error('sin conexión')) })));
   let casa = null, partes = null, foco = null;
-  const cargar = () => partes ??= Promise.all([window.TresPos ? 0 : trae('tres-pos.js'), window.MotorSurf ? 0 : trae('motor.js'), window.Escuela ? 0 : trae('escuela.js'), fetch(BASE + 'surf.html').then(r => { if (!r.ok) throw new Error('sin conexión'); return r.text(); })]).catch(e => { partes = null; throw e; });
+  const cargar = () => partes ??= Promise.all([window.TresPos ? 0 : trae('tres-pos.js'), window.MotorSurf ? 0 : trae('motor.js'), window.Escuela ? 0 : trae('escuela.js'), (window.SUELTO ? Promise.resolve(new Response(SUELTO.texto(BASE + 'surf.html'))) : fetch(BASE + 'surf.html')).then(r => { if (!r.ok) throw new Error('sin conexión'); return r.text(); })]).catch(e => { partes = null; throw e; });
   const impide = () => { const s = Juego.s; return !s.nacida ? 'Primero tiene que nacer.' : s.muerta ? null : s.durmiendo ? 'Está dormido. Tócalo dos veces para despertarlo.' : s.enfermo ? 'Está enfermito. Cuídalo primero.' : s.n.energia < 15 ? 'Está cansado. Que duerma un rato.' : null; };
   // tu Mono, con todo lo que trae puesto. Se mide sin accesorio, para que una peluca alta no lo encoja
   function prestar() {

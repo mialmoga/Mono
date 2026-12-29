@@ -1,7 +1,7 @@
 // Un aviso al día, chiquito y solo si lo prendes. Sin servidor: el juego deja escrito cómo van a andar todos en los próximos días
 // y sw.js escoge el renglón que toca. Tras 3 avisos sin caso se despiden y ya no molestan hasta que vuelvas.
 window.Avisos = (() => {
-  const boton = $('avisos'), sirve = 'serviceWorker' in navigator && 'Notification' in window && 'periodicSync' in (window.ServiceWorkerRegistration?.prototype || {});
+  const boton = $('avisos'), sirve = !window.SUELTO && 'serviceWorker' in navigator && 'Notification' in window && 'periodicSync' in (window.ServiceWorkerRegistration?.prototype || {});
   const uno = l => l[Math.floor(Math.random() * l.length)], lista = l => l.length < 2 ? l.join('') : l.length > 3 ? `${l.slice(0, 2).join(', ')} y ${l.length - 2} más` : `${l.slice(0, -1).join(', ')} y ${l.at(-1)}`;
   const cajon = async () => caches.open('mono-avisos'), leer = async () => { try { return await (await (await cajon()).match('avisos-estado'))?.json(); } catch { return null; } };
   const escribir = async d => (await cajon()).put('avisos-estado', new Response(JSON.stringify(d)));

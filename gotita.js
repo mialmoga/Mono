@@ -73,7 +73,7 @@ window.Gotita = (() => {
   let mirilla = null;
   function mirar() {
     if (mirilla || ocupado()) return; cerrar(); irA(null); accion = null; mirilla = document.createElement('div'); mirilla.id = 'mirilla';
-    const f = Object.assign(document.createElement('iframe'), { src: 'microscopio/', title: 'Tardígrado al microscopio' }), b = Object.assign(document.createElement('button'), { textContent: '✕' }); b.setAttribute('aria-label', 'Volver al juego'); b.onclick = dejar;
+    const f = Object.assign(document.createElement('iframe'), { ...(window.SUELTO ? { srcdoc: SUELTO.microscopio() } : { src: 'microscopio/' }), title: 'Tardígrado al microscopio' }), b = Object.assign(document.createElement('button'), { textContent: '✕' }); b.setAttribute('aria-label', 'Volver al juego'); b.onclick = dejar;
     mirilla.append(f, b); document.body.append(mirilla); enlazar(f); try { audio?.suspend(); } catch {} const s = Juego.s; if (!s.vioMicro) { s.vioMicro = true; Juego.guardar(); window.anotarDiario?.(s.id, 'Mi humano me vio al microscopio. Qué oso.'); }
   }
   function dejar() { if (!mirilla) return; let queja; try { const l = lazo; l?.fin(); queja = l?.queja; } catch (e) { console.error(e); } mirilla.remove(); mirilla = null; try { audio?.resume(); } catch {} lcd(); setTimeout(() => { if (!ocupado() && !Juego.s.durmiendo) decirVoz(alguno(queja === 'luz' ? ['¡la luz!', '¡apágale!', 'mis ojitos…'] : queja === 'nadar' ? ['¡estaba dormido!', '¿por qué estoy nadando?', 'así no se despierta a nadie'] : ['¿ese era yo?', 'salí muy realista', 'no me veas tan de cerca', 'ay, mis poros']), true, 'sorpresa'); }, 700); }

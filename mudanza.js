@@ -79,7 +79,7 @@ window.Mudanza = (() => {
     pie.append(boton('Sí, traer', () => traer(texto)), boton('Mejor no', quitar)); abrir('¿Seguro?', el('p', dice), pie);
   }
   function traer(listo) {
-    const aviso = el('p', 'Si sale un botón que dice «Pegar», tócalo.'), entra = (texto, si) => { try { if (!si && Juego.todas.some(e => e.nacida)) return seguro(texto); const r = meter(texto); aviso.textContent = `${r.n === 1 ? '¡Llegó!' : `¡Llegaron ${r.n}!`} Despertando…${r.fuera ? ` No cupieron ${r.fuera}.` : ''}`; sonar('nace'); setTimeout(() => { bolsa.guiado = 'ya'; guardarBolsa(); location.replace(location.pathname); }, 1300); } catch { aviso.textContent = 'No encontré a tu Mono copiado. Regresa a Safari, toca «Copiar a mi Mono» y vuelve aquí.'; sonar('no'); } };
+    const aviso = el('p', 'Si sale un botón que dice «Pegar», tócalo.'), entra = (texto, si) => { try { if (!si && Juego.todas.some(e => e.nacida)) return seguro(texto); const r = meter(texto); aviso.textContent = `${r.n === 1 ? '¡Llegó!' : `¡Llegaron ${r.n}!`} Despertando…${r.fuera ? ` No cupieron ${r.fuera}.` : ''}`; sonar('nace'); setTimeout(() => { bolsa.guiado = 'ya'; guardarBolsa(); window.SUELTO ? location.reload() : location.replace(location.pathname); }, 1300); } catch { aviso.textContent = 'No encontré a tu Mono copiado. Regresa a Safari, toca «Copiar a mi Mono» y vuelve aquí.'; sonar('no'); } };
     const pie = el('div', '', 'pie'), arch = Object.assign(el('input'), { type: 'file', hidden: true }); arch.onchange = async () => { const f = arch.files[0]; if (f) entra(await f.text()); };
     pie.append(boton('Tengo un archivo', () => arch.click()), boton(Juego.todas.some(e => e.nacida) ? 'Cerrar' : 'Empezar de cero', () => { bolsa.iph = { cero: Date.now() }; guardarBolsa(); quitar(); }));
     abrir('¿Ya tenías un Mono?', el('p', 'Si lo criaste en Safari, cópialo allá y tráelo aquí con todo: monedas, cosas y récords.'), boton('Traer a mi Mono', async () => { let x = ''; try { x = await navigator.clipboard.readText(); } catch {} entra(x); }, 'grande'), aviso, pie, arch); if (typeof listo === 'string') entra(listo, true);
@@ -100,5 +100,5 @@ window.Mudanza = (() => {
   }
   // Pedirle al navegador que no tire lo guardado (Firefox no: ahí saca una pregunta)
   if (!/Firefox/.test(ua)) setTimeout(() => { if (nacidos()) navigator.storage?.persist?.().catch(() => {}); }, 8000);
-  return { pasos, traer, meter, paquete, esIOS, instalada };
+  return { pasos, traer, meter, paquete, esIOS, instalada, abrir, quitar, quieto, seguro };
 })();

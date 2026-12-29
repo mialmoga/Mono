@@ -50,7 +50,7 @@ window.Bandos = (() => {
     buscando = true; const r = $('red'), t = $('texto'); r.hidden = false; t.hidden = false; $('cerrargrande').before(t); $('mio').value = $('suyo').value = ''; redDice('Que tu otro amigo toque Conectar y pongan los teléfonos frente a frente.'); Tercero.conectar(); }
   function guardar() { buscando = false; $('cortar').parentNode.before($('texto')); $('texto').hidden = uno(); $('qr').hidden = true; $('grande').classList.remove('visto'); $('mio').value = $('suyo').value = ''; }
   function dejar() { Tercero.cortar(); guardar(); redDice('Conectados.'); pintar(); }
-  Object.assign(Tercero.en, { video: Red.en.video, estado: redDice, qr: c => Red.en.qr(c), visto: () => Red.en.visto(), reinicio: () => Red.en.reinicio(),
+  Object.assign(Tercero.en, { video: Red.en.video, estado: redDice, qr: c => Red.en.qr(c), visto: () => Red.en.visto(), reinicio: () => Red.en.reinicio(), ciego: x => Red.en.ciego(x),
     abierto() { dos = true; guardar(); avisar(uno() ? 3 : 2); Tercero.enviar({ t: 'amigo', k: 'yo', m: Juego.s.nacida ? Juego.s : null }); sonar('nace'); redDice('¡Ya son tres!'); if (S?.jefe) { S.gente[2] = {}; S.v++; difundir(); pintar(); } },
     mensaje(m) { if (m.t === 'pinta') return mensaje(m, 2); if (m.t === 'mesa' && m.k === 'invita') Tercero.enviar({ t: 'mesa', k: 'no' }); if (m.t === 'amigo' && m.k === 'vamos') Tercero.enviar({ t: 'amigo', k: 'no' }); if (['mesa', 'reto', 'invita', 'cria', 'listo', 'jefe'].includes(m.t) || m.t === 'amigo' && ['vamos', 'tabrir', 'recado'].includes(m.k)) Tercero.enviar({ t: 'pinta', k: 'solo' }); },
     cerrado() { cortado(2); } });
@@ -90,5 +90,5 @@ window.Bandos = (() => {
   function colgar() { if (pintura?.red && pintura.fase !== 'final') { S?.jefe ? manda({ t: 'pinta', s: S.s, k: 'adios' }) : 0; Pintura.salir(); } dejarSala(); if (buscando) guardar(); dos = false; Tercero.cortar(); ponTres(0); }
   function abierto() { if (dos) { avisar(3); } if (S?.jefe && !pintura) { S.gente[1] = {}; S.v++; difundir(); pintar(); } }
   $('pinturared').onclick = abrir;
-  return { abrir, abierto, otra, dejarSala, manda, mensaje, cortado, colgar, dejar, recibir: t => Tercero.recibir(t), get tres() { return somosTres; }, get buscando() { return buscando; }, get sala() { return S; } };
+  return { abrir, abierto, otra, dejarSala, manda, mensaje, cortado, colgar, dejar, recibir: t => Tercero.recibir(t), foto: () => Tercero.foto(), get tres() { return somosTres; }, get buscando() { return buscando; }, get sala() { return S; } };
 })();
