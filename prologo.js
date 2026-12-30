@@ -10,7 +10,9 @@ window.Prologo = (() => {
   function pantalla() {
     hoja = el('div'); hoja.id = 'prologo'; hoja.hidden = true; H = { cine: el('div', 'pcine'), tapa: el('div', 'pvelo'), texto: el('p', 'ptexto'), salta: el('button', 'psalta', 'Saltar'), panel: el('div', 'ppanel') };
     H.salta.onclick = e => { e.stopPropagation(); if (P) acabar(); }; hoja.append(H.cine, H.tapa, H.texto, H.salta, H.panel); document.body.append(hoja);
-    hoja.addEventListener('click', () => { if (P?.S && P.d > 0.5) sigue(); });
+    hoja.addEventListener('click', () => { if (P?.S && P.d > 0.5 && !P.tomas[P.i][3]) sigue(); });
+    // el dedo, para las tomas donde se juega
+    const mueve = e => { const D = P?.dedo; if (!D || !P.S) return; if (e.type === 'pointerdown') { if (e.target.closest('button')) return; D.abajo = true; D.id = e.pointerId; D.x0 = e.clientX; D.y0 = e.clientY; D.toque = true; } else if (D.id !== e.pointerId) return; D.x = e.clientX; D.y = e.clientY; if (['pointerup', 'pointercancel'].includes(e.type)) { D.abajo = false; D.id = null; } }; for (const n of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) hoja.addEventListener(n, mueve);
   }
   const velo = (color, a) => { H.tapa.style.background = color; H.tapa.style.opacity = a; };
 
@@ -19,7 +21,8 @@ window.Prologo = (() => {
   function buscar(r, sirve, x) { let e; for (let i = 0; i < 900; i++) { e = persona(Math.floor(r() * 4294967295), x); const g = Criaturas.genesDe(e.semilla, null); if (g.ojos === 2 && !g.raro && sirve(e, g, Magia.elemento(e).id)) return e; } return e; }
   const azar = s => () => { s = s + 0x6D2B79F5 | 0; let x = Math.imul(s ^ s >>> 15, 1 | s); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
   const conBrazos = g => g.brazos && !['none', 'nada', false].includes(g.brazos);
-  const maestroDe = semilla => buscar(azar(semilla ^ 0x4d4f4e4f), (e, g) => conBrazos(g) && !conAlas(e) && !conAletas(e), { acc: 'capa', perso: 'jugueton' });
+  const PIELES = ['luchador', 'nahual', 'alebrije', 'medium', 'lobo', 'sabio', 'rockstar', 'ridiculo'], elMaestro = semilla => persona(semilla, { forma: PIELES[semilla % PIELES.length], perso: 'jugueton' }); // siempre trae una de las pieles secretas
+  const maestroDe = semilla => elMaestro(buscar(azar(semilla ^ 0x4d4f4e4f), (e, g) => conBrazos(g) && !conAlas(e) && !conAletas(e)).semilla);
   function heredar(s, m) { // los ojos siempre, y además el color o de qué está hecho
     if (s.genes || s.nacida || Tardi.es(s)) return; const g = { ...Criaturas.genesDe(s.semilla, s.tipo) }, de = Criaturas.genesDe(m.semilla, null); g.iris = de.iris; g.mirada = de.mirada; if (s.semilla % 2) g.c1 = de.c1; else { g.m1 = de.m1; g.c3 = de.c3; }
     s.genes = g; s.maestro = { s: m.semilla }; Juego.guardar(); clave = ''; cambiar();
@@ -112,7 +115,7 @@ window.Prologo = (() => {
   const una = (k, f) => { if (!P.hecho[k]) { P.hecho[k] = 1; f(); } };
   const golpazo = (n, f = 1) => { sacude = Math.max(sacude, n); nota(150 * f, 38, 0.32, 0, 'sine'); nota(90 * f, 30, 0.4, 0.02, 'triangle'); };
   const trueno = () => { P.B.u.uRayo.value = 1; nota(75, 32, 1.3, 0.12, 'sawtooth'); nota(50, 28, 1.6, 0.25, 'triangle'); };
-  const foco = (a, color, k) => { P.B.u.uFoco.value.set(a.x, 0, a.z); P.B.u.uFocoC.value.set(color).multiplyScalar(k); };
+  const foco = (a, color, k) => { if (!P.B?.u) return; P.B.u.uFoco.value.set(a.x, 0, a.z); P.B.u.uFocoC.value.set(color).multiplyScalar(k); };
   function grito(texto, color) { hoja.querySelectorAll('.pgrito').forEach(x => x.remove()); const d = el('div', 'pgrito', texto); d.style.setProperty('--c', color); hoja.append(d); setTimeout(() => d.remove(), 1700); }
   const magia = (el_, modo, f, a, b) => { if (f <= 0 || f >= 1) return Magia.apagar(); Magia.cuadro(el_, modo, f, a, b); const k = modo === 2 ? f - 0.53 : f - 0.5; if (k > 0 && k < 0.05) sacude = Math.max(sacude, 0.16); };
   const EL = i => { const [id, ataque, final, a, b] = Magia.ELEMENTOS[i]; return { n: i, id, ataque, final, colores: [a, b] }; }, FUEGO = 0, AGUA = 1, RAYO = 2, HIELO = 3, PLANTA = 4, COSMICO = 6;
@@ -189,31 +192,41 @@ window.Prologo = (() => {
     if (!P?.S) return; const w = innerWidth, h = innerHeight, px = Math.round(Math.min(w * Math.min(devicePixelRatio || 1, 1.5), limpio ? 900 : 300) * (Graficos.fija ?? P.finura)); render.setSize(px, Math.round(px * h / w), false); hoja.classList.toggle('retro', !limpio); camara.aspect = w / h; camara.fov = w < h ? 46 : 34; camara.near = 0.05; camara.far = 90; camara.updateProjectionMatrix(); P.F.m.material.uniforms.uH.value = Math.round(px * h / w) / (2 * Math.tan(camara.fov * Math.PI / 360));
     const l = Math.max(w, h); Magia.marco(w / l, h / l); const m = document.getElementById('magia'); if (m) { H.cine.append(m); m.style.cssText = `position:absolute;left:50%;top:50%;width:${l}px;height:${l}px;margin:${-l / 2}px 0 0 ${-l / 2}px`; }
   }
-  function filmar(s, m, alFinal) {
+  // monta el foro; reparto(S) trae a los actores y la utilería
+  function montar(tomas, reparto, alFinal) {
     irA(null); cerrar(); accion = null; if (!hoja) pantalla(); hoja.hidden = false; H.panel.hidden = true; H.salta.hidden = H.texto.hidden = false; H.texto.textContent = ''; velo('#05050f', 1);
-    const S = new THREE.Scene(), r = azar(s.semilla ^ 0x6d616c6f), els = new Set([Magia.elemento(m).id]); P = { S, i: 0, d: 0, s: 0, hecho: {}, paso: 0, dia: 0, lento: 0, finura: 1, vigila: Graficos.vigia(36), alFinal, casa: render.domElement.parentNode };
+    const S = new THREE.Scene(); P = { S, tomas, i: 0, d: 0, s: 0, hecho: {}, paso: 0, dia: 0, lento: 0, finura: 1, vigila: Graficos.vigia(36), alFinal, casa: render.domElement.parentNode, dedo: { abajo: false, x: 0, y: 0 }, voces: {}, actores: [] };
+    reparto(S); quita(...P.actores); H.cine.prepend(render.domElement); medir(); toma(0); try { render.compile(S, camara); } catch {} addEventListener('resize', medir);
+  }
+  function filmar(s, m, alFinal) { montar(TOMAS, S => {
+    const r = azar(s.semilla ^ 0x6d616c6f), els = new Set([Magia.elemento(m).id]);
     const malo = (sirve, x, esc) => { const e = buscar(r, (e, g, id) => conBrazos(g) && !els.has(id) && sirve(e, g, id), { forma: 'salvaje', perso: 'jugueton', ...x }); els.add(Magia.elemento(e).id); return actor(S, e, esc); };
     P.B = bosque(S); P.F = chispero(S); P.M = actor(S, m, 0.95); P.E = [malo((e, g, id) => !conAlas(e) && id !== 'hielo', { acc: 'parche' }, 0.9), malo((e, g, id) => !['rayo', 'sombra'].includes(id), { brote: true }, 0.85), malo((e, g, id) => id === (Magia.elemento(m).id === 'sombra' ? 'cristal' : 'sombra') && !conAlas(e), { acc: 'vikingo' }, 1.45)];
     const c_ = Criaturas.crear(s.semilla, s.tipo, s.genes); P.C = capsula(S, c_.col); P.orbes = [FUEGO, AGUA, PLANTA, RAYO].map(i => { const o = new THREE.Group(), a = luzota(EL(i).colores[0], 1), b = luzota('#ffffff', 0.42), b2 = luzota(EL(i).colores[1], 0.62); o.add(a, b2, b); o.visible = false; S.add(o); return o; });
     P.ojosM = [0, 1, 2].map(i => { const g = new THREE.Group(); for (const l of [-1, 1]) { const o = luzota(i === 2 ? '#ff4030' : '#ffd040', 0.42 + (i === 2 ? 0.2 : 0)); o.position.x = l * (0.17 + (i === 2 ? 0.08 : 0)); g.add(o); } g.visible = false; S.add(g); return g; });
     P.hielo = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), Brillos.burbuja('#a8e8ff', 0.42, 0.35)); P.hielo.scale.set(0.95, 1.25, 0.9); P.hielo.visible = false; S.add(P.hielo); P.estrella = luzota('#ffffff', 1); P.estrella.visible = false; S.add(P.estrella);
-    quita(P.M, ...P.E); H.cine.prepend(render.domElement); Magia.calentar(EL(HIELO), EL(RAYO), EL(COSMICO), P.E[1].el, P.E[2].el, EL(FUEGO), EL(AGUA), EL(PLANTA)); medir(); toma(0); try { render.compile(S, camara); } catch {} addEventListener('resize', medir);
-  }
-  function toma(i) { hoja.querySelectorAll('.pgrito').forEach(x => x.remove()); P.i = i; P.d = 0; P.hecho = {}; P.habla = null; P.lento = 0; P.negro = false; sacude = 0; Magia.apagar(); foco({ x: 0, z: 0 }, '#000000', 0); velo('#fff', 0); H.texto.textContent = ''; H.texto.classList.remove('dice'); P.orbes.forEach(o => o.visible = false); P.ojosM.forEach(o => o.visible = false); P.hielo.visible = P.estrella.visible = false; }
-  function sigue() { P.i + 1 < TOMAS.length ? toma(P.i + 1) : acabar(); }
+    P.voces = { M: [P.M, 'pm', 1], J: [P.E[2], 'pj', 1.15] }; P.actores = [P.M, ...P.E]; Magia.calentar(EL(HIELO), EL(RAYO), EL(COSMICO), P.E[1].el, P.E[2].el, EL(FUEGO), EL(AGUA), EL(PLANTA));
+    P.alTomar = () => { P.orbes.forEach(o => o.visible = false); P.ojosM.forEach(o => o.visible = false); P.hielo.visible = P.estrella.visible = false; };
+    P.alCuadro = () => {
+      P.C.nido.rotation.z = Math.sin(P.s * 2) * 0.03; for (const o of P.S.children) if (P.negro && !P.orbes.includes(o)) { if (o.visible) { o.visible = false; (P.tapados ??= []).push(o); } }
+      if (!P.negro && P.tapados) { P.tapados.forEach(o => { if (!P.actores.some(a => a.m.grupo === o || a.s === o)) o.visible = true; }); P.tapados = null; P.hielo.visible = P.estrella.visible = false; P.ojosM.forEach(o => o.visible = false); }
+    };
+  }, alFinal); }
+  function toma(i) { hoja.querySelectorAll('.pgrito').forEach(x => x.remove()); P.i = i; P.d = 0; P.hecho = {}; P.habla = null; P.lento = 0; P.negro = false; sacude = 0; Magia.apagar(); foco({ x: 0, z: 0 }, '#000000', 0); velo('#fff', 0); H.texto.textContent = ''; H.texto.classList.remove('dice'); P.dedo.toque = P.dedo.abajo = false; P.hablaFin = 0; P.alTomar?.(i); }
+  function sigue() { P.i + 1 < P.tomas.length ? toma(P.i + 1) : acabar(); }
   let antes = 0;
   function cuadro(ahora) {
     const q = P?.S ? P.vigila((ahora - antes) * 1000) : 0; if (q < 0 && P.finura > 0.45) { P.finura *= 0.8; medir(); }
-    const dt = Math.min(0.05, Math.max(0, ahora - antes)); antes = ahora; if (!P?.S) return; let T = TOMAS[P.i]; P.d += dt; P.s += dt; if (P.d >= T[0]) { sigue(); if (!P?.S) return; T = TOMAS[P.i]; }
-    let dicho = null; for (const x of T[1]) if (P.d >= x[0]) dicho = x; const quien = dicho && { M: P.M, J: P.E[2] }[dicho[1]], largo = dicho ? 0.5 + dicho[2].length * 0.045 : 0; P.habla = quien && P.d - dicho[0] < largo ? quien : null;
-    if (dicho) una('t' + dicho[0], () => { H.texto.textContent = dicho[2]; H.texto.className = 'ptexto dice ' + ({ M: 'pm', J: 'pj' }[dicho[1]] || 'pn'); if (quien) Voces_(dicho[3], quien, dicho[1] === 'J' ? 1.15 : 1); });
-    P.negro = false; P.dia = 0; T[2](P.d, dt); P.B.mover(dt * (1 - P.lento * 0.97), P.dia); P.F.mover(dt * (1 - P.lento * 0.97)); sacude *= Math.exp(-dt * 6);
-    P.C.nido.rotation.z = Math.sin(P.s * 2) * 0.03; for (const o of P.S.children) if (P.negro && !P.orbes.includes(o)) { if (o.visible) { o.visible = false; (P.tapados ??= []).push(o); } } if (!P.negro && P.tapados) { P.tapados.forEach(o => { if (![P.M, ...P.E].some(a => a.m.grupo === o || a.s === o)) o.visible = true; }); P.tapados = null; P.hielo.visible = P.estrella.visible = false; P.ojosM.forEach(o => o.visible = false); }
+    const dt = Math.min(0.05, Math.max(0, ahora - antes)); antes = ahora; if (!P?.S) return; let T = P.tomas[P.i]; P.d += dt; P.s += dt; if (P.d >= T[0] || P.listo) { P.listo = false; sigue(); if (!P?.S) return; T = P.tomas[P.i]; }
+    let dicho = null; for (const x of T[1]) if (P.d >= x[0]) dicho = x; const voz = dicho && P.voces[dicho[1]], quien = voz?.[0], largo = dicho ? 0.5 + dicho[2].length * 0.045 : 0; if (dicho && !P.hecho['t' + dicho[0]]) P.hablaFin = P.s + largo; P.habla = P.s < (P.hablaFin || 0) ? quien || (P.tomas[P.i][3] ? P.habla : null) : null;
+    if (dicho) una('t' + dicho[0], () => { H.texto.textContent = dicho[2]; H.texto.className = 'ptexto dice ' + (voz?.[1] || 'pn'); if (quien) Voces_(dicho[3], quien, voz[2]); });
+    P.negro = false; P.dia = 0; const S_ = P.S; T[2](P.d, dt); if (P?.S !== S_) return; P.B.mover(dt * (1 - P.lento * 0.97), P.dia); P.F.mover(dt * (1 - P.lento * 0.97)); sacude *= Math.exp(-dt * 6);
+    P.alCuadro?.(dt); if (P?.S !== S_) return;
     render.setClearColor(0x05050f, 1); render.render(P.S, camara); render.setClearColor(0, 0);
   }
   function acabar() {
     const p = P; if (!p?.S) return; musica = null; Magia.apagar(); Magia.marco(); const m = document.getElementById('magia'); if (m) { m.style.cssText = ''; caja.append(m); } removeEventListener('resize', medir);
-    for (const a of [p.M, ...p.E]) { G.cejas(a.m, null); G.ojitos(a.m, null); } p.S.traverse(o => { o.geometry?.dispose(); if (o.isSprite) o.material.dispose(); }); p.S = null; hoja.querySelectorAll('.pgrito').forEach(x => x.remove());
+    p.alAcabar?.(); for (const a of p.actores) { G.cejas(a.m, null); G.ojitos(a.m, null); } p.S.traverse(o => { o.geometry?.dispose(); if (o.isSprite) o.material.dispose(); }); p.S = null; hoja.querySelectorAll('.pgrito').forEach(x => x.remove());
     p.casa.prepend(render.domElement); camara.near = 0.1; camara.far = 50; camara.aspect = 1; camara.fov = 35; camara.position.set(0, 2.1, 6.4); camara.rotation.set(0, 0, 0); camara.lookAt(0, 1, 0); camara.updateProjectionMatrix(); acomodarPantalla(); H.salta.hidden = H.texto.hidden = true; p.alFinal();
   }
 
@@ -224,12 +237,14 @@ window.Prologo = (() => {
   function elegir() {
     P = { eligiendo: 1 }; const s = Juego.s, m = maestroDe(s.semilla);
     panel(el('h1', '', 'Elige tu experiencia'), tarjeta('pav', retrato({ ...m }), 'Aventura', 'Un Maestro huye con un huevo y tres salvajes lo persiguen. Te toca protegerlo y hacerlo fuerte.', 'Peleas, poderes y retos', () => { heredar(s, m); filmar(s, m, () => modos('aventura')); }),
-      tarjeta('pcr', retrato({ semilla: s.semilla ^ 0x5a5a5a, tipo: null, forma: null, edad: 5 }), 'Crianza', 'Hay muchos huevitos buscando casa. Adopta uno y dale una vida feliz.', 'Mimos, paseos y calma', () => { if (s.maestro) { delete s.maestro; delete s.genes; clave = ''; cambiar(); } modos('crianza'); }), el('p', 'pnota', 'Es solo el principio. Después puedes jugar a todo.'));
+      tarjeta('pcr', retrato({ semilla: s.semilla ^ 0x5a5a5a, tipo: null, forma: null, edad: 5 }), 'Crianza', 'Hay muchos huevitos buscando casa. Adopta uno y dale una vida feliz.', 'Mimos, paseos y calma', () => { if (s.maestro) { delete s.maestro; delete s.genes; clave = ''; cambiar(); } adoptar(s); }), el('p', 'pnota', 'Es solo el principio. Después puedes jugar a todo.'));
   }
-  function modos(cual) {
-    const s = Juego.s, av = cual === 'aventura'; P = { eligiendo: 1 }; s.modo = av ? 'sobreviviente' : 'eterno'; const va = m => { s.modo = m; Juego.guardar(); bolsa.historia = cual; guardarBolsa(); salir(); Guiado.empezar(0); }, h = () => { const c = Criaturas.crear(s.semilla, s.tipo, s.genes); return fotoHuevo(c.col); };
+  // al final de Crianza el huevito que escogiste es el tuyo; si no te la saltaste, ya nació
+  const adoptar = s => Adopcion.filmar(s, h => { s.semilla = h.semilla; if (h.genes) s.genes = h.genes; else delete s.genes; modos('crianza', h.nacio); });
+  function modos(cual, nacio) {
+    const s = Juego.s, av = cual === 'aventura'; P = { eligiendo: 1 }; s.modo = av ? 'sobreviviente' : 'eterno'; const va = m => { s.modo = m; if (nacio) { s.nacida = true; s.visto = Date.now(); s.vela = 2; } Juego.guardar(); bolsa.historia = cual; guardarBolsa(); salir(); cambiar(); if (nacio) { sonar('nace'); corazones(5); window.evento?.('huevo'); } Guiado.empezar(nacio ? 1 : 0); }, h = () => { const c = Criaturas.crear(s.semilla, s.tipo, s.genes); return fotoHuevo(c.col); };
     const so = tarjeta('pso', null, 'Sobreviviente', 'Vive hasta 40 días. Si pasa dos días muy mal cuidado, puede irse antes. Cuando se va te deja una carta, y se queda contigo como fantasma.', av ? 'Recomendado para Aventura' : 'Más emoción, y duele más', () => va('sobreviviente')), et = tarjeta('pet', null, 'Compañero eterno', 'Nunca se muere. Si no lo cuidas se pone triste y se enferma, pero siempre te espera.', av ? 'Para quedárselo siempre' : 'Recomendado para Crianza', () => va('eterno'));
-    const f = el('div', 'phuevo'); f.append(h()); panel(el('h1', '', '¿Cómo será su camino?'), f, ...(av ? [so, et] : [et, so]), el('p', 'pnota', 'Lo puedes cambiar mientras no haya nacido.'));
+    const f = el('div', 'phuevo'); f.append(nacio ? retrato({ semilla: s.semilla, tipo: s.tipo, genes: s.genes, forma: null, edad: 30 }) : h()); panel(el('h1', '', '¿Cómo será su camino?'), f, ...(av ? [so, et] : [et, so]), el('p', 'pnota', nacio ? 'Piénsalo bien: esto ya no se cambia.' : 'Lo puedes cambiar mientras no haya nacido.'));
   }
   function fotoHuevo(col) { const l = Object.assign(document.createElement('canvas'), { width: 120, height: 120 }), S = new THREE.Scene(), h = Criaturas.huevo(col), a = new THREE.AmbientLight(0xffffff, 1.2), b = new THREE.DirectionalLight(0xffffff, 2.2), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50); b.position.set(2.5, 5, 4); S.add(a, b, h); const x = new THREE.Box3().setFromObject(h), y = (x.max.y + x.min.y) / 2; cam.position.set(0, y + 0.4, (x.max.y - x.min.y) * 2.5); cam.lookAt(0, y, 0); render.render(S, cam); l.getContext('2d').drawImage(render.domElement, 0, 0, 120, 120); soltar(h); return l; }
 
@@ -241,7 +256,8 @@ window.Prologo = (() => {
       if (location.hash.length > 1 || ocupado() || document.getElementById('mudanza') || !$('panel').hidden) return; clearInterval(cada); elegir();
     }, 200);
   }
-  const repetir = () => { if (ocupado()) return; const s = Juego.s, semilla = s.maestro?.s ?? Math.floor(Math.random() * 4294967295), m = s.maestro ? persona(s.maestro.s, { acc: 'capa', perso: 'jugueton' }) : maestroDe(semilla), h = s.maestro ? s : { semilla: semilla ^ 991, tipo: null }; try { audio?.resume(); } catch {} filmar(h, m, salir); };
+  const repetirCrianza = () => { if (ocupado()) return; try { audio?.resume(); } catch {} Adopcion.filmar({ semilla: Math.floor(Math.random() * 4294967295) }, salir); };
+  const repetir = () => { if (ocupado()) return; const s = Juego.s, semilla = s.maestro?.s ?? Math.floor(Math.random() * 4294967295), m = s.maestro ? elMaestro(s.maestro.s) : maestroDe(semilla), h = s.maestro ? s : { semilla: semilla ^ 991, tipo: null }; try { audio?.resume(); } catch {} filmar(h, m, salir); };
 
   // --- Ya que es adulto, llega una carta ---
   setInterval(() => {
@@ -249,6 +265,8 @@ window.Prologo = (() => {
     const pie = el('div', 'pie'), b = el('button', '', 'Guardarla'); b.onclick = Mudanza.quitar; pie.append(b);
     Mudanza.abrir('Una carta sin firma', ...['Oí que ya creciste. Me lo contó el viento, que es muy chismoso.', '¿Comes bien? ¿Ya no te asustan los truenos?', 'Yo sigo caminando. Hay días buenos.', 'Dale las gracias a tu humano. Escogí bien.', 'P. D. Me dicen que sacaste unos ojos muy bonitos.'].map(x => el('p', '', x)), pie);
   }, 5000);
-  return { estrenar, elegir, repetir, cuadro, get activo() { return !!P; }, get filma() { return !!P?.S; }, get musica() { return musica; }, get de() { return P; }, toma, TOMAS };
+  // una frase suelta, para las tomas que se juegan
+  function dice(texto, de, voz_ = 'mimo') { const v = P.voces[de]; H.texto.textContent = texto; H.texto.className = 'ptexto'; void H.texto.offsetWidth; H.texto.className = 'ptexto dice ' + (v?.[1] || 'pn'); P.habla = v?.[0] || null; P.hablaFin = P.s + 0.5 + texto.length * 0.045; if (v?.[0]) Voces_(voz_, v[0], v[2]); }
+  const taller = { TAU, suave, entre, mezcla, el, persona, buscar, azar, bosque, chispero, actor, pinta, quita, cara, ver, una, velo, foco, luzota, voz: Voces_, toc: SONIDOS_toc, montar, dice, musica: x => musica = x, get hoja() { return hoja; } };
+  return { taller, estrenar, elegir, repetir, repetirCrianza, cuadro, get activo() { return !!P; }, get filma() { return !!P?.S; }, get musica() { return musica; }, get de() { return P; }, toma, TOMAS };
 })();
-if (window.Estreno) Prologo.estrenar();
