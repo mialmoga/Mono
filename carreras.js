@@ -14,10 +14,10 @@
   const impide = () => { const s = Juego.s; return !s.nacida ? 'El huevo todavía no maneja.' : corre(s) ? '' : s.durmiendo ? 'Está dormido.' : s.enfermo ? 'Está enfermo.' : 'Le falta energía para correr.'; };
 
   // --- Los que corren ---
-  function corredores(pista) {
+  function corredores(pista, retador) {
     const s = Juego.s, agua = pista === 'mar';
     const mios = Juego.todas.filter(e => e !== s && corre(e) && (!agua || esAcuatico(e))).sort(() => Math.random() - 0.5).slice(0, 3);
-    const l = [{ e: s, yo: true }, ...mios.map(e => ({ e }))];
+    const l = [{ e: s, yo: true }, ...(retador ? [{ e: retador }] : []), ...mios.map(e => ({ e }))].slice(0, 4);
     for (const [nombre, base] of VECINOS_K) {
       if (l.length >= 4) break;
       let semilla = base;
@@ -134,33 +134,34 @@
   const pisar = si => { derrapando = si; bDerrape.classList.toggle('pisado', si); };
   bDerrape.addEventListener('pointerdown', ev => { ev.preventDefault(); bDerrape.setPointerCapture(ev.pointerId); pisar(true); });
   for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) bDerrape.addEventListener(k, () => pisar(false));
-  bObjeto.addEventListener('pointerdown', ev => { ev.preventDefault(); usar(carrera?.k[0]); });
-  addEventListener('keydown', ev => { if (carrera && ev.key === 'x') usar(carrera.k[0]); });
+  bObjeto.addEventListener('pointerdown', ev => { ev.preventDefault(); carrera?.X ? carrera.X.claxon() : usar(carrera?.k[0]); });
+  addEventListener('keydown', ev => { if (carrera && ev.key === 'x') carrera.X ? carrera.X.claxon() : usar(carrera.k[0]); });
 
   const podio = Object.assign(document.createElement('div'), { id: 'podio', hidden: true }); $('lcd').append(podio);
   const grito = (texto, color = '#e0457b') => Magia.grito(texto, { colores: [color] });
 
   // red = { semilla, puesta, e (Mono rival) } cuando se corre entre dos teléfonos
-  function empezar(id, red) {
+  function empezar(id, red, X, retador) { // X: el examen de manejo. retador: un salvaje que vino a buscarte
     const no = impide(); if (no) { sonar('no'); decir(no); return lcd(); }
     irA(null); cerrar(); accion = null;
     const pista = armarPista(id);
-    const lista = red ? [{ e: Juego.s, yo: true }, { e: red.e, remoto: true }] : corredores(id);
+    const lista = red ? [{ e: Juego.s, yo: true }, { e: red.e, remoto: true }] : X ? [{ e: Juego.s, yo: true }] : corredores(id, retador);
+    if (X) { pista.cajas.forEach(c => c.o.removeFromParent()); pista.cajas.length = 0; }
     const k = lista.map((c, m) => {
       const n = red && !host ? 1 - m : m; // en red, quien creó la sala sale a la izquierda en los dos teléfonos
-      const v = kart(c, id), i = N - 6 - (n >> 1) * 6, lat = n % 2 ? 1.7 : -1.7, t_ = pista.tan[i];
+      const v = kart(c, id), i = N - 6 - (n >> 1) * 6, lat = X ? 0 : n % 2 ? 1.7 : -1.7, t_ = pista.tan[i];
       const k = { ...c, ...v, x: pista.pts[i].x + pista.lados[i].x * lat, z: pista.pts[i].z + pista.lados[i].z * lat, h: Math.atan2(t_.x, t_.z), v: 0, y: 0, vy: 0, i, vuelta: -1, turbo: 0, trompo: 0, escudo: 0, carga: 0, obj: null, espera: 0, meta: 0, gusto: (n - 1.5) * 1.1, volador: esVolador(c.e) };
       k.nombre = c.nombre || v.m.nombre;
       return k;
     });
-    carrera = { id, pista, k, red: red && { ...red, envio: 0, n: 0, metas: {} }, cosas: [], intro: 3.4, cuenta: 4, reloj: 0, fin: null, antes: performance.now(), cam: null };
+    carrera = { id, pista, k, X, red: red && { ...red, envio: 0, n: 0, metas: {} }, cosas: [], intro: 3.4, cuenta: 4, reloj: 0, fin: null, antes: performance.now(), cam: null };
     camara.fov = 55; camara.far = 160; escena.fog = new THREE.Fog(id === 'mar' ? pista.P.cielo[0] : pista.P.cielo[1], 30, id === 'mar' ? 95 : 135); if (pista.neon) { escena.fog.color.set(pista.P.niebla); escena.fog.near = 45; escena.fog.far = 170; luz.color.set('#cbb4ff'); sol.color.set('#ffb0c8'); } else escena.fog.color.convertLinearToSRGB(); camara.updateProjectionMatrix(); suelo.visible = false;
     $('lcd').classList.add('corriendo'); $('lcd').classList.toggle('carrera-mar', id === 'mar'); $('lcd').style.setProperty('--cielo', `linear-gradient(${pista.P.cielo[0]},${pista.P.cielo[1]} 55%)`);
-    document.body.classList.add('corriendo', 'peleando'); cabina.hidden = $('salida').hidden = false; $('salir').textContent = 'Salir de la carrera';
+    document.body.classList.add('corriendo', 'peleando'); cabina.hidden = $('salida').hidden = false; $('salir').textContent = 'Salir de la carrera'; bDerrape.textContent = X ? 'Freno' : 'Derrape'; cabina.classList.toggle('examen', !!X);
     girar(0); pisar(false); ajustar(); SONIDOS.entrada();
   }
   function salir() {
-    const C = carrera; if (!C) return;
+    const C = carrera; if (!C) return; if (C.X) Examen.quitar();
     C.k.forEach(k => soltar(k.g)); C.cosas.forEach(o => soltar(o.o)); soltar(C.pista.g); carrera = null; limpiarEfectos();
     escena.fog = null; luz.color.set('#ffffff'); sol.color.set('#ffffff'); camara.fov = 35; camara.far = 50; camara.position.set(0, 2.1, 6.4); camara.lookAt(0, 1, 0); camara.updateProjectionMatrix(); suelo.visible = true;
     $('lcd').classList.remove('corriendo', 'carrera-mar'); document.body.classList.remove('corriendo', 'peleando');
@@ -210,10 +211,10 @@
   function mover_(k, dt) {
     const C = carrera, P = C.pista;
     k.turbo -= dt; k.trompo -= dt; k.escudo -= dt;
-    let g = 0, derrape = false;
+    let g = 0, derrape = false, frena = false;
     if (k.yo && !k.meta) {
       g = giro.x || (teclas.ArrowRight ? 1 : teclas.ArrowLeft ? -1 : 0);
-      derrape = derrapando || !!teclas.z;
+      derrape = derrapando || !!teclas.z; if (C.X) { frena = derrape || C.fin !== null || C.X.paso === 'fin'; derrape = false; }
     } else { // piloto automático: apunta un poco adelante, en su carril
       const j = (k.i + (P.neon ? 8 : 12)) % N, c = k.gusto + Math.sin(C.reloj * 0.7 + k.gusto * 3) * 0.8;
       const quiere = Math.atan2(P.pts[j].x + P.lados[j].x * c - k.x, P.pts[j].z + P.lados[j].z * c - k.z);
@@ -228,6 +229,7 @@
     if (fuera) max *= 0.55;
     if (k.turbo > 0) max *= 1.45;
     if (k.trompo > 0) max *= 0.25;
+    if (C.X) max = frena ? 0 : Math.min(max, C.X.max);
     // derrape: gira más cerrado y junta turbo
     if (derrape && k.v > 6 && k.y === 0 && Math.abs(g) > 0.2) {
       k.carga += dt;
@@ -237,7 +239,7 @@
       k.carga = 0;
     }
     if (P.neon && Neon.luz(k, lat)) { if (k.yo && k.turbo < 0.4) nota(320, 1300, 0.28, 0.16, 'sawtooth'); k.turbo = Math.max(k.turbo, 1.1); }
-    k.v += (max - k.v) * Math.min(1, dt * (k.turbo > 0 ? 5 : 1.6));
+    k.v += (max - k.v) * Math.min(1, dt * (frena ? 4.5 : k.turbo > 0 ? 5 : 1.6));
     if (k.trompo <= 0) k.h -= g * (derrape ? 2.9 : 2.1) * dt * Math.min(1, k.v / 6);
     k.x += Math.sin(k.h) * k.v * dt; k.z += Math.cos(k.h) * k.v * dt;
     // ¿en qué parte de la pista va?
@@ -262,6 +264,7 @@
       }
     }
     if (!k.yo && k.obj && C.reloj > k.espera) usar(k);
+    if (C.X) return g;
     if (!k.meta && k.vuelta >= VUELTAS) { k.meta = C.reloj; if (k.yo) { if (!C.red) terminar(); else { mandarK({ k: 'meta', t: C.reloj }); llego(true, C.reloj); grito('¡META!', '#e8a81a'); } } }
     else if (k.yo && k.vuelta === VUELTAS - 1 && !k.avisado) { k.avisado = true; grito('¡ÚLTIMA VUELTA!'); }
     return g;
@@ -311,7 +314,7 @@
     const n = bolsa.carreras?.f === hoy() ? bolsa.carreras.n : 0;
     if (C.red) { premio = gane ? C.red.puesta : -C.red.puesta; if (premio) pagar(premio); }
     else if (puesto <= 2 && n < 5) { premio = puesto === 1 ? 10 : 5; bolsa.monedas += premio; bolsa.carreras = { f: hoy(), n: n + 1 }; guardarBolsa(); }
-    for (const k of C.k) if (!k.remoto && !k.e.vecino && !k.e.muerta) { k.e.n.energia = Math.max(0, k.e.n.energia - 8); k.e.n.animo = Math.min(100, k.e.n.animo + (k === orden[0] ? 15 : 8)); }
+    for (const k of C.k) if (!k.remoto && !k.e.vecino && !k.e.muerta && k.e.n) { k.e.n.energia = Math.max(0, k.e.n.energia - 8); k.e.n.animo = Math.min(100, k.e.n.animo + (k === orden[0] ? 15 : 8)); }
     Juego.guardar();
     if (puesto === 1) { SONIDOS.gana(); window.anotarDiario?.(Juego.s.id, `Ganó una carrera en ${C.pista.P.nombre.toLowerCase()}.`); window.evento?.('ganar'); }
     grito(puesto === 1 ? '¡GANASTE!' : `¡${puesto}º LUGAR!`, '#e8a81a');
@@ -319,7 +322,7 @@
       if (carrera !== C) return;
       const boton = (t_, f) => Object.assign(document.createElement('button'), { textContent: t_, onclick: f });
       podio.replaceChildren(...orden.map((k, i) => Object.assign(document.createElement('p'), { textContent: `${i + 1}º ${k.nombre}`, className: k.yo ? 'yo' : '' })),
-        Object.assign(document.createElement('p'), { textContent: premio ? `${premio > 0 ? '+' : ''}${premio} monedas` : '' }),
+        Object.assign(document.createElement('p'), { textContent: premio ? `${premio > 0 ? '+' : ''}${premio} monedas` : '' }), ...(!C.red && window.Licencias?.avance() ? [Object.assign(document.createElement('p'), { textContent: Licencias.avance() })] : []),
         boton(C.red ? 'Revancha' : 'Otra vez', () => { salir(); C.red ? invitarMesa('karts') : empezar(C.id); }), boton('Salir', salir));
       podio.hidden = false;
     }, 1800);
@@ -359,6 +362,7 @@
         if (toca || c.vida <= 0) { soltar(c.o); C.cosas.splice(n, 1); }
       }
     }
+    if (C.X && C.intro <= 0) { C.X.cuadro(C, dt); if (carrera !== C) return; }
     for (const c of C.pista.cajas) { c.o.rotation.y = t * 2; c.o.position.y = 0.8 + Math.sin(t * 3 + c.o.position.x) * 0.1; if (!c.o.visible && C.reloj > c.vuelve) c.o.visible = true; }
     C.k.forEach((k, n) => {
       k.g.position.set(k.x, 0, k.z); k.g.rotation.y = k.h;
@@ -378,8 +382,8 @@
     const lejos = yo.turbo > 0 ? 6.4 : 5.6;
     camara.position.set(yo.x - Math.sin(C.cam) * lejos, 3.3 + yo.y * 0.6, yo.z - Math.cos(C.cam) * lejos);
     camara.lookAt(yo.x + Math.sin(C.cam) * 3, 0.9 + yo.y * 0.6, yo.z + Math.cos(C.cam) * 3);
-    bObjeto.textContent = yo.obj ? OBJETOS[yo.obj] : 'Objeto'; bObjeto.classList.toggle('lista', !!yo.obj);
-    $('info').textContent = C.intro > 0.4 ? C.pista.P.nombre : `Vuelta ${Math.max(1, Math.min(VUELTAS, yo.vuelta + 1))}/${VUELTAS} · ${lugares().indexOf(yo) + 1}º de ${C.k.length}`;
+    bObjeto.textContent = C.X ? 'Claxon' : yo.obj ? OBJETOS[yo.obj] : 'Objeto'; bObjeto.classList.toggle('lista', !!yo.obj);
+    $('info').textContent = C.X ? C.X.info() : C.intro > 0.4 ? C.pista.P.nombre : `Vuelta ${Math.max(1, Math.min(VUELTAS, yo.vuelta + 1))}/${VUELTAS} · ${lugares().indexOf(yo) + 1}º de ${C.k.length}`;
     moverChispas(dt);
   };
 

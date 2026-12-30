@@ -22,6 +22,7 @@ const GRANDE = { lado: 22, arriba: 46, abajo: 158 };
 window.altoGrande = () => { const k = Math.min(1, (innerWidth - 12) / 460), libre = (innerHeight - 12) / k - 56 - GRANDE.arriba - GRANDE.abajo - 24; return Math.round(Math.max(392, Math.min(610, libre))); };
 let engrandada = false;
 function acomodarPantalla() {
+  if (window.Prologo?.filma) return; // la película trae su propia medida; al terminar se acomoda todo
   const si = engrandada, r = si ? window.altoGrande() / 392 : 1;
   document.documentElement.style.setProperty('--altolcd', window.altoGrande() + 'px');
   camara.aspect = 1 / r; camara.fov = 2 * Math.atan(Math.tan(35 * Math.PI / 360) * r) * 180 / Math.PI; camara.updateProjectionMatrix();
