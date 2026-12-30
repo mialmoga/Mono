@@ -78,7 +78,7 @@
   }
   function renglones(x, t, ancho, max) {
     const l = [''];
-    for (const p of t.split(' ')) { const junto = `${l.at(-1)} ${p}`.trim(); if (x.measureText(junto).width > ancho && l.at(-1)) l.push(p); else l[l.length - 1] = junto; }
+    for (const p of Idioma.t(t).split(' ')) { const junto = `${l.at(-1)} ${p}`.trim(); if (x.measureText(junto).width > ancho && l.at(-1)) l.push(p); else l[l.length - 1] = junto; }
     if (l.length > max) { l.length = max; l[max - 1] += '…'; }
     return l;
   }

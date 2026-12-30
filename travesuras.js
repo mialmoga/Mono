@@ -17,7 +17,7 @@ const Travesuras = (() => {
     const l = document.createElement('canvas'); l.width = 192; l.height = 192; const x = l.getContext('2d'); x.fillStyle = '#fff27a'; x.fillRect(0, 0, 192, 192); x.fillStyle = '#ffe14d'; x.fillRect(0, 0, 192, 26); x.lineCap = x.lineJoin = 'round';
     x.strokeStyle = '#7a3fb0'; x.lineWidth = 6; x.beginPath(); x.ellipse(96, 76, 40, 34, 0.05, 0, 7); x.stroke(); for (const s of [-1, 1]) { x.beginPath(); x.moveTo(96 + s * 30, 58); x.lineTo(96 + s * 40, 34); x.lineTo(96 + s * 14, 50); x.stroke(); } // tu Mono, según él
     x.fillStyle = '#7a3fb0'; x.beginPath(); x.arc(80, 76, 5, 0, 7); x.fill(); x.beginPath(); x.moveTo(106, 70); x.lineTo(118, 82); x.moveTo(118, 70); x.lineTo(106, 82); x.stroke(); x.beginPath(); x.moveTo(78, 96); x.quadraticCurveTo(96, 108, 116, 94); x.stroke(); x.strokeStyle = x.fillStyle = '#ff4d7d'; x.beginPath(); x.ellipse(103, 108, 8, 11, 0, 0, 7); x.fill();
-    x.fillStyle = '#3a2470'; x.textAlign = 'center'; let n = 19; x.font = `${n}px 'Press Start 2P', monospace`; const f = NOTAS[suNota(de)].split(' '), r = ['']; for (const w of f) { const j = `${r.at(-1)} ${w}`.trim(); if (x.measureText(j).width > 172 && r.at(-1)) r.push(w); else r[r.length - 1] = j; } r.forEach((q, i) => x.fillText(q, 96, 136 + i * 24));
+    x.fillStyle = '#3a2470'; x.textAlign = 'center'; let n = 19; x.font = `${n}px 'Press Start 2P', monospace`; const f = Idioma.t(NOTAS[suNota(de)]).split(' '), r = ['']; for (const w of f) { const j = `${r.at(-1)} ${w}`.trim(); if (x.measureText(j).width > 172 && r.at(-1)) r.push(w); else r[r.length - 1] = j; } r.forEach((q, i) => x.fillText(q, 96, 136 + i * 24));
     const T = new THREE.CanvasTexture(l); T.colorSpace = THREE.SRGBColorSpace; return T;
   }
   const ARMA = {

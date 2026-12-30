@@ -20,7 +20,7 @@ window.Mudanza = (() => {
     if (Array.isArray(b.garage)) bolsa.garage = [...new Set([...(bolsa.garage || []), ...b.garage.filter(x => typeof x === 'string' && /^(m\d|[pr][a-z]{2,12})$/.test(x))])];
     for (const [k, r] of Object.entries(b.surf && typeof b.surf === 'object' ? b.surf : {}).slice(0, 40)) { if (k === '__proto__' || k.length > 120 || typeof r?.name !== 'string') continue; const T = bolsa.surf ??= {}, m = T[k] ??= { name: r.name.slice(0, 80), list: [] }; // los récords de Wavesurfer se juntan
       for (const q of ['list', 'mono']) { const l = (Array.isArray(r[q]) ? r[q] : []).filter(x => typeof x?.n === 'string' && x.n.length <= 18 && entero(x.s, 1e10) && Number.isFinite(x.d)).map(x => ({ n: x.n, s: x.s, d: x.d })); if (l.length) m[q] = [...(m[q] || []), ...l].filter((x, i, a) => a.findIndex(y => y.d === x.d && y.s === x.s) === i).sort((x, y) => y.s - x.s).slice(0, 5); } }
-    window.Licencias?.restaurar(b); window.Ganas?.restaurar(b); if (['aventura', 'crianza'].includes(b.historia)) bolsa.historia ??= b.historia;
+    if (b.alma) bolsa.alma = 1; if (Number.isInteger(b.pastel)) bolsa.pastel = Math.max(bolsa.pastel || 0, Math.min(b.pastel, new Date().getFullYear())); window.Licencias?.restaurar(b); window.Ganas?.restaurar(b); if (['aventura', 'crianza'].includes(b.historia)) bolsa.historia ??= b.historia;
     const v = b.vuelo; if (v && typeof v === 'object') {
       const m = bolsa.vuelo ??= {}; m.rec ??= m.mejor ? { pueblo: m.mejor } : {};
       for (const [id, n] of Object.entries(v.rec || (v.mejor ? { pueblo: v.mejor } : {}))) if (['pueblo', 'mar', 'tokio', 'espacio'].includes(id) && entero(n)) m.rec[id] = Math.max(n, m.rec[id] || 0);

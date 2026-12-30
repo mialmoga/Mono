@@ -20,8 +20,8 @@ window.Avisos = (() => {
   }
   function armarDias() {
     const antes = Juego.todas, dias = [], futuro = Juego.pronostico(120, 6);
-    futuro.forEach((l, i) => { const r = renglon(l, antes); if (r) dias.push({ h: i * 6, ...r }); });
-    const quien = antes.filter(e => e.nacida).map(nombreDe); return { dias, adios: { a: 'Nos vamos, aquí no nos hacen caso', b: `Atte.: ${lista(quien) || 'el huevo'}. (Andamos en la esquina, por si acaso.)` } };
+    futuro.forEach((l, i) => { const r = renglon(l, antes); if (r) dias.push({ h: i * 6, ...r, a: Idioma.t(r.a), b: Idioma.t(r.b) }); });
+    const quien = antes.filter(e => e.nacida).map(nombreDe); return { dias, hola: { a: Idioma.t('Así de chiquito te aviso'), b: Idioma.t('Uno al día, y si ya jugaste, ninguno.') }, adios: { a: Idioma.t('Nos vamos, aquí no nos hacen caso'), b: Idioma.t(`Atte.: ${lista(quien) || 'el huevo'}. (Andamos en la esquina, por si acaso.)`) } };
   }
   // deja la libreta lista para cuando se cierre el juego; abrirlo pone la cuenta en cero
   async function anotar() { if (!si) return; try { const d = await leer(); await escribir({ si: true, visto: Date.now(), ultimo: d?.ultimo || 0, van: 0, ...armarDias() }); } catch {} }

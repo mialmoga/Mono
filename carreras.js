@@ -309,7 +309,7 @@
   function terminar(gane) {
     const C = carrera, orden = lugares(), puesto = C.red ? (gane ? 1 : 2) : orden.indexOf(C.k[0]) + 1;
     if (C.red && gane !== (orden[0] === C.k[0])) orden.reverse();
-    C.fin = puesto;
+    C.fin = puesto; window.Licencias?.corrio(puesto === 1);
     let premio = 0;
     const n = bolsa.carreras?.f === hoy() ? bolsa.carreras.n : 0;
     if (C.red) { premio = gane ? C.red.puesta : -C.red.puesta; if (premio) pagar(premio); }

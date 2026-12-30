@@ -1,10 +1,10 @@
-// Las licencias: los juegos con volante se ganan. Manejar pide examen, volar pide tres carreras ganadas y surfear ondas, la primera ruta del Escuadrón.
+// Las licencias: los juegos con volante se ganan. Manejar pide examen, volar pide ganar una carrera (o terminar tres) y surfear ondas, ganar la primera ruta del Escuadrón (o volar tres veces).
 // Con amigos nadie pide papeles, y quien ya jugaba antes de esto las tiene todas.
 window.Licencias = (() => {
   const T = {
     m: { titulo: 'LICENCIA DE MANEJO', corto: 'Manejo', juego: 'Carreritas', boton: 'carreras', c: ['#e8432e', '#ffd23f'], clase: 'Kart particular', pide: 'Pasa el examen de manejo. Dura un minuto y el inspector es nervioso.', diario: 'Sacó su licencia de manejo. Salió horrible en la foto.', restringe: ['No tocar el claxon con hambre', 'Usar banquito para alcanzar el pedal', 'No sacar la lengua en las curvas', 'Ceder el paso a los patos, siempre', 'Prohibido manejar dormido otra vez'] },
-    v: { titulo: 'LICENCIA DE VUELO', corto: 'Vuelo', juego: 'Escuadrón Panza', boton: 'aviones', c: ['#2f6bff', '#8ff4ff'], clase: 'Avioncito, con panza', pide: 'Gana 3 carreras en karts.', diario: 'Ya tiene licencia de vuelo. La foto no mejoró.', restringe: ['No saludar a los pájaros con las dos manos', 'Eructar solo en caso de emergencia', 'No aterrizar en la ropa tendida', 'Las nubes no son de algodón: no morder'] },
-    s: { titulo: 'SURFEADOR DE ONDAS', corto: 'Ondas', juego: 'Wavesurfer', boton: 'surfbtn', c: ['#7a2bd6', '#ff5db1'], clase: 'Nave espacial, con música', pide: 'Gana la primera ruta del Escuadrón Panza.', diario: 'Lo nombraron surfeador de ondas. En el espacio tampoco sale bien en las fotos.', restringe: ['No sacar la mano por la ventana', 'Cantar solo si se sabe la letra', 'En el espacio nadie oye tu claxon', 'Regresar antes de cenar'] }
+    v: { titulo: 'LICENCIA DE VUELO', corto: 'Vuelo', juego: 'Escuadrón Panza', boton: 'aviones', c: ['#2f6bff', '#8ff4ff'], clase: 'Avioncito, con panza', pide: 'Gana una carrera en karts. O termina tres, en el lugar que sea.', diario: 'Ya tiene licencia de vuelo. La foto no mejoró.', restringe: ['No saludar a los pájaros con las dos manos', 'Eructar solo en caso de emergencia', 'No aterrizar en la ropa tendida', 'Las nubes no son de algodón: no morder'] },
+    s: { titulo: 'SURFEADOR DE ONDAS', corto: 'Ondas', juego: 'Wavesurfer', boton: 'surfbtn', c: ['#7a2bd6', '#ff5db1'], clase: 'Nave espacial, con música', pide: 'Gana la primera ruta del Escuadrón Panza. O vuela tres veces, como te vaya.', diario: 'Lo nombraron surfeador de ondas. En el espacio tampoco sale bien en las fotos.', restringe: ['No sacar la mano por la ventana', 'Cantar solo si se sabe la letra', 'En el espacio nadie oye tu claxon', 'Regresar antes de cenar'] }
   }, META = 3;
   const nuevo = () => window.Estreno || bolsa.historia && !bolsa.vuelo && !bolsa.surf && !bolsa.carreras;
   const L = () => bolsa.lic ??= nuevo() ? {} : { viejo: 1 }, tiene = k => !!(L().viejo || L()[k]);
@@ -57,9 +57,10 @@ window.Licencias = (() => {
   }
 
   // lo que falta
-  const carreras = () => Math.min(META, L().g || 0);
+  const carreras = () => L().g ? META : Math.min(META, L().c || 0); // g: ganadas, c: terminadas
+  const vuelos = () => bolsa.vuelo?.abre || bolsa.vuelo?.gano ? META : Math.min(META, L().a || 0), lleva = k => k === 'v' ? carreras() : vuelos();
   function pide(k) {
-    const K = T[k], pasos = el('div', 'lpuntos'); if (k === 'v') for (let i = 0; i < META; i++) pasos.append(el('i', i < carreras() ? 'si' : ''));
+    const K = T[k], pasos = el('div', 'lpuntos'); if (k !== 'm') for (let i = 0; i < META; i++) pasos.append(el('i', i < lleva(k) ? 'si' : ''));
     const pie = el('div', 'lpie'), dormido = !Juego.s.muerta && Juego.s.durmiendo && !Juego.s.enfermo && Juego.s.n.energia >= 15, no = !dormido && Carreras.puede('pueblo'); if (k === 'm') { const b = btn(dormido ? 'Despertarlo y hacer el examen' : 'Hacer el examen', () => { if (dormido) Juego.despertar(); quitar(); Examen.empezar(); }, 'lsi'); if (no) { b.disabled = true; pie.append(el('p', '', no)); } pie.append(b); } else if (k === 'v') pie.append(tiene('m') ? btn('Ir a correr', () => jugar('m'), 'lsi') : btn('Primero, la de manejo', () => pide('m'), 'lsi')); else pie.append(tiene('v') ? btn('Ir a volar', () => jugar('v'), 'lsi') : btn('Primero, la de vuelo', () => pide('v'), 'lsi'));
     pie.append(btn('Luego', quitar)); const v = el('div', 'lvacia'); v.style.setProperty('--a', K.c[0]); v.style.setProperty('--b', K.c[1]); v.append(el('b', '', K.titulo), el('span', '', '?'), el('small', '', 'Aquí va tu peor foto')); sonar('no'); abrir(el('h2', '', `${K.juego} pide licencia`), v, el('p', '', K.pide), pasos, el('p', 'lchico', 'Con un amigo conectado pueden jugar sin papeles.'), pie);
   }
@@ -72,13 +73,14 @@ window.Licencias = (() => {
   function pintar() { for (const k of 'mvs') { const b = $(T[k].boton); tiene(k) ? delete b.dataset.cerrada : b.dataset.cerrada = 1; } }
   document.addEventListener('click', e => { if (!e.isTrusted || document.body.classList.contains('conamigos')) return; for (const k of 'mvs') if (!tiene(k) && $(T[k].boton).contains(e.target)) { e.stopPropagation(); e.preventDefault(); return pide(k); } }, true);
   // cuentan las carreras ganadas; la credencial se entrega al volver a casa
-  const antesE = window.evento; window.evento = (n, ...x) => { antesE?.(n, ...x); if (n === 'ganar' && carrera && !carrera.X && carrera.fin === 1) { L().g = (L().g || 0) + 1; guardarBolsa(); } };
-  setInterval(() => { if (hoja || !Mudanza.quieto() || !Juego.s.nacida || Guiado.paso >= 0) return; if (L().viejo) return; if (!L().v && L().m && carreras() >= META) entregar('v'); else if (!L().s && L().v && (bolsa.vuelo?.abre || bolsa.vuelo?.gano)) entregar('s'); }, 1500);
-  const avance = () => L().viejo || L().v ? '' : carreras() >= META ? '¡Ya te toca tu licencia de vuelo!' : `Licencia de vuelo: ${carreras()} de ${META}`;
-  function restaurar(b) { const x = b.lic; if (!x || typeof x !== 'object') { if (b.monedas !== undefined) bolsa.lic = { ...L(), viejo: 1 }; return pintar(); } const l = L(); if (x.viejo) l.viejo = 1; if (Number.isInteger(x.g) && x.g > 0) l.g = Math.max(l.g || 0, Math.min(999, x.g));
+  const volo = () => { const l = L(); l.a = Math.min(999, (l.a || 0) + 1); guardarBolsa(); }, avanceV = () => L().viejo || L().s ? '' : vuelos() >= META ? '¡Ya te toca ser surfeador de ondas!' : `Surfeador de ondas: gana la ruta, o vuela ${META - vuelos()} más.`;
+  const corrio = gano => { const l = L(), k = gano ? 'g' : 'c'; l[k] = Math.min(999, (l[k] || 0) + 1); guardarBolsa(); };
+  setInterval(() => { if (hoja || !Mudanza.quieto() || !Juego.s.nacida || Guiado.paso >= 0) return; if (L().viejo) return; if (!L().v && L().m && carreras() >= META) entregar('v'); else if (!L().s && L().v && vuelos() >= META) entregar('s'); }, 1500);
+  const avance = () => L().viejo || L().v ? '' : carreras() >= META ? '¡Ya te toca tu licencia de vuelo!' : `Licencia de vuelo: gana una, o termina ${META - carreras()} más.`;
+  function restaurar(b) { const x = b.lic; if (!x || typeof x !== 'object') { if (b.monedas !== undefined) bolsa.lic = { ...L(), viejo: 1 }; return pintar(); } const l = L(); if (x.viejo) l.viejo = 1; for (const k of ['g', 'c', 'a']) if (Number.isInteger(x[k]) && x[k] > 0) l[k] = Math.max(l[k] || 0, Math.min(999, x[k]));
     for (const k of 'mvs') { const d = x[k]; if (!d || l[k] || !Number.isFinite(d.t)) continue; let q; try { [q] = Juego.leer(JSON.stringify({ app: 'mono', v: 1, criaturas: [{ forma: null, tipo: null, edad: 0, ...d.q, v: 1, cuidadoSum: 0, cuidadoT: 0, entrenos: 0, sobrecomidas: 0, criticoT: 0, visto: Date.now(), modo: 'eterno', id: 1, nacida: true, n: { comida: 80, energia: 80, animo: 80, limpieza: 80 } }] })); } catch {} l[k] = { t: d.t, f: Number.isInteger(d.f) ? Math.abs(d.f) % 5 : 0, q: { ...quien(q || Juego.s), edad: Math.max(0, Math.min(1e5, Math.round(d.q?.edad) || 0)), nombre: String(d.q?.nombre || 'Mono').slice(0, 24) }, ...(Number.isInteger(d.n) && { n: Math.min(9, d.n) }), ...(d.p && { p: 1 }) }; } pintar(); }
   $('verlicencias').onclick = cartera; addEventListener('load', pintar); pintar();
-  return { tiene, pide, entregar, cartera, avance, restaurar, credencial, pintar, quitar, get abierta() { return !!hoja; } };
+  return { tiene, pide, corrio, volo, avanceV, entregar, cartera, avance, restaurar, credencial, pintar, quitar, get abierta() { return !!hoja; } };
 })();
 
 // --- El examen: una vuelta al pueblo con el inspector en el sidecar ---

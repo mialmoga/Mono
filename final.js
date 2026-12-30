@@ -17,7 +17,7 @@ const Final = (() => {
   }
   function bajar(d, c) { // la carta como imagen
     const W = 1080, l = document.createElement('canvas'), x = l.getContext('2d'), F = "'Press Start 2P', monospace", rengl = []; l.width = W; x.font = `28px ${F}`;
-    for (const p of c) { let r = ''; for (const w of p.split(' ')) { if (x.measureText(`${r} ${w}`).width > W - 220 && r) { rengl.push(r); r = w; } else r = `${r} ${w}`.trim(); } rengl.push(r, null); }
+    for (const p of c) { let r = ''; for (const w of Idioma.t(p).split(' ')) { if (x.measureText(`${r} ${w}`).width > W - 220 && r) { rengl.push(r); r = w; } else r = `${r} ${w}`.trim(); } rengl.push(r, null); }
     const alto = rengl.reduce((s, r) => s + (r === null ? 26 : 52), 0); l.height = 470 + alto + 170;
     x.fillStyle = '#2a2145'; x.fillRect(0, 0, W, l.height); x.fillStyle = '#fbf0d2'; x.fillRect(48, 48, W - 96, l.height - 96); x.strokeStyle = '#c9a869'; x.lineWidth = 6; x.setLineDash([18, 14]); x.strokeRect(72, 72, W - 144, l.height - 144); x.setLineDash([]);
     x.imageSmoothingEnabled = false; x.drawImage(retrato({ semilla: d.semilla, tipo: d.tipo, genes: d.genes, forma: d.forma ?? null, acc: d.acc, muerta: d.muerta, clon: d.clon, edad: d.edad }), W / 2 - 160, 100, 320, 320);

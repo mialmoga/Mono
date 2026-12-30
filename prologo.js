@@ -241,9 +241,10 @@ window.Prologo = (() => {
   }
   // al final de Crianza el huevito que escogiste es el tuyo; si no te la saltaste, ya nació
   const adoptar = s => Adopcion.filmar(s, h => { s.semilla = h.semilla; if (h.genes) s.genes = h.genes; else delete s.genes; modos('crianza', h.nacio); });
+  // a los más chicos se les recomienda el que no se muere
   function modos(cual, nacio) {
-    const s = Juego.s, av = cual === 'aventura'; P = { eligiendo: 1 }; s.modo = av ? 'sobreviviente' : 'eterno'; const va = m => { s.modo = m; if (nacio) { s.nacida = true; s.visto = Date.now(); s.vela = 2; } Juego.guardar(); bolsa.historia = cual; guardarBolsa(); salir(); cambiar(); if (nacio) { sonar('nace'); corazones(5); window.evento?.('huevo'); } Guiado.empezar(nacio ? 1 : 0); }, h = () => { const c = Criaturas.crear(s.semilla, s.tipo, s.genes); return fotoHuevo(c.col); };
-    const so = tarjeta('pso', null, 'Sobreviviente', 'Vive hasta 40 días. Si pasa dos días muy mal cuidado, puede irse antes. Cuando se va te deja una carta, y se queda contigo como fantasma.', av ? 'Recomendado para Aventura' : 'Más emoción, y duele más', () => va('sobreviviente')), et = tarjeta('pet', null, 'Compañero eterno', 'Nunca se muere. Si no lo cuidas se pone triste y se enferma, pero siempre te espera.', av ? 'Para quedárselo siempre' : 'Recomendado para Crianza', () => va('eterno'));
+    const s = Juego.s, chico = !!window.Edad?.chico(), av = cual === 'aventura' && !chico; P = { eligiendo: 1 }; s.modo = av ? 'sobreviviente' : 'eterno'; const va = m => { s.modo = m; if (nacio) { s.nacida = true; s.visto = Date.now(); s.vela = 2; } Juego.guardar(); bolsa.historia = cual; guardarBolsa(); salir(); cambiar(); if (nacio) { sonar('nace'); corazones(5); window.evento?.('huevo'); } Guiado.empezar(nacio ? 1 : 0); }, h = () => { const c = Criaturas.crear(s.semilla, s.tipo, s.genes); return fotoHuevo(c.col); };
+    const so = tarjeta('pso', null, 'Sobreviviente', `${chico ? 'Un día se va, y da mucha tristeza. ' : ''}Vive hasta 40 días. Si pasa dos días muy mal cuidado, puede irse antes. Cuando se va te deja una carta, y se queda contigo como fantasma.`, av ? 'Recomendado para Aventura' : 'Más emoción, y duele más', () => va('sobreviviente')), et = tarjeta('pet', null, 'Compañero eterno', 'Nunca se muere. Si no lo cuidas se pone triste y se enferma, pero siempre te espera.', av ? 'Para quedárselo siempre' : cual === 'aventura' ? 'Recomendado para empezar' : 'Recomendado para Crianza', () => va('eterno'));
     const f = el('div', 'phuevo'); f.append(nacio ? retrato({ semilla: s.semilla, tipo: s.tipo, genes: s.genes, forma: null, edad: 30 }) : h()); panel(el('h1', '', '¿Cómo será su camino?'), f, ...(av ? [so, et] : [et, so]), el('p', 'pnota', nacio ? 'Piénsalo bien: esto ya no se cambia.' : 'Lo puedes cambiar mientras no haya nacido.'));
   }
   function fotoHuevo(col) { const l = Object.assign(document.createElement('canvas'), { width: 120, height: 120 }), S = new THREE.Scene(), h = Criaturas.huevo(col), a = new THREE.AmbientLight(0xffffff, 1.2), b = new THREE.DirectionalLight(0xffffff, 2.2), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50); b.position.set(2.5, 5, 4); S.add(a, b, h); const x = new THREE.Box3().setFromObject(h), y = (x.max.y + x.min.y) / 2; cam.position.set(0, y + 0.4, (x.max.y - x.min.y) * 2.5); cam.lookAt(0, y, 0); render.render(S, cam); l.getContext('2d').drawImage(render.domElement, 0, 0, 120, 120); soltar(h); return l; }
@@ -253,7 +254,7 @@ window.Prologo = (() => {
     let calma = location.search.includes('llego') ? 20 : 0; // trae una tarjeta compartida: que abra primero
     const cada = setInterval(() => {
       if (!window.escenarioListo || document.getElementById('carga') || calma-- > 0) return; if (Juego.todas.some(e => e.nacida)) { clearInterval(cada); bolsa.guiado = 'ya'; guardarBolsa(); return; }
-      if (location.hash.length > 1 || ocupado() || document.getElementById('mudanza') || !$('panel').hidden) return; clearInterval(cada); elegir();
+      if (location.hash.length > 1 || ocupado() || document.getElementById('mudanza') || !$('panel').hidden) return; clearInterval(cada); window.Edad && !Edad.dicho ? Edad.preguntar(elegir) : elegir();
     }, 200);
   }
   const repetirCrianza = () => { if (ocupado()) return; try { audio?.resume(); } catch {} Adopcion.filmar({ semilla: Math.floor(Math.random() * 4294967295) }, salir); };
@@ -268,5 +269,5 @@ window.Prologo = (() => {
   // una frase suelta, para las tomas que se juegan
   function dice(texto, de, voz_ = 'mimo') { const v = P.voces[de]; H.texto.textContent = texto; H.texto.className = 'ptexto'; void H.texto.offsetWidth; H.texto.className = 'ptexto dice ' + (v?.[1] || 'pn'); P.habla = v?.[0] || null; P.hablaFin = P.s + 0.5 + texto.length * 0.045; if (v?.[0]) Voces_(voz_, v[0], v[2]); }
   const taller = { TAU, suave, entre, mezcla, el, persona, buscar, azar, bosque, chispero, actor, pinta, quita, cara, ver, una, velo, foco, luzota, voz: Voces_, toc: SONIDOS_toc, montar, dice, musica: x => musica = x, get hoja() { return hoja; } };
-  return { taller, estrenar, elegir, repetir, repetirCrianza, cuadro, get activo() { return !!P; }, get filma() { return !!P?.S; }, get musica() { return musica; }, get de() { return P; }, toma, TOMAS };
+  return { taller, fotoHuevo, estrenar, elegir, repetir, repetirCrianza, cuadro, get activo() { return !!P; }, get filma() { return !!P?.S; }, get musica() { return musica; }, get de() { return P; }, toma, TOMAS };
 })();

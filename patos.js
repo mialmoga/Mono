@@ -22,7 +22,8 @@ window.Patos = (() => {
     ovalo(x, -2, 2, 12.5, 8.5, lomo); x.save(); x.beginPath(); x.ellipse(-2, 2, 11.8, 7.8, 0, 0, TAU); x.clip(); ovalo(x, 0, 8, 12, 6, panza, 0); x.restore();
     ovalo(x, 9.5, -1.5, 3.4, 3.6, '#fff', 1); ovalo(x, 12, -7, 7.2, 6.8, cabeza);
     x.beginPath(); x.moveTo(17.5, -8); x.quadraticCurveTo(25, -8, 26, -4.5); x.quadraticCurveTo(22, -2.2, 17, -3.8); x.closePath(); forma(x, '#ff9f2e', 1.2);
-    if (ojo === 'x') { x.beginPath(); for (const d of [-1, 1]) { x.moveTo(13 - 2.4 * d, -10.6); x.lineTo(13 + 2.4 * d, -6.2); } forma(x, null, 1.6); }
+    if (ojo === 'm') { ovalo(x, 13.4, -8.2, 3.1, 3.1, '#fff', 1); ovalo(x, 14.6, -7.6, 1.4, 1.5, TINTA, 0); poli(x, [[9.2, -13], [17.6, -9.6], [17.2, -8.2], [9.6, -10.6]], cabeza, 0); x.beginPath(); x.moveTo(9.4, -12.4); x.lineTo(17.4, -9.2); forma(x, null, 1.9); }
+    else if (ojo === 'x') { x.beginPath(); for (const d of [-1, 1]) { x.moveTo(13 - 2.4 * d, -10.6); x.lineTo(13 + 2.4 * d, -6.2); } forma(x, null, 1.6); }
     else { ovalo(x, 13.4, -8.6, 3.1, 3.5, '#fff', 1); ovalo(x, 14.4, -8.2, 1.4, 1.8, TINTA, 0); }
     return pluma;
   }
@@ -31,7 +32,8 @@ window.Patos = (() => {
     for (const [n, c] of Object.entries(COLORES)) {
       for (const k of [0, 1, 2]) hacer(n + k, 58, 58, x => { const p = cuerpoPato(x, c), y = [-19, -4, 15][k]; poli(x, [[-8, -1], [-14, y], [-5, y * 0.92], [5, -1]], c[0]); poli(x, [[-6, 0], [-10, y * 0.55], [-4, y * 0.5], [2, 0]], p, 0.8); });
       hacer(n + 'x', 58, 58, x => { cuerpoPato(x, c, 'x'); poli(x, [[-8, 0], [-15, 9], [-3, 9], [4, 1]], c[0]); });
-      hacer(n + 'flota', 60, 40, x => { x.translate(0, -2); cuerpoPato(x, c); ovalo(x, -2, 8, 17, 5, '#ff6f91'); x.save(); x.beginPath(); x.ellipse(-2, 8, 17, 5, 0, 0, TAU); x.clip(); x.fillStyle = '#fff'; for (const i of [-15, -3, 9]) x.fillRect(i, 2, 5, 12); x.restore(); ovalo(x, -2, 8, 17, 5, null); });
+      hacer(n + 'm', 58, 58, x => { cuerpoPato(x, c, 'm'); poli(x, [[-8, 0], [-15, 9], [-3, 9], [4, 1]], c[0]); });
+      hacer(n + 'flota', 60, 40, x => { x.translate(0, -2); cuerpoPato(x, c, 'm'); ovalo(x, -2, 8, 17, 5, '#ff6f91'); x.save(); x.beginPath(); x.ellipse(-2, 8, 17, 5, 0, 0, TAU); x.clip(); x.fillStyle = '#fff'; for (const i of [-15, -3, 9]) x.fillRect(i, 2, 5, 12); x.restore(); ovalo(x, -2, 8, 17, 5, null); });
     }
     hacer('paraca', 44, 40, x => { x.beginPath(); for (const a of [-17, -6, 6, 17]) { x.moveTo(a, -2); x.lineTo(0, 19); } forma(x, null, 0.8); x.beginPath(); x.moveTo(-19, 0); x.bezierCurveTo(-18, -25, 18, -25, 19, 0); x.quadraticCurveTo(13, -5, 6.5, 0); x.quadraticCurveTo(0, -5, -6.5, 0); x.quadraticCurveTo(-13, -5, -19, 0); x.closePath(); forma(x, '#ffd23f'); x.beginPath(); x.moveTo(-6.5, 0); x.quadraticCurveTo(-8, -14, 0, -18.6); x.quadraticCurveTo(8, -14, 6.5, 0); x.quadraticCurveTo(0, -5, -6.5, 0); forma(x, '#ff4f7b', 1); });
     // el pescadito de la pecera, que se burla cuando se te va uno
@@ -43,8 +45,10 @@ window.Patos = (() => {
       ovalo(x, 0, 6, 24, 22, null, 1.6); ovalo(x, 0, -14, 14, 3.4, '#dff4ff', 1.4); x.globalAlpha = 0.8; ovalo(x, -13, -3, 3, 6, '#fff', 0, 0.5); x.globalAlpha = 1; });
     const [c1, c2] = Magia.elemento(Juego.s).colores;
     hacer('mira', 46, 46, x => { for (const [l, c] of [[5, TINTA], [2.4, c2]]) { x.lineWidth = l; x.strokeStyle = c; x.beginPath(); x.arc(0, 0, 14, 0, TAU); for (let i = 0; i < 4; i++) { const a = i * TAU / 4; x.moveTo(Math.cos(a) * 9, Math.sin(a) * 9); x.lineTo(Math.cos(a) * 19, Math.sin(a) * 19); } x.stroke(); } ovalo(x, 0, 0, 2, 2, '#ff3f5f', 0.8); });
-    hacer('orbe', 12, 12, x => { ovalo(x, 0, 0, 4.6, 4.6, c1); ovalo(x, -1.2, -1.4, 1.6, 1.4, '#fff', 0); });
-    hacer('seco', 12, 12, x => ovalo(x, 0, 0, 4.2, 4.2, 'rgba(42,27,58,.45)', 0));
+    // dardos de ventosa, de los que se pegan en las ventanas. La punta va en el centro del dibujo y el palito cuelga
+    const dardo = (x, gris) => { x.beginPath(); x.moveTo(-1.5, 5); x.lineTo(-1.5, 21); x.lineTo(1.5, 21); x.lineTo(1.5, 5); x.closePath(); forma(x, gris || c1, 1.1); for (const s of [-1, 1]) poli(x, [[s * 1.2, 15], [s * 5.4, 19.5], [s * 5.4, 25], [s * 1.2, 22]], gris || c2, gris ? 0 : 1.1);
+      x.beginPath(); x.moveTo(-6.2, 0.6); x.quadraticCurveTo(-5.6, 4.6, -1.9, 6.6); x.lineTo(1.9, 6.6); x.quadraticCurveTo(5.6, 4.6, 6.2, 0.6); x.quadraticCurveTo(0, -1.6, -6.2, 0.6); x.closePath(); forma(x, gris || '#ff4b3a', gris ? 0 : 1.3); if (!gris) { x.beginPath(); x.moveTo(-3.6, 2.4); x.quadraticCurveTo(-3, 4, -1.6, 4.8); x.lineWidth = 1.1; x.strokeStyle = 'rgba(255,255,255,.85)'; x.stroke(); } };
+    hacer('dardo', 16, 56, x => dardo(x)); hacer('orbe', 10, 20, x => { x.scale(0.66, 0.66); x.translate(0, -12.5); dardo(x); }); hacer('seco', 10, 20, x => { x.scale(0.66, 0.66); x.translate(0, -12.5); dardo(x, 'rgba(42,27,58,.4)'); });
     for (const [n, c] of [['vida', '#ff4f7b'], ['hueco', 'rgba(255,255,255,.28)']]) hacer(n, 18, 16, x => { x.beginPath(); x.moveTo(0, 6); x.bezierCurveTo(-11, -1, -5, -9, 0, -3.5); x.bezierCurveTo(5, -9, 11, -1, 0, 6); forma(x, c, n === 'vida' ? 1.3 : 0); });
     for (const [n, c] of [['si', '#ffd23f'], ['no', '#ff5d6c'], ['falta', 'rgba(255,255,255,.45)']]) hacer(n, 16, 13, x => { ovalo(x, -1.5, 1.5, 4.6, 3.2, c, n === 'falta' ? 0 : 1); ovalo(x, 2.6, -1.8, 2.5, 2.4, c, n === 'falta' ? 0 : 1); poli(x, [[4.6, -2.6], [7, -1.4], [4.6, -0.6]], c, n === 'falta' ? 0 : 0.7); });
   }
@@ -145,10 +149,12 @@ window.Patos = (() => {
     if (P.fase !== 'juega' || P.tiros < 1 || P.frio > 0 || !P.patos.some(p => p.estado === 'vuela')) return;
     P.tiros--; P.frio = 0.16; rayo(); const m = P.mira, ayuda = P.modo === 'mano' ? 9 : P.inf ? 4 : 0; let mejor = null, cerca = 1e9;
     for (const p of P.patos) if (p.estado === 'vuela') { const d = Math.hypot(p.x - m.x, p.y - m.y); if (d < PATOS[p.tipo].r + ayuda && d < cerca) { cerca = d; mejor = p; } }
-    if (mejor) atinar(mejor); else { P.racha = 0; if (P.tiros < 1) P.patos.forEach(p => { if (p.estado === 'vuela') huir(p); }); }
+    const tiro = P.rayos.at(-1); if (mejor) { tiro.dio = true; const [x0, y0] = mano0(), l = mejor.vx < 0 ? -1 : 1; mejor.dardo = { x: entre((m.x - mejor.x) * l, -9, 13), y: entre(m.y - mejor.y, -8, 6), a: Math.atan2(m.x - x0, y0 - m.y) * l }; atinar(mejor); } else { P.racha = 0; if (P.tiros < 1) P.patos.forEach(p => { if (p.estado === 'vuela') huir(p); }); }
     marcador();
   }
-  function rayo() { const P = patos; P.rayos.push({ x: P.mira.x, y: P.mira.y, t: 0 }); P.mira.t = 0; P.mira.k = 0.65; gesto('open', 0.3); sordo(0.3); nota(1500, 260, 0.13, 0, 'square'); nota(2100, 500, 0.08, 0.01, 'triangle'); if (navigator.vibrate) navigator.vibrate(18); }
+  const LLEGA = 0.09, mano0 = () => [W / 2 + entre((patos.mira.x - W / 2) / W, -0.5, 0.5) * 7, H - 56]; // de dónde sale el dardo y cuánto tarda
+  const plop = d => { nota(240, 980, 0.05, d, 'sine'); nota(1500, 700, 0.035, d + 0.045, 'triangle'); };
+  function rayo() { const P = patos; P.rayos.push({ x: P.mira.x, y: P.mira.y, t: 0 }); P.mira.t = 0; P.mira.k = 0.65; gesto('open', 0.3); sordo(0.3); nota(1100, 240, 0.09, 0, 'triangle'); nota(190, 80, 0.07, 0, 'square'); plop(LLEGA); if (navigator.vibrate) navigator.vibrate(18); }
   function atinar(p) {
     const P = patos, D = PATOS[p.tipo]; p.estado = 'cae'; p.t = 0; p.vy = -34; P.dio++; P.racha++; P.marcas[p.i] = true; const pts = Math.round(D.puntos * (1 + Math.min(10, P.ronda - 1) * 0.1) * (1 + Math.min(5, P.racha - 1) * 0.1) / 10) * 10; P.puntos += pts; pagar(D.cup); if (P.inf) sumarInfinito();
     plumas(p.x, p.y, [COLORES[p.tipo][0], COLORES[p.tipo][1], '#fff'], 12); letra('+' + pts, p.x, p.y - 16, p.tipo === 'dorado' ? '#ffe14d' : '#fff'); if (P.racha > 1 && P.racha % 5 === 0) cartel(`¡${P.racha} SEGUIDOS!`); if (p.tipo === 'dorado') cartel('¡PATO DE ORO!');
@@ -181,7 +187,7 @@ window.Patos = (() => {
         p.x += p.vx * dt; p.y += p.vy * dt; if (p.x < 22) p.vx = Math.abs(p.vx); if (p.x > W - 22) p.vx = -Math.abs(p.vx); if (p.y < 62) p.vy = Math.abs(p.vy); if (p.y > agua() - 48 && p.t > 0.6) p.vy = -Math.abs(p.vy);
         if (p.vida <= 0) huir(p);
       } else if (p.estado === 'huye') { p.x += p.vx * dt; p.y += p.vy * dt; if (p.y < -40) p.fuera = true; }
-      else if (p.estado === 'cae') { p.vy += (p.t < 0.45 ? 150 : (46 - p.vy) * 6) * dt; p.y += p.vy * dt; p.x += Math.sin(p.t * 3) * 14 * dt; if (p.y > agua() + 8) { p.estado = 'flota'; p.t = 0; p.lado = p.x < W / 2 ? -1 : 1; for (let i = 0; i < 9; i++) P.fx.push({ x: p.x, y: agua() + 8, vx: azar(45, -45), vy: azar(-30, -80), c: '#dff6ff', g: 0, t: 0, dura: 0.6 }); nota(300, 700, 0.07, 0, 'sine'); sordo(0.2); } }
+      else if (p.estado === 'cae') { p.vy += (p.t < 0.45 ? 150 : (46 - p.vy) * 6) * dt; p.y += p.vy * dt; p.x += Math.sin(p.t * 3) * 14 * dt; if (p.y > agua() + 8) { p.estado = 'flota'; p.t = 0; if (Math.random() < 0.3) letra(una(['¡Oye!', 'Hmpf.', '¿Y esto?', 'Qué falta de respeto']), p.x, agua() - 12, '#ffe9a8'); p.lado = p.x < W / 2 ? -1 : 1; for (let i = 0; i < 9; i++) P.fx.push({ x: p.x, y: agua() + 8, vx: azar(45, -45), vy: azar(-30, -80), c: '#dff6ff', g: 0, t: 0, dura: 0.6 }); nota(300, 700, 0.07, 0, 'sine'); sordo(0.2); } }
       else { p.x += p.lado * 17 * dt; if (p.x < -34 || p.x > W + 34) p.fuera = true; }
     }
     P.patos = P.patos.filter(p => !p.fuera);
@@ -192,16 +198,16 @@ window.Patos = (() => {
     }
     if (P.fase === 'entre' && (P.espera -= dt) < 0) { if (P.sigue) { P.ronda++; empezarRonda(); } else terminar(); }
     P.burla -= dt; for (const l of ['rayos', 'fx', 'letras']) for (const f of P[l]) f.t += dt;
-    for (const f of P.fx) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 90 * dt; f.vx *= 1 - dt * 1.6; f.g += dt * 5; } P.rayos = P.rayos.filter(r => r.t < 0.2); P.fx = P.fx.filter(f => f.t < f.dura); P.letras = P.letras.filter(l => l.t < 1);
+    for (const f of P.fx) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 90 * dt; f.vx *= 1 - dt * 1.6; f.g += dt * 5; } P.rayos = P.rayos.filter(r => r.t < (r.dio ? LLEGA : 1.5)); P.fx = P.fx.filter(f => f.t < f.dura); P.letras = P.letras.filter(l => l.t < 1);
   }
 
   // --- Pintar ---
   function pintar(tt) {
     const P = patos, m = P.mira, A = agua(), k = lienzo.width / W; g.setTransform(k, 0, 0, k, 0, 0); g.imageSmoothingEnabled = limpio; g.drawImage(fondo, 0, 0, W, H);
     for (const p of P.patos) {
-      const l = p.vx < 0 ? -1 : 1;
-      if (p.estado === 'flota') pon(p.tipo + 'flota', p.x, A + 10 + Math.sin(tt * 3 + p.i) * 1.2, Math.sin(tt * 2 + p.i) * 0.06, 0.85, p.lado);
-      else if (p.estado === 'cae') { if (p.t > 0.45) pon('paraca', p.x, p.y - 27, Math.sin(p.t * 3) * 0.12); pon(p.tipo + 'x', p.x, p.y, p.t < 0.45 ? p.t * 14 * l : Math.sin(p.t * 3) * 0.16, 1, l); g.fillStyle = '#ffe14d'; for (let i = 0; i < 3; i++) { const a = tt * 6 + i * TAU / 3; g.fillRect(p.x + l * 11 + Math.cos(a) * 10 - 1.5, p.y - 16 + Math.sin(a) * 3 - 1.5, 3, 3); } }
+      const l = p.vx < 0 ? -1 : 1, clava = (x, y, giro, k, e) => { const d = p.dardo; if (!d || p.estado === 'cae' && p.t < LLEGA) return; const v = p.estado === 'cae' ? p.t - LLEGA : 9; g.save(); g.translate(x, y); g.rotate(giro); g.scale(k * e, k); pon('dardo', d.x, d.y, d.a + Math.sin(v * 48) * 0.5 * Math.exp(-v * 5)); g.restore(); };
+      if (p.estado === 'flota') { const y = A + 10 + Math.sin(tt * 3 + p.i) * 1.2, r = Math.sin(tt * 2 + p.i) * 0.06; pon(p.tipo + 'flota', p.x, y, r, 0.85, p.lado); clava(p.x, y - 2, r, 0.85, p.lado); }
+      else if (p.estado === 'cae') { if (p.t > 0.45) pon('paraca', p.x, p.y - 27, Math.sin(p.t * 3) * 0.12); { const r = p.t < 0.45 ? p.t * 14 * l : Math.sin(p.t * 3) * 0.16; pon(p.tipo + (p.t < 0.9 ? 'x' : 'm'), p.x, p.y, r, 1, l); clava(p.x, p.y, r, 1, l); } g.fillStyle = '#ffe14d'; for (let i = 0; i < 3; i++) { const a = tt * 6 + i * TAU / 3; g.fillRect(p.x + l * 11 + Math.cos(a) * 10 - 1.5, p.y - 16 + Math.sin(a) * 3 - 1.5, 3, 3); } }
       else pon(p.tipo + [0, 1, 2, 1][Math.floor(p.t * (p.estado === 'huye' ? 18 : 11)) % 4], p.x, p.y, entre(p.vy / 400, -0.35, 0.35) * l, 1, l);
     }
     if (P.burla > 0) { const s = Math.min(1, (1.7 - P.burla) * 5, P.burla * 5), y = A + 26 - s * 74; pon('pecera' + Math.floor(tt * 9) % 2, W / 2, y, Math.sin(tt * 18) * 0.06); if (s > 0.9) letrero('JA JA JA', W / 2 + 4, y - 38 + Math.sin(tt * 20), '#ffe14d', 9); }
@@ -209,15 +215,19 @@ window.Patos = (() => {
     // el Mono en la orilla
     const f = mono.fotos[P.cara + (mono.solo ? Math.floor(tt * 9) % 3 : 0)] || mono.fotos.smile0, brinca = P.cara === 'open' ? 3 : Math.abs(Math.sin(tt * 2.4)) * 1.4, my = H - 40 - brinca, inclina = entre((m.x - W / 2) / W, -0.5, 0.5) * 0.35;
     g.save(); g.translate(W / 2, my); g.rotate(inclina); g.drawImage(f, -mono.tam / 2, mono.dy * -1 - mono.tam / 2, mono.tam, mono.tam); g.restore();
-    const [c1, c2] = Magia.elemento(Juego.s).colores;
-    for (const r of P.rayos) { const a = 1 - r.t / 0.2, u = Math.min(1, r.t / 0.07), x0 = W / 2 + inclina * 20, y0 = my - 16; g.globalAlpha = a; for (const [w, c] of [[8, c1], [3.4, c2]]) { g.lineWidth = w * a; g.strokeStyle = c; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + (r.x - x0) * u, y0 + (r.y - y0) * u); g.stroke(); } g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.beginPath(); g.arc(r.x, r.y, 4 + r.t * 90, 0, TAU); g.stroke(); g.globalAlpha = 1; }
+    // el que falla se queda pegado en el aire, como en una ventana, y luego se despega
+    for (const r of P.rayos) {
+      const [x0, y0] = mano0(), a = Math.atan2(r.x - x0, y0 - r.y), u = Math.min(1, r.t / LLEGA), v = r.t - LLEGA;
+      if (u < 1) { const x = x0 + (r.x - x0) * u, y = y0 + (r.y - y0) * u; g.globalAlpha = 0.55; g.lineWidth = 2; g.lineCap = 'round'; g.strokeStyle = '#fff'; for (const d of [-4, 4]) { g.beginPath(); g.moveTo(x0 + d, y0); g.lineTo(x - Math.sin(a) * 26 + d, y + Math.cos(a) * 26); g.stroke(); } g.globalAlpha = 1; pon('dardo', x, y, a, 1.25 - 0.25 * u); continue; }
+      const cae = Math.max(0, v - 0.75); g.globalAlpha = 1 - entre((cae - 0.4) / 0.26, 0, 1); pon('dardo', r.x, r.y + cae * 14 + cae * cae * 330, cae ? a + (Math.PI - a) * Math.min(1, cae * 2.2) : a + Math.sin(v * 46) * 0.45 * Math.exp(-v * 5)); if (v < 0.16) { g.lineWidth = 1.6; g.strokeStyle = '#fff'; g.globalAlpha = 1 - v / 0.16; g.beginPath(); g.arc(r.x, r.y, 6 + v * 60, 0, TAU); g.stroke(); } g.globalAlpha = 1;
+    }
     for (const q of P.fx) { g.save(); g.globalAlpha = 1 - q.t / q.dura; g.translate(q.x, q.y); g.rotate(q.g); g.fillStyle = q.c; g.beginPath(); g.ellipse(0, 0, 3.4, 1.7, 0, 0, TAU); g.fill(); g.restore(); }
     for (const l of P.letras) { g.globalAlpha = Math.min(1, (1 - l.t) * 3); letrero(l.texto, l.x, l.y - l.t * 16, l.c); } g.globalAlpha = 1;
-    if (P.modo === 'mano' && ['juega', 'ensayo', 'entre'].includes(P.fase) || m.t < 0.45) { g.globalAlpha = P.modo === 'mano' && ahora() - punto.visto > 1.1 ? 0.35 : 1; pon('mira', m.x, m.y, 0, m.k); g.globalAlpha = 1; }
+    if (P.modo === 'mano' && ['juega', 'ensayo', 'entre'].includes(P.fase) || m.t < 0.2) { g.globalAlpha = P.modo === 'mano' && ahora() - punto.visto > 1.1 ? 0.35 : 1; pon('mira', m.x, m.y, 0, m.k); g.globalAlpha = 1; }
     if (P.fase === 'juega' || P.fase === 'entre') {
       if (P.inf) { for (let i = 0; i < VIDAS; i++) pon(i < P.vidas ? 'vida' : 'hueco', 17 + i * 16, 36); const u = (guardado().van || 0) / CADA; g.fillStyle = 'rgba(27,16,48,.55)'; g.fillRect(9, 47, 80, 6); g.fillStyle = '#ffd23f'; g.fillRect(10, 48, 78 * u, 4); letrero(`${guardado().van || 0}/${CADA}`, 108, 53, '#ffd23f', 5); }
       else { for (let i = 0; i < POR_RONDA; i++) pon(P.marcas[i] === true ? 'si' : P.marcas[i] === false ? 'no' : 'falta', 17 + i * 13.2, 36); g.fillStyle = '#ffe14d'; g.fillRect(17 + (meta(P.ronda) - 1) * 13.2 + 6, 30, 1.4, 13); }
-      const n = TIROS * (P.lote || 1); for (let i = 0; i < n; i++) pon(i < P.tiros ? 'orbe' : 'seco', W - 14 - (i % 3) * 11, 36 + Math.floor(i / 3) * 12); }
+      const n = TIROS * (P.lote || 1); for (let i = 0; i < n; i++) pon(i < P.tiros ? 'orbe' : 'seco', W - 14 - (i % 3) * 11, 38 + Math.floor(i / 3) * 20); }
   }
   function letrero(texto, x, y, c, t = 7) { g.textAlign = 'center'; g.font = t + "px 'Press Start 2P', monospace"; g.lineWidth = 2.6; g.lineJoin = 'round'; g.strokeStyle = TINTA; g.strokeText(texto, x, y); g.fillStyle = c; g.fillText(texto, x, y); }
 
