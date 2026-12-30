@@ -206,5 +206,5 @@ window.Drama = (() => {
     const i = P.res.ganador, n = P.res.turnos.length, q = k => ({ m: P.modelos[k], e: P.quienes[k], x: k ? 1.15 : -1.15, esc: 0.8 }), u = P.res.turnos[n - 1];
     return crear(q(i), q(1 - i), { tipo: tipoDe(P.quienes[i], P.quienes[1 - i], P.riesgo), vida: u.vida[i] / P.res.max[i], semilla: (P.quienes[0].semilla ^ P.quienes[1].semilla) + n * 977 + u.dano | 0, saltar: ds => P.t0 -= ds });
   }
-  return { entra, arcade, auto, cuadro, quitar, tirar, saldar: saldar_, leer, PUM, EPILOGO, FIN, ANTES, DESPUES, get s() { return D?.s; }, get de() { return D; } };
+  return { gestos: { cejas, ojitos, boca, parpado, brazos }, entra, arcade, auto, cuadro, quitar, tirar, saldar: saldar_, leer, PUM, EPILOGO, FIN, ANTES, DESPUES, get s() { return D?.s; }, get de() { return D; } };
 })();

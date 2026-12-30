@@ -423,7 +423,7 @@ void main(){ vec2 p = vUv - uB; float d = length(p), an = exp(-pow((d - uRadio)*
     try { if (!capa) preparar(); for (const m of [...lista.map(x => programa(...x)), ...Object.values(pasos)]) { plano.material = m; capa.compile(escenaFx, camFx); } } catch { /* sin gráficos: la pelea sigue sin poderes */ }
   }
   const punto = new THREE.Vector3();
-  const enPantalla = (v, p) => { camara.updateMatrixWorld(); punto.set(p.x, p.y + 0.8, p.z).project(camara); return v.set(punto.x * 0.5 + 0.5, punto.y * 0.5 + 0.5); };
+  const enPantalla = (v, p) => { camara.updateMatrixWorld(); punto.set(p.x, p.y + 0.8, p.z).project(camara); return v.set(punto.x * 0.5 * mx_ + 0.5, punto.y * 0.5 * my_ + 0.5); };
   const rgb = (v, hex) => v.set(...[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255));
 
   // si el teléfono no alcanza, baja la calidad solito
@@ -435,9 +435,10 @@ void main(){ vec2 p = vUv - uB; float d = length(p), an = exp(-pow((d - uRadio)*
     if (vistos >= 24) { if (lentos > 11 && nivel < 3) { nivel++; medir(); } lentos = vistos = 0; }
   }
   const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+  let mx_ = 1, my_ = 1; const marco = (x = 1, y = 1) => { mx_ = x; my_ = y; }; // en la película el lienzo es más grande que la pantalla y la cámara se sacude sola
   function sacudir(modo, f) { // la cámara se acerca y pega el brinco
     const k = f - ({ 2: 0.53, 4: 0 }[modo] ?? 0.5), z = modo === 1 ? 0.45 : 1, g = modo && modo !== 3 && k > 0 ? Math.exp(-k * ({ 2: 9, 4: 22 }[modo] ?? 11)) * z : 0;
-    if (quieto.matches) return g;
+    if (quieto.matches || mx_ + my_ < 2) return g;
     const cerca = 1 + (modo === 2 && k <= 0 || modo === 3 ? f * 0.07 : 0) + g * 0.09, m = g * 2.6; // nunca más de lo que da el acercamiento, para no enseñar la orilla
     caja.style.transform = `translate(${(Math.sin(t * 71) * m).toFixed(2)}%,${(Math.cos(t * 83) * m).toFixed(2)}%) scale(${cerca.toFixed(4)})`;
     return g;
@@ -475,5 +476,5 @@ void main(){ vec2 p = vUv - uB; float d = length(p), an = exp(-pow((d - uRadio)*
     const d = Object.assign(document.createElement('div'), { className: 'gritazo', textContent: texto });
     d.style.setProperty('--c', el.colores[0]); $('lcd').append(d); setTimeout(() => d.remove(), 1700);
   }
-  return { elemento, calentar, calentarGala, recortar, cuadro, apagar, grito, get nivel() { return nivel; } };
+  return { ELEMENTOS, marco, elemento, calentar, calentarGala, recortar, cuadro, apagar, grito, get nivel() { return nivel; } };
 })();

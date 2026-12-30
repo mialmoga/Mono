@@ -3,7 +3,7 @@ const Guiado = (() => {
   const boton = txt => [...document.querySelectorAll('#acciones button')].find(b => b.textContent.trim() === txt), nav = x => document.querySelector(`nav [data-ir=${x}]`);
   // [qué dice, qué quiere decir, dónde picarle, qué lo cumple (evento o condición), emoción]
   const PASOS = [
-    ['…toc…', 'Hay alguien aquí adentro. Elige su modo y toca el huevo tres veces.', () => caja, () => Juego.s.nacida, null],
+    ['…toc…', 'Hay alguien aquí adentro. Toca el huevo tres veces.', () => caja, () => Juego.s.nacida, null],
     ['¿Gugu?', 'Hola. ¿Tú eres mi humano? Tócame tantito.', () => caja, 'mimo', 'curioso'],
     ['¡Ñam ñam!', 'Tengo hambre. Pícale a la manzana y dame algo rico.', () => $('comidas')?.hidden === false ? $('comidas').querySelector('button') : boton('Comer'), 'comer', 'hambre'],
     ['¡Yiii!', '¡Ahora a jugar! Pícale a la pelota.', () => boton('Jugar'), 'jugar', 'euforia'],
@@ -34,7 +34,7 @@ const Guiado = (() => {
     if (!listo) return senalar(null); if (visto !== paso) { visto = paso; pintar(); } senalar(PASOS[paso][2]());
   }
   function empezar(p = 1) { visto = -1; paso = Juego.s.nacida ? Math.max(1, p) : 0; espera = t + 0.6; guardarPaso(); }
-  if (bolsa.guiado === undefined) { if (Juego.todas.length === 1 && !Juego.s.nacida && !Juego.caja.length) empezar(0); else { bolsa.guiado = 'ya'; guardarBolsa(); } }
+  if (bolsa.guiado === undefined) { if (Juego.todas.length === 1 && !Juego.s.nacida && !Juego.caja.length) window.Estreno = true; /* prologo.js, que se carga después, pregunta la historia */ else { bolsa.guiado = 'ya'; guardarBolsa(); } }
   else if (Number.isInteger(bolsa.guiado) && bolsa.guiado >= 0 && bolsa.guiado < PASOS.length) empezar(bolsa.guiado);
   return { cuadro, empezar, get paso() { return paso; } };
 })();

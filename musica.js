@@ -349,6 +349,7 @@
     return apurada;
   }
   function cual() {
+    if (window.Prologo?.activo) return Prologo.musica;
     if (surf) return null; // ahí la música es la rolita
     if (ceremonia) return null; // la evolución trae su propia fanfarria
     if (lucha) return lucha.fin !== null || lucha.drama ? null : lucha.jefe ? 'jefe' : apuros() ? 'apuro' : 'combate';

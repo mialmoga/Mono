@@ -33,7 +33,7 @@ function pintarLook() {
   $('lcd').classList.toggle('limpio', limpio);
   // limpio: se dibuja con más puntos de los que caben y el teléfono lo suaviza
   const n = limpio ? Math.round(Math.max(768, Math.min(1280, ($('lcd').clientWidth || 384) * devicePixelRatio * 1.5)) * (Graficos.fija ?? finura)) : 192;
-  if (!escondite && !pintura) render.setSize(n, n, false); // en escondidas el lienzo es de otra forma
+  if (!escondite && !pintura && !window.Prologo?.filma) render.setSize(n, n, false); // en escondidas el lienzo es de otra forma
   const el = window.carcasaEspecial(); $('device').dataset.material = el ? 'elemento' : material; if (el) $('device').dataset.elemento = el.id; else delete $('device').dataset.elemento;
   if (el?.id === 'alma') $('device').dataset.nivel = el.nivel; else delete $('device').dataset.nivel; almitas(el?.id === 'alma');
   $('device').style.setProperty('--placa', `url("${PLACA}")`);
