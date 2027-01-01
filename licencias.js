@@ -46,14 +46,27 @@ window.Licencias = (() => {
   const datos = k => { const l = L()[k]; return l?.q ? l : null; };
   async function compartir(c, k) { const b = await new Promise(r => c.toBlob(r, 'image/png')), f = new File([b], `licencia ${T[k].corto.toLowerCase()}.png`, { type: 'image/png' }); if (navigator.canShare?.({ files: [f] })) return navigator.share({ files: [f] }).catch(() => {}); const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(b), download: f.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9e3); }
   const jugar = k => { quitar(); if (k === 'm') { irA('jugar'); if ($('karsel').hidden) $('carreras').click(); return; } (k === 'v' ? Aviones : Surf).entrar(); };
-  function ver(k) { const c = credencial(k, datos(k)), pie = el('div', 'lpie'); pie.append(btn('Compartir', () => compartir(c, k), 'lsi'), btn('Listo', quitar)); abrir(el('h2', '', 'Mira nada más'), c, pie); }
+  function ver(k) { const c = credencial(k, datos(k)), pie = el('div', 'lpie'); pie.append(btn('Compartir', () => compartir(c, k), 'lsi'), btn('Actualizar foto', () => otraFoto(k)), btn('Listo', quitar)); abrir(el('h2', '', 'Mira nada más'), c, pie); }
 
   // la entrega: el fotógrafo dice «a las tres» y dispara a las dos
   function entregar(k, d = {}) {
     const s = Juego.s, l = L(), antes = datos(k); if (!s.nacida || s === Juego.huesped) return; l[k] = { t: Date.now(), f: Math.floor(Math.random() * 5), q: quien(s), ...(d.faltas && { n: d.faltas }), ...(d.patos && { p: 1 }) }; guardarBolsa(); if (!antes) window.anotarDiario?.(s.id, T[k].diario);
+    posar(s, c => { const x = credencial(k, l[k]), pie = el('div', 'lpie'); pie.append(btn('Compartir', () => compartir(x, k), 'lsi'), btn(k === 'm' ? '¡A correr!' : k === 'v' ? '¡A volar!' : '¡Al espacio!', () => jugar(k), 'lsi'), btn('Listo', quitar)); c.replaceChildren(el('h2', '', una(['Así se queda.', 'No hay repetición.', 'Salió… salió.', 'Siguiente.'])), x, pie); SONIDOS.gana(); pintar(); });
+  }
+  function posar(s, listo) {
     const p = el('p', 'lcuenta', 'Ponte guapo.'), r = el('div', 'lpose'); r.append(retrato({ ...s, durmiendo: false })); const c = abrir(el('h2', '', 'La foto'), r, p), esta = hoja; const di = (ms, f) => setTimeout(() => { if (hoja === esta) f(); }, ms);
     di(1300, () => p.textContent = 'A las tres sonríes.'); di(2900, () => { p.textContent = 'Uno…'; nota(520, 520, 0.08); }); di(3700, () => { p.textContent = 'Dos…'; nota(520, 520, 0.08); });
-    di(4050, () => { esta.classList.add('flash'); nota(2400, 300, 0.12, 0, 'square'); if (!mudo && audio?.state === 'running') Voces.decir(audio, s, 'susto', 0.9); const x = credencial(k, l[k]), pie = el('div', 'lpie'); pie.append(btn('Compartir', () => compartir(x, k), 'lsi'), btn(k === 'm' ? '¡A correr!' : k === 'v' ? '¡A volar!' : '¡Al espacio!', () => jugar(k), 'lsi'), btn('Listo', quitar)); c.replaceChildren(el('h2', '', una(['Así se queda.', 'No hay repetición.', 'Salió… salió.', 'Siguiente.'])), x, pie); SONIDOS.gana(); pintar(); });
+    di(4050, () => { esta.classList.add('flash'); nota(2400, 300, 0.12, 0, 'square'); if (!mudo && audio?.state === 'running') Voces.decir(audio, s, 'susto', 0.9); listo(c); });
+  }
+  // otra foto, con el Mono que quieras: cambia quién sale y la pose; la fecha y las faltas del examen se quedan
+  function otraFoto(k) {
+    const deCaja = Juego.caja.filter(e => e.nacida), g = el('div', 'lquien'), pie = el('div', 'lpie'), uno = e => { const b = btn('', () => tomar(k, e)); b.append(retrato({ ...e, durmiendo: false }), el('span', '', nombreDe(e))); g.append(b); };
+    Juego.todas.filter(e => e.nacida).forEach(uno); if (deCaja.length) { const b = btn('También los de la Caja', () => { b.remove(); const esta = hoja; let i = 0; (function sigue() { if (hoja !== esta || i >= deCaja.length) return; uno(deCaja[i++]); setTimeout(sigue, 16); })(); }); pie.append(b); }
+    pie.append(btn('Mejor no', () => ver(k))); abrir(el('h2', '', '¿Quién sale en la foto?'), g, pie);
+  }
+  function tomar(k, e) {
+    const antes = datos(k), d = { ...antes, q: quien(e), f: (antes.f + 1 + Math.floor(Math.random() * 4)) % 5 };
+    posar(e, c => { const x = credencial(k, d), pie = el('div', 'lpie'); pie.append(btn('Me quedo con esta', () => { L()[k] = d; guardarBolsa(); SONIDOS.gana(); ver(k); }, 'lsi'), btn('Otra toma', () => tomar(k, e)), btn('Dejar la de antes', () => ver(k))); c.replaceChildren(el('h2', '', una(['Bueno, sí hay repetición.', 'Esta salió peor. Me gusta.', 'Parpadeó. Siempre parpadean.', 'El fotógrafo ya se quiere ir.'])), x, pie); });
   }
 
   // lo que falta
@@ -66,7 +79,7 @@ window.Licencias = (() => {
   }
   function cartera() {
     const l = el('div', 'lcartera'); for (const k of 'mvs') { const d = datos(k), K = T[k]; if (d) { const c = credencial(k, d); c.onclick = () => ver(k); l.append(c); } else if (tiene(k)) { const b = btn(`${K.titulo}: ya la tienes, pero sin foto.${k === 'm' ? ' Haz el examen para tomártela.' : ' Tómatela.'}`, () => { if (k !== 'm') return entregar(k); const no = Carreras.puede('pueblo'); if (no) return brindis(no); quitar(); Examen.empezar(); }, 'lfila'); l.append(b); } else l.append(btn(`${K.titulo}: ${K.pide}`, () => pide(k), 'lfila lcerrada')); }
-    const pie = el('div', 'lpie'); if (datos('m')) pie.append(btn('Otra vez el examen', () => { const no = Carreras.puede('pueblo'); if (no) return brindis(no); quitar(); Examen.empezar(); })); pie.append(btn('Cerrar', quitar)); irA(null); abrir(el('h2', '', 'Licencias'), l, pie);
+    const pie = el('div', 'lpie'); if (datos('m')) pie.append(btn('Otra vez el examen', () => { const no = Carreras.puede('pueblo'); if (no) return brindis(no); quitar(); Examen.empezar(); })); pie.append(btn('Cerrar', quitar)); irA(null); abrir(el('h2', '', 'Licencias'), ...([...'mvs'].some(datos) ? [el('p', 'lchico', 'Toca una para compartirla o cambiarle la foto.')] : []), l, pie);
   }
 
   // --- Los candados ---

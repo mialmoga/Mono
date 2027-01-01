@@ -4062,4 +4062,16 @@ Los Vilanos son de otro juego. En Juegos, Con alguien, toca Recibir a un Vilano 
 Se queda un día. Escógelo en la guardería y entra a los juegos sin licencia. También sale en el pueblo con tus Monos. ⇒ It stays for a day. Pick it in the daycare and it can play without a license. It also shows up in town with your Monos.
 No ocupa lugar, no se enferma y no cuenta para el respaldo. No tiene crías ni clones, y con otro teléfono juegan solo tus Monos. ⇒ It doesn't take up space, get sick or count for the backup. No babies or clones, and only your Monos play with another phone.
 Pegar ⇒ Paste
+Actualizar foto ⇒ Update photo
+¿Quién sale en la foto? ⇒ Who's in the photo?
+También los de la Caja ⇒ The ones in the Box too
+Me quedo con esta ⇒ I'll keep this one
+Otra toma ⇒ Another shot
+Dejar la de antes ⇒ Keep the old one
+Bueno, sí hay repetición. ⇒ Okay, there are do-overs.
+Esta salió peor. Me gusta. ⇒ This one's worse. I like it.
+Parpadeó. Siempre parpadean. ⇒ It blinked. They always blink.
+El fotógrafo ya se quiere ir. ⇒ The photographer wants to go home.
+Toca una para compartirla o cambiarle la foto. ⇒ Tap one to share it or change its photo.
+Están en Guardería, Licencias. Ahí tocas una para cambiarle la foto, con el Mono que quieras. Con un amigo conectado no hacen falta. ⇒ They're in Daycare, Licenses. Tap one there to change its photo, with any Mono you like. With a friend connected you don't need them.
 `;

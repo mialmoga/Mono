@@ -842,3 +842,6 @@ html[lang=en] .cuadro[data-cerrada]::after{content:'License'}#cumple button.otro
 #mudanza .vnota{min-height:1.8em;text-align:center;color:#a8326e}.vlista{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 0 12px}.vlista:empty{display:none}
 .vriel{height:18px;margin:0 0 16px;border:3px solid #2a3519;border-radius:9px;background:#fff;overflow:hidden}.vriel i{display:block;width:3%;height:100%;background:repeating-linear-gradient(90deg,#ff9fc4 0 8px,#ffc6dc 8px 16px)}
 .gcara.vcara{background:linear-gradient(#a9dcf5,#bfe3a0)}
+
+/* escoger quién sale en la licencia */
+.lquien{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}#licencias .lquien button{min-width:0;padding:8px 4px;font-size:8px;line-height:1.5;overflow-wrap:anywhere}#licencias .lquien canvas{width:100%;height:auto;margin-bottom:4px;box-shadow:none;background:linear-gradient(#cfe0ee,#9fb8cc);image-rendering:pixelated}
