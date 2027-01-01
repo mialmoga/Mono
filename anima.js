@@ -52,6 +52,7 @@ function frase(motivo) {
   if (s.muerta) return elegir(['buuu…', 'uuuh…', 'sigo aquí…', 'a pelear…']);
   if (Juego.fase(s) === 'viejo' && motivo === 'feliz') return elegir(['en mis tiempos…', 'ay, mi espalda', 'ven, te cuento']);
   sentida = SIENTE[motivo] || 'feliz';
+  if (Vilano.es(s) && Juego.fase(s) !== 'bebé') return Visita.frase(motivo);
   if (Juego.fase(s) === 'bebé') return elegir(['gugu!', 'aba ba', 'mmm!', 'bu bu', 'ta ta!']);
   const F = {
     mimo: ['jiji!', 'otra vez!', 'ay, cosquillas!', 'te quiero', 'holaaa', 'que rico'], comer: ['ñam ñam', 'que rico!', 'más más', 'mmm!'],

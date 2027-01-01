@@ -17,6 +17,7 @@
     loteria: '.##########.|.#..#..#..#.|.#..#..#..#.|.##########.|.#..####..#.|.#..####..#.|.##########.|.####..#..#.|.####..#..#.|.##########.',
     cartas: '.########...|.#......###.|.#.#..#.#.#.|.#.####.#.#.|.#.####.#.#.|.#..##..#.#.|.#......#.#.|.########.#.|...#......#.|...########.',
     abrirjuegos: '.#.#....#.#.|.###....###.|#####..#####|#.#.#..#.#.#|#####..#####|##.##..##.##|#####..#####|#####..#####|.###....###.|.#.#....#.#.',
+    vilano: '..#..#..#...|...#.#.#....|.##.###.##..|...#####....|.##.###.##..|...#.#.#....|..#..#..#...|.....#......|.....#..##..|.....#.###..|.....###....|.....#......',
     otrotel: '######......|#....#..#...|#....#...#..|#....#.#..#.|#....#..#.#.|#....#..#.#.|#....#.#..#.|#....#...#..|#....#..#...|######......|##..##......|######......',
     arcade: '....###.....|...#####....|...#####....|...#####....|....###.....|.....#......|.....#......|.....#...##.|.##########.|############|#..........#|############',
     pelear: '#..........#|##........##|.##......##.|..##....##..|...##..##...|....####....|.....##.....|.#..####..#.|..###..###..|..##....##..|.#.#....#.#.|#..........#',
@@ -39,7 +40,7 @@
     verlicencias: '............|############|#..........#|#.###..####.#|#.###.......#|#.###..####.#|#..#........#|#.###..##...#|#..........#|############',
     tarjetas: '..#########.|..#.......#.|########..#.|#......#..#.|#.#..#.#..#.|#......#..#.|#.####.#..#.|#......####.|########....'
   };
-  const DICE = { verlicencias: 'Lo que ya sabe manejar', tarjetas: 'Todos los tuyos, y cómo eran antes', arcade: 'Tú lo controlas', pelear: 'Míralos pelear solos', retotar: 'Manda un reto por WhatsApp', retoabrir: '¿Te mandaron un reto?', otrotel: 'En vivo, con alguien más' };
+  const DICE = { verlicencias: 'Lo que ya sabe manejar', tarjetas: 'Todos los tuyos, y cómo eran antes', arcade: 'Tú lo controlas', pelear: 'Míralos pelear solos', retotar: 'Manda un reto por WhatsApp', retoabrir: '¿Te mandaron un reto?', otrotel: 'En vivo, con alguien más', vilano: 'Viene de su juego a jugar un día' };
   function mascara(id) { // el dibujo se usa de máscara: toma el color del botón y no estorba si el texto cambia
     const f = D[id].split('|'), y0 = Math.floor((12 - f.length) / 2); let p = '';
     f.forEach((r, y) => { for (const m of r.matchAll(/#+/g)) p += `M${m.index} ${y + y0}h${m[0].length}v1h-${m[0].length}z`; });
@@ -54,7 +55,7 @@
   // Jugar
   const jugar = document.querySelector('section[data-tab=jugar]'), ambos = document.querySelector('section[data-tab="jugar pelear"]');
   jugar.append(...grupo('De paseo', ['pueblobtn', 'explorar', 'laberinto'], 'labsel'), ...grupo('Maquinitas', ['pinturabtn', 'patosbtn', 'escondidasbtn', 'aviones', 'surfbtn', 'carreras', 'lluviaya', 'mentebtn'], 'karsel', 'mentesel').map(x => { if (x.className === 'rejilla') { x.classList.add('lado'); x.style.setProperty('--n', 2); } return x; }), ...grupo('De mesa', ['naval', 'loteria', 'cartas']));
-  ambos.append(...grupo('Con alguien', ['abrirjuegos', 'otrotel'], 'jugar'));
+  ambos.append(...grupo('Con alguien', ['abrirjuegos', 'otrotel'], 'jugar'), vestir_('vilano', true));
   // Pelear: son poquitos, así que caben con su explicación
   const pelea_ = $('arcade').closest('section'), reto_ = $('retotar').closest('section');
   $('arcadesel').before(vestir_('arcade', true)); $('retar').before(vestir_('pelear', true)); $('retosel').before(vestir_('retotar', true), vestir_('retoabrir', true));

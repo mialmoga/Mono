@@ -69,6 +69,7 @@ const Voces = (() => {
   }
   // hace sonar a e con esa emoción; regresa cuánto dura
   function decir(ctx, e, emocion = 'feliz', fuerza = 1, espera = 0) {
+    if (Vilano.es(e)) return Vilano.voz(ctx, taller(ctx), e, emocion, fuerza, espera);
     const l = SONIDOS_DE[emocion] || SONIDOS_DE.feliz, frase = l[Math.floor(Math.random() * l.length)], V = garganta(e); let c = 0; for (const s of frase) { silaba(ctx, V, s, ctx.currentTime + espera + 0.01 + c, fuerza); c += s[3] + s[4]; } return c;
   }
   // toquidos en el vidrio

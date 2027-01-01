@@ -58,7 +58,7 @@ window.Escondidas = (() => {
     const libres = P.filter(([x, z]) => !PARED(x, z, 0.1)); libres.forEach(([x, z], i) => { poner(S, poste, i % 2 ? '#ff5d8f' : '#fff6e0', x, 0.31, z); }); for (const [w, x, z, r] of [[x2 - x1 + 0.7, (x1 + x2) / 2, z1 - 0.35, 0], [x2 - x1 + 0.7, (x1 + x2) / 2, z2 + 0.35, 0], [z2 - z1 + 0.7, x1 - 0.35, (z1 + z2) / 2, 1], [z2 - z1 + 0.7, x2 + 0.35, (z1 + z2) / 2, 1]]) { const m = poner(S, lazo, '#ffd23f', x, 0.52, z); m.scale.x = w; if (r) m.rotation.y = Math.PI / 2; }
   }
   function quienes() { // tu guardería primero; si faltan, entran vecinos
-    const l = Juego.todas.filter(e => e !== Juego.s && e.nacida && !e.muerta).sort(() => Math.random() - 0.5).map(e => ({ e, nombre: nombreDe(e) }));
+    const l = Juego.presentes.filter(e => e !== Juego.s && e.nacida && !e.muerta).sort(() => Math.random() - 0.5).map(e => ({ e, nombre: nombreDe(e) }));
     for (const [, nombre, semilla] of VECINOS) l.push({ nombre, e: { semilla, tipo: null, nacida: true, edad: 150, muerta: false, forma: null } }); return l.slice(0, CUANTOS);
   }
   function armarMundo() {

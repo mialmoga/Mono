@@ -227,7 +227,7 @@ function terminarLucha(forzado) {
   L.fin = forzado ?? (a.vida / a.max >= b.vida / b.max ? 0 : 1);
   // si el golpe final fue con tu poder, va el remate completo
   if (L.hechizo?.i === L.fin && t - L.hechizo.t0 < L.hechizo.dur + 0.4 && L.p[1 - L.fin].vida <= 0) { L.remate = t; Magia.grito(L.p[L.fin].el.final, L.p[L.fin].el); }
-  const gane = L.fin === L.yo, real = Juego.todas.find(e => e.id === L.p[L.yo].e.id);
+  const gane = L.fin === L.yo, real = Juego.presentes.find(e => e.id === L.p[L.yo].e.id);
   if (gane && (L.red || L.p[1 - L.yo].e.salvaje)) window.evento?.('ganar');
   let premio = '';
   if (real && !real.muerta) { real.n.energia = Math.max(0, real.n.energia - 10); if (gane) { real.victorias++; real.n.animo = Math.min(100, real.n.animo + 15); } Juego.guardar(); }
@@ -311,15 +311,15 @@ function cortarLucha() {
 $('arcade').onclick = () => {
   if (!$('arcadesel').hidden) { $('arcadesel').hidden = true; return; }
   Juego.avanzar(); cerrar(); $('retar').hidden = $('red').hidden = true;
-  const mios = Juego.todas.filter(Juego.puedePelear);
+  const mios = Juego.presentes.filter(Juego.puedePelear);
   if (!mios.length) { decir('Necesitas un Mono despierto y con energía.'); return lcd(); }
   $('a0').replaceChildren(...mios.map(e => new Option(nombreDe(e), e.id)));
-  $('a1').replaceChildren(new Option('Rival salvaje', 'salvaje'), ...[...Juego.todas, ...Juego.caja].filter(e => e.nacida).map(e => new Option(nombreDe(e), e.id)));
+  $('a1').replaceChildren(new Option('Rival salvaje', 'salvaje'), ...[...Juego.presentes, ...Juego.caja].filter(e => e.nacida).map(e => new Option(nombreDe(e), e.id)));
   $('arcadesel').hidden = false;
 };
 $('aya').onclick = () => {
-  const mio = Juego.todas.find(e => String(e.id) === $('a0').value);
-  const rival = $('a1').value === 'salvaje' ? salvaje(mio) : Rivales.elegido(mio, $('a1').value) || [...Juego.todas, ...Juego.caja].find(e => String(e.id) === $('a1').value);
+  const mio = Juego.presentes.find(e => String(e.id) === $('a0').value);
+  const rival = $('a1').value === 'salvaje' ? salvaje(mio) : Rivales.elegido(mio, $('a1').value) || [...Juego.presentes, ...Juego.caja].find(e => String(e.id) === $('a1').value);
   if (!mio || !rival || mio === rival || !Juego.puedePelear(mio)) { decir('Elige dos distintos.'); return lcd(); }
   $('arcadesel').hidden = true; empezarLucha({ ...mio, poder: usarPoder($('parcade').value) }, rival); lucha.alTerminar = Ridiculo.local(mio, rival);
 };

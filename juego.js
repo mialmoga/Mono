@@ -15,6 +15,9 @@ const Juego = (() => {
   const tope = v => Math.max(0, Math.min(100, v));
   const azar = () => crypto.getRandomValues(new Uint32Array(1))[0];
   let g = null, s = null, factor = 1;
+  // El huésped (visita.js): un Vilano que viene a jugar un día. Nunca está en g, así que no se guarda, no se respalda y el tiempo no le pasa
+  let huesped = null, conHuesped = false; const deTurno = () => conHuesped && huesped ? huesped : g.criaturas[g.activa];
+  const atender = () => { const e = huesped, n = e.n; e.enfermo = false; e.malT = e.dulces = e.popos = 0; delete e.pend; n.comida = Math.max(n.comida, 40); n.energia = Math.max(n.energia, 55); n.animo = Math.max(n.animo, 60); n.limpieza = Math.max(n.limpieza, 50); };
   const PERSOS = ['dormilon', 'tragon', 'jugueton', 'tranquilo'];
   const perso = e => e.perso || PERSOS[e.semilla % 4];
 
@@ -23,7 +26,7 @@ const Juego = (() => {
   const etapaEdad = x => FASES.find(f => x.edad >= f[0])[1];
   // Lo que se ve: si ya le toca evolucionar, sigue como estaba hasta que le piques
   const fase = e => {
-    const x = e || g.criaturas[g.activa];
+    const x = e || deTurno();
     if (x.muerta) return 'fantasma';
     const falta = x.pend?.find(p => p.f);
     return falta ? ORDEN[ORDEN.indexOf(falta.f) - 1] : etapaEdad(x);
@@ -139,12 +142,12 @@ const Juego = (() => {
       const seg = Math.max(0, (ahora - s.visto) / 1000);
       s.visto = ahora;
       if (!s.nacida) continue;
-      const vivo = seg < 5, activo = s === g.criaturas[g.activa];
+      const vivo = seg < 5, activo = !conHuesped && s === g.criaturas[g.activa];
       let h = Math.min(vivo ? seg * factor / 3600 : seg / 3600, 720);
       if (vivo && activo && factor > 1) adelanto += h - seg / 3600;
       for (; h > 0 && !s.muerta && !s.tun; h -= 0.25) { paso(Math.min(h, 0.25), (horaDe(ahora) + adelanto - h + 7200) % 24, vivo && activo && !!window.atento?.(), ahora - h * 3.6e6 - (g.toque ??= ahora - seg * 1000) > 4 * 3.6e6, ahora - h * 3.6e6 < fin); if (s.tun) s.seco = Math.round(ahora - Math.max(0, h - 0.25) * 3.6e6); }
     }
-    s = g.criaturas[g.activa];
+    s = deTurno(); if (huesped) atender();
   }
 
   const acciones = {
@@ -173,6 +176,7 @@ const Juego = (() => {
 
   let copiaDe = null;
   function guardar() {
+    if (conHuesped) window.Visita?.guardar();
     const j = JSON.stringify(g); try { localStorage.setItem(CLAVE, j); } catch {}
     const hoy = new Date().toDateString(); if (copiaDe === hoy) return; copiaDe = hoy; // una copia al día, por si la buena se daña
     if (g.criaturas.some(e => e.nacida)) try { localStorage.setItem(CLAVE + '-copia', j); } catch {}
@@ -194,7 +198,7 @@ const Juego = (() => {
 
   // La Caja: ahí el tiempo no pasa
   function encajar() {
-    if (!s.nacida || g.caja.length >= MAX_CAJA) return false;
+    if (!s.nacida || s === huesped || g.caja.length >= MAX_CAJA) return false;
     g.caja.push(...g.criaturas.splice(g.activa, 1));
     if (!g.criaturas.length) g.criaturas.push(huevo());
     elegir(0); return true;
@@ -225,7 +229,7 @@ const Juego = (() => {
     guardar();
     if (energia) window.evento?.('practicar');
   }
-  function elegir(i) { g.activa = i; s = g.criaturas[i]; guardar(); }
+  function elegir(i) { conHuesped = false; g.activa = i; s = g.criaturas[i]; guardar(); }
   // Crianza: dos adultos bien cuidados, con un día de descanso entre crías
   const puedeCriar = e => e.tipo !== 'tardi' && !e.enfermo && e.nacida && !e.muerta && !e.durmiendo && ['adulto', 'viejo'].includes(fase(e)) &&
     e.edad - (e.ultimaCria ?? -99) >= 24 && Object.values(e.n).reduce((a, b) => a + b) / 4 >= 50;
@@ -245,6 +249,7 @@ const Juego = (() => {
     g.criaturas.push(huevo()); elegir(g.criaturas.length - 1); return true;
   }
   function liberar() {
+    if (s === huesped) return;
     g.criaturas.splice(g.activa, 1);
     if (!g.criaturas.length) g.criaturas.push(huevo());
     elegir(0);
@@ -252,7 +257,7 @@ const Juego = (() => {
 
   // tipo: 'una' y 'todas' son copias sin tus cosas; 'respaldo' lleva también monedas y accesorios
   const exportar = (tipo, extras) => JSON.stringify({ app: 'mono', v: 1, guardado: new Date().toISOString(),
-    criaturas: (tipo === 'una' ? [s] : g.criaturas).map(e => tipo === 'respaldo' ? e : { ...e, acc: undefined }), extras }, null, 2);
+    criaturas: (tipo === 'una' ? [g.criaturas[g.activa]] : g.criaturas).map(e => tipo === 'respaldo' ? e : { ...e, acc: undefined }), extras }, null, 2);
 
   const exportarUno = e => JSON.stringify({ app: 'mono', v: 1, guardado: new Date().toISOString(), criaturas: [{ ...e, acc: undefined }] }, null, 2);
 
@@ -309,7 +314,7 @@ const Juego = (() => {
       e.visto = Math.min(e.visto, Date.now()); g.criaturas[i] = e; ultima = i;
     }
     g.caja = g.caja.filter(c => !g.criaturas.some(x => x.id === c.id));
-    g.activa = ultima; avanzar(); guardar(); return fuera;
+    conHuesped = false; g.activa = ultima; avanzar(); guardar(); return fuera;
   }
 
   const puedePelear = e => e.nacida && (e.muerta || !e.enfermo && (!e.durmiendo || e.solo) && e.n.energia >= 10); // los fantasmas siempre pueden
@@ -324,7 +329,9 @@ const Juego = (() => {
   return {
     alimentar, aprender, practicar, hallar, cansar, perso, rumbo, encajar, sacar, llenarCaja, get caja() { return g.caja; },
     premiar(puntos) { contar('jug'); s.n.animo = tope(s.n.animo + Math.min(25, puntos * 2)); s.n.energia = tope(s.n.energia - 8); guardar(); },
-    puedeEvolucionar, evolucionar, puedeCriar, criar, jugaron, puedePelear, registrarPelea, MAX, STATS, get s() { return s; }, get todas() { return g.criaturas; }, get activa() { return g.activa; }, get salvado() { return salvado; }, set salvado(v) { salvado = v; },
+    puedeEvolucionar, evolucionar, puedeCriar, criar, jugaron, puedePelear, registrarPelea, MAX, STATS, get s() { return s; }, get todas() { return g.criaturas; }, get activa() { return g.activa; },
+    get huesped() { return huesped; }, set huesped(e) { huesped = e; if (!e) conHuesped = false; s = deTurno(); }, elegirHuesped() { if (huesped) { conHuesped = true; s = huesped; guardar(); } },
+    get presentes() { return huesped ? [...g.criaturas, huesped] : g.criaturas; }, // la guardería y, si hay, la visita get salvado() { return salvado; }, set salvado(v) { salvado = v; },
     set factor(f) { avanzar(); factor = f; if (f === 1) adelanto = 0; }, horario, despiertas, despertar, pronostico, apagar, prender, remojar, secar() { if (!s.tun) { secar(); guardar(); } }, comio(k) { s.n.comida = tope(s.n.comida + k); guardar(); }, querer, presente() { g.toque = Date.now(); },
     fase, avanzar, guardar, cargar, elegir, nuevo, liberar, exportar, exportarUno, leer, repetidas, importar, puedeEntrenar, entrenar,
     hacer(a) {

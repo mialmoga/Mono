@@ -101,7 +101,7 @@ function practicaGato() {
 }
 
 // --- Menú ---
-const rivales = () => [...Juego.todas, ...Juego.caja].filter(e => e.nacida && e !== Juego.s);
+const rivales = () => [...Juego.presentes, ...Juego.caja].filter(e => e.nacida && e !== Juego.s);
 function pintarMente() {
   const s = Juego.s, gato = $('mentejuego').value === 'gato';
   $('mentenota').textContent = gato ? `${nombreDe(s)}: maestría ${Mente.maestriaGato(s.gato || Mente.nuevoGato())}%, ${s.gato?.n || 0} partidas.`

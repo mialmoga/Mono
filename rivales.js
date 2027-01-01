@@ -22,6 +22,7 @@ const Rivales = (() => {
   }
   // a: el mío; b: el otro. Se llama una vez al terminar; regresa lo que se dice en pantalla
   function fin(a, b, gane) {
+    if (Vilano.es(a) || Vilano.es(b)) return ''; // con la visita es de cuates: nadie se la guarda
     const A = mio(a.id), B = b.salvaje ? null : mio(b.id); if (!A || A === B) return '';
     const vengo = apuntar(A, b, gane), r = con(A, b); if (B) apuntar(B, a, !gane);
     if (vengo) { A.n.animo = Math.min(100, A.n.animo + 10); if (A === Juego.s && !A.muerta) Juego.querer(3); fiesta(A); }

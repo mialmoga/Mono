@@ -70,7 +70,7 @@ function mover(j, v) {
   p.juego.jugar(p.e, j, v); p.t0 = t;
   if (p.e.fin !== null && !p.pagado) {
     p.pagado = true;
-    Juego.jugaron(p.criaturas.map(c => Juego.todas.find(x => x.id === c.id)).filter((x, i) => x && (p.yo === null || p.yo === i)));
+    Juego.jugaron(p.criaturas.map(c => Juego.presentes.find(x => x.id === c.id)).filter((x, i) => x && (p.yo === null || p.yo === i)));
   }
   pintar();
   p.alMover?.(j, v);
@@ -106,13 +106,13 @@ function cuadroPartida() {
 $('abrirjuegos').onclick = () => {
   if (!$('jugar').hidden) { $('jugar').hidden = true; return; }
   Juego.avanzar(); cerrar(); $('retar').hidden = $('red').hidden = true;
-  const l = Juego.todas.filter(libre);
+  const l = Juego.presentes.filter(libre);
   if (l.length < 2) { decir('Necesitas 2 criaturas despiertas.'); return lcd(); }
   [0, 1].forEach(i => { $('p' + i).replaceChildren(...opcionesDe(l)); $('p' + i).selectedIndex = i; });
   $('jugar').hidden = false;
 };
 $('empezar').onclick = () => {
-  const c = [0, 1].map(i => Juego.todas.find(e => String(e.id) === $('p' + i).value));
+  const c = [0, 1].map(i => Juego.presentes.find(e => String(e.id) === $('p' + i).value));
   if (c[0] === c[1] || !c.every(e => e && libre(e))) { decir('Elige dos criaturas distintas y despiertas.'); return lcd(); }
   empezar($('cualjuego').value, c, null);
   partida.pasar = true; pintar();

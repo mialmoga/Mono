@@ -19,7 +19,7 @@ function platillo(id) {
 
 const despensa = Object.assign(document.createElement('div'), { id: 'comidas', hidden: true });
 $('lcd').append(despensa);
-const favorita = s => Tardi.es(s) ? Gotita.favorita(s) : COMIDAS[(s.semilla >>> 5) % COMIDAS.length][0];
+const favorita = s => Vilano.es(s) ? 'dulce' : Tardi.es(s) ? Gotita.favorita(s) : COMIDAS[(s.semilla >>> 5) % COMIDAS.length][0];
 function pintarDespensa() {
   despensa.replaceChildren(...(Tardi.es(Juego.s) ? Gotita.ALGAS : [...COMIDAS, ...window.despensaExtra?.() || []]).map(f => {
     const b = document.createElement('button'); b.className = f[7] ? 'golosina' : f[8] ? 'mio' : '';

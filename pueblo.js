@@ -110,7 +110,7 @@ function empezarPueblo() {
     const marca = poner(P.g, new THREE.OctahedronGeometry(0.18), '#ffe03d', x, 1.9, z);
     P.vecinos.push({ id, nombre, m, x, z, marca, e: { semilla, edad: 150, nacida: true }, cx: x, cz: z, mx: x, mz: z, espera: 2 + Math.random() * 4 });
   }
-  for (const e of V ? V.monos : Juego.todas.filter(e => e !== s && e.nacida && !e.muerta)) {
+  for (const e of V ? V.monos : Juego.presentes.filter(e => e !== s && e.nacida && !e.muerta)) {
     const m = habitante(e), x = PARQUE[0] + 1 + Math.random() * (PARQUE[2] - PARQUE[0] - 2), z = PARQUE[1] + 1 + Math.random() * (PARQUE[3] - PARQUE[1] - 2);
     m.grupo.position.set(x, 0, z); P.g.add(m.grupo);
     P.monos.push({ e, m, x, z, mx: x, mz: z, con: null, fin: 0, tipo: '', libre: 0 });

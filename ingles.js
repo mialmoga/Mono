@@ -1299,7 +1299,6 @@ Es el último de hoy. ⇒ It's the last one today.
 Hoy te quedan ␣, de Monos distintos. ⇒ You have ␣ left today, from different Monos.
 Cuesta ␣ monedas (tienes ␣). ␣ ⇒ It costs ␣ coins (you have ␣). ␣
 Clonar $␣ ⇒ Clone $␣
-Mejor no ⇒ Better not
 IDÉNTICO ⇒ IDENTICAL
 SALIÓ RARO ⇒ CAME OUT WEIRD
 ¡SALIÓ CHIDO! ⇒ CAME OUT COOL!
@@ -2926,7 +2925,6 @@ Buscando el código en la foto… ⇒ Looking for the code in the photo…
 No se ve bien el código. Otra foto, más derechita y sin reflejos. ⇒ The code isn't clear. Another photo, straighter and with no glare.
 # reto.js
 ¡TE RETO! ⇒ I CHALLENGE YOU!
-F ␣ V ␣ D ␣ ␣ victorias ⇒ STR ␣  SPD ␣  DEF ␣  ␣ wins
 El que pierda trae ⇒ The loser wears
 Pelea amistosa ⇒ Friendly fight
 Un solo intento ⇒ One single try
@@ -3949,4 +3947,119 @@ Almas absorbidas: ␣. Generación ␣. Hijo de ␣. ⇒ Souls absorbed: ␣. Ge
 Generación ␣. Hijo de ␣. ⇒ Generation ␣. Child of ␣.
 🎓 PRACTICANDO · vuelta ␣ ⇒ 🎓 PRACTICING · run ␣
 PRACTICANDO · vuelta ␣ ⇒ PRACTICING · run ␣
+F ␣ V ␣ D ␣ ␣ victorias ⇒ STR ␣  SPD ␣  DEF ␣  ␣ wins
+Recibir a un Vilano ⇒ Host a Vilano
+Viene de su juego a jugar un día ⇒ Comes over from its own game for a day
+Pega aquí su código, o el mensaje completo ⇒ Paste its code here, or the whole message
+Código del Vilano ⇒ Vilano code
+Todavía no pegas nada. ⇒ You haven't pasted anything yet.
+Ese código no cuadra. Son 36 letras y números; mira que esté completo. ⇒ That code doesn't add up. It's 36 letters and numbers; make sure it's complete.
+Ahí no viene ningún código de Vilano. ⇒ There's no Vilano code in there.
+Vienen varios. ¿A quién invitas? ⇒ There are several. Who's invited?
+Que pase ⇒ Let it in
+Deja el dedo en el cuadro y escoge Pegar. ⇒ Hold your finger on the box and choose Paste.
+Los Vilanos viven en otro juego. Si tienes uno, puede venir un día a jugar con tus Monos. ⇒ Vilanos live in another game. If you have one, it can come over for a day to play with your Monos.
+En Vilanos, abre su ficha y toca Copiar código. Si copias el mensaje de Regalar, llega con su edad y su ropa. ⇒ In Vilanos, open its profile and tap Copiar código. If you copy the Regalar message instead, it arrives with its age and clothes.
+Se está cepillando. ¡Cada pelo! ⇒ It's brushing itself. Every single hair!
+Ahí viene ␣ ⇒ Here comes ␣
+Mejor no ⇒ Never mind
+¡Llegó ␣! ⇒ ␣ is here!
+¡Pásale! ⇒ Come on in!
+¡Es de arcoíris! El pueblo entero se asomó. ⇒ It's made of rainbow! The whole town came out to look.
+Se queda 24 horas. Puede jugar a todo, sin licencia: trae pase de turista. ⇒ It stays for 24 hours. It can play everything, no license needed: it has a tourist pass.
+«¿aquí no se cepillan?» ⇒ “don't you guys brush?”
+«huele a aventura» ⇒ “smells like adventure”
+«traje pelusa para todos» ⇒ “i brought fluff for everyone”
+«qué rudos son todos. me gusta» ⇒ “everyone's so tough. i like it”
+«¿cuál es mi cama?» ⇒ “which one's my bed?”
+«en mi casa hay pasto. ¿aquí qué hay?» ⇒ “we have grass at home. what's here?”
+«¿puedo manejar? nunca he manejado» ⇒ “can i drive? i've never driven”
+¿aquí no se cepillan? ⇒ don't you guys brush?
+huele a aventura ⇒ smells like adventure
+traje pelusa para todos ⇒ i brought fluff for everyone
+qué rudos son todos. me gusta ⇒ everyone's so tough. i like it
+¿cuál es mi cama? ⇒ which one's my bed?
+en mi casa hay pasto. ¿aquí qué hay? ⇒ we have grass at home. what's here?
+¿puedo manejar? nunca he manejado ⇒ can i drive? i've never driven
+allá somos más de abrazos ⇒ we're more into hugs back home
+soplé mi cola y pedí quedarme ⇒ i blew on my tail and wished to stay
+me picó un hongo. ya somos amigos ⇒ a mushroom poked me. we're friends now
+¿los Monos ronronean? ⇒ do Monos purr?
+¿tienes gomitas? ⇒ got any gummies?
+¿es gomita? sabe a gomita ⇒ is it a gummy? tastes like gummy
+¡mi peinado! ⇒ my hairdo!
+burbujas! en mi casa hay ⇒ bubbles! we have those at home
+quedé esponjado ⇒ i got all fluffy
+otra! otra! ⇒ again! again!
+así no jugamos allá ⇒ we don't play like this back home
+cepíllame aquí ⇒ brush me right here
+más quedito… así ⇒ softer… like that
+ronronrón ⇒ purr purr purr
+Con otro teléfono juegan tus Monos. El Vilano los espera aquí. ⇒ Your Monos play with the other phone. The Vilano will wait here.
+␣ está de visita ⇒ ␣ is visiting
+Jugar con él ⇒ Play as it
+Despedirlo ⇒ Say goodbye
+Se va en ␣ ⇒ Leaves in ␣
+Ya casi se va ⇒ Leaving soon
+ya casi ⇒ very soon
+Escógelo y entra a cualquier juego. También sale en el pueblo, en las escondidas y en la pintura con tus Monos. ⇒ Pick it and jump into any game. It also shows up in town, in hide-and-seek and in the paint war with your Monos.
+␣ se va con el viento ⇒ ␣ is off with the wind
+«Allá no me van a creer lo del kart.» ⇒ “No one back home will believe the kart thing.”
+«Me despeiné. Fue el mejor día.» ⇒ “My hair's a mess. Best day ever.”
+«Ya aprendí a gruñir. ¡Grrr! ¿Sí asustó?» ⇒ “I learned to growl. Grrr! Was that scary?”
+«Les dejo un pelito. Bueno, muchos.» ⇒ “I'm leaving you a hair. Well, lots.”
+«En mi prado nadie corre así. Les voy a enseñar.» ⇒ “No one runs like that in my meadow. I'm going to teach them.”
+Se lleva una victoria y pelusa de todos. ⇒ It's taking home one win and a bit of everyone's fluff.
+Se lleva ␣ victorias y pelusa de todos. ⇒ It's taking home ␣ wins and a bit of everyone's fluff.
+Ya pasó su día. Dejó pelusa en todos lados. ⇒ Its day is over. It left fluff everywhere.
+Dejó pelusa en todos lados. ⇒ It left fluff everywhere.
+¡Vuelve pronto! ⇒ Come back soon!
+Que se quede otro día ⇒ Stay another day
+␣ deshizo la maleta. ⇒ ␣ unpacked its bag.
+Está de visita: no cabe en la Caja. ⇒ It's a guest: it doesn't fit in the Box.
+Está de visita. Se despide en Con alguien, Recibir a un Vilano. ⇒ It's a guest. Say goodbye from With someone, Host a Vilano.
+Está de visita. Para exportar, escoge a uno de tus Monos. ⇒ It's a guest. To export, pick one of your Monos.
+␣ (visita) ⇒ ␣ (guest)
+De visita ⇒ Visiting
+se va en ␣ ⇒ leaves in ␣
+Le encanta ⇒ Loves
+Dulce sabor a frambuesa ⇒ Raspberry candy
+Dulce sabor a mango ⇒ Mango candy
+Dulce sabor a uva ⇒ Grape candy
+Dulce sabor a menta ⇒ Mint candy
+Dulce sabor a piña ⇒ Pineapple candy
+Dulce sabor a mora azul ⇒ Blueberry candy
+Papeles ⇒ Papers
+pase de turista ⇒ tourist pass
+plumón y diente de león ⇒ down and dandelion
+plumón ⇒ down
+␣ vino de visita. Se va en ␣. ⇒ ␣ is visiting. Leaves in ␣.
+␣ vino de visita. Se va en ␣. Zzz… ⇒ ␣ is visiting. Leaves in ␣. Zzz…
+la visita ⇒ the guest
+¡Ahí viene la visita! ⇒ Here comes the guest!
+Miren quién es: la visita. ⇒ Look who it is: the guest.
+Mmm… la visita. ⇒ Hmm… the guest.
+Con que tú eres la visita. ⇒ So you're the guest.
+¡Es la visita! ¡Es la visita! ⇒ It's the guest! It's the guest!
+¡Mamá, mira! ¡la visita! ⇒ Mom, look! The guest!
+Llegó {m}, del prado de los Vilanos. Dicen que se cepilla cien veces. ¡Cada pelo! ⇒ {m} is here, from the Vilano meadow. They say it brushes a hundred times. Every hair!
+Toqué a {m} tantito. ¡Es una nube! ⇒ I touched {m} just a little. It's a cloud!
+{m}… Muy limpio. Sospechoso. ⇒ {m}… Very clean. Suspicious.
+Mi pasto amaneció con pelusa. No voy a decir de quién. De {m}. ⇒ My lawn woke up covered in fluff. I won't say whose. {m}'s.
+¿A {m} se le puede abrazar? ¡YA LO ABRACÉ! ⇒ Can you hug {m}? I ALREADY DID!
+Le soplé la cola a {m} y pedí un deseo. ¡Dos! ⇒ I blew on {m}'s tail and made a wish. Two!
+¡{m} es de ARCOÍRIS! ¡Se me cayó la taza! ⇒ {m} is made of RAINBOW! I dropped my cup!
+Dicen que donde pisa {m} nace un crayón. ⇒ They say wherever {m} steps, a crayon grows.
+{m} trae todos los colores. Que escoja uno. ⇒ {m} is wearing every color. Pick one.
+Vi a {m}. No voy a decir que está bonito. Está bonito. ⇒ I saw {m}. I won't say it's pretty. It's pretty.
+¡¡{m} ES UN ARCOÍRIS CON PATAS!! ⇒ {m} IS A RAINBOW WITH PAWS!!
+¡{m} tiene estrellas en los ojos! ¡DE VERDAD! ⇒ {m} has stars in its eyes! FOR REAL!
+{m} se fue con el viento. Me dejó el sillón lleno de pelusa. ⇒ {m} left with the wind. My couch is covered in fluff.
+Ya se fue {m}. Qué silencio. …Demasiado. ⇒ {m} is gone. So quiet. …Too quiet.
+Guardé un pelito de {m}. ¡Lo voy a sembrar! ⇒ I kept one of {m}'s hairs. I'm going to plant it!
+Vilanos de visita ⇒ Visiting Vilanos
+Los Vilanos son de otro juego. En Juegos, Con alguien, toca Recibir a un Vilano y pega su código o el mensaje con el que te lo regalaron. ⇒ Vilanos are from another game. In Games, With someone, tap Host a Vilano and paste its code or the message it was gifted with.
+Se queda un día. Escógelo en la guardería y entra a los juegos sin licencia. También sale en el pueblo con tus Monos. ⇒ It stays for a day. Pick it in the daycare and it can play without a license. It also shows up in town with your Monos.
+No ocupa lugar, no se enferma y no cuenta para el respaldo. No tiene crías ni clones, y con otro teléfono juegan solo tus Monos. ⇒ It doesn't take up space, get sick or count for the backup. No babies or clones, and only your Monos play with another phone.
+Pegar ⇒ Paste
 `;

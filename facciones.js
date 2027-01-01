@@ -98,22 +98,25 @@ const Facciones = (() => {
   function pintaOjo(iris, blanco, sueno, pupila, piel, lado) {
     const clave = [iris, blanco, sueno, pupila, sueno ? piel + lado : ''].join(); let m = hechos.get(clave); if (m) return m;
     if (hechos.size > 300) hechos.clear();
-    m = new THREE.ShaderMaterial({ vertexShader: VERT.replace('vP;', 'vP; varying float vCierre;').replace('vP = position;', 'vP = position; vCierre = length(modelViewMatrix[1].xyz)/length(modelViewMatrix[0].xyz);'), uniforms: { uDil: { value: 1 }, uIris: { value: new THREE.Color(iris) }, uParpado: { value: new THREE.Color(piel).multiplyScalar(0.86) }, uBlanco: { value: +blanco }, uSueno: { value: sueno ? 0.5 : 9 }, uLado: { value: lado }, uPupila: { value: ['redonda', 'rasgada', 'corazon', 'estrella'].indexOf(pupila) } },
+    m = new THREE.ShaderMaterial({ vertexShader: VERT.replace('vP;', 'vP; varying float vCierre;').replace('vP = position;', 'vP = position; vCierre = length(modelViewMatrix[1].xyz)/length(modelViewMatrix[0].xyz);'), uniforms: { uDil: { value: 1 }, uIris: { value: new THREE.Color(iris) }, uParpado: { value: new THREE.Color(piel).multiplyScalar(0.86) }, uBlanco: { value: +blanco }, uSueno: { value: sueno ? 0.5 : 9 }, uLado: { value: lado }, uPupila: { value: ['redonda', 'rasgada', 'corazon', 'estrella', 'vredonda', 'vflor', 'vestrella'].indexOf(pupila) } },
       fragmentShader: `varying vec3 vP; varying float vCierre; uniform vec3 uIris, uParpado; uniform float uBlanco, uSueno, uPupila, uLado, uDil;
       float en(float d, float r){ return 1.0 - smoothstep(r - 0.035, r + 0.035, d); }
       void main(){ vec2 p = vP.xy; float R = mix(1.0, 0.70, uBlanco); vec2 q = (p - vec2(0.0, -0.03*uBlanco))/R; float k = length(q);
         vec3 ir = mix(uIris*0.22, uIris*1.15 + 0.04, smoothstep(0.55, -0.75, q.y)); ir += uIris*0.55*en(length((q - vec2(0.0, -0.62))*vec2(0.75, 1.5)), 0.30); // luz de abajo
         float an = atan(q.y, q.x); ir *= 0.90 + 0.30*smoothstep(0.35, 0.8, k)*(0.5 + 0.5*sin(an*17.0 + sin(an*5.0)*2.0)); ir += (uIris*0.5 + 0.06)*en(abs(k - 0.70), 0.03)*smoothstep(0.35, -0.6, q.y); // rayitos y aro de luz
+        bool vil = uPupila > 3.5; // los ojos de los Vilanos: claros, con su pupila oscura y chica
+        if(vil) ir = mix(uIris*0.8, uIris*1.45 + 0.05, smoothstep(0.7, -0.5, q.y))*(0.86 + 0.2*sin(an*23.0 + sin(an*7.0)*2.0)*smoothstep(0.4, 0.8, k)) + vec3(0.30, 0.22, 0.06)*en(abs(k - 0.58), 0.05);
         ir = mix(ir, uIris*0.07, smoothstep(0.80, 0.93, k));
-        float t = min(mix(0.60, 0.50, uBlanco)*uDil, 0.78), pu; vec2 a = q/t;
-        if(uPupila < 0.5) pu = en(k, t);
+        float t = min((vil ? 0.5 : mix(0.60, 0.50, uBlanco))*uDil, 0.78), pu; vec2 a = q/t;
+        if(uPupila < 0.5 || vil && uPupila < 4.5) pu = en(k, t);
         else if(uPupila < 1.5) pu = en(length(q*vec2(2.3/uDil, 0.95)), mix(0.60, 0.50, uBlanco)*1.15);
         else if(uPupila < 2.5){ a = a*0.95 + vec2(0.0, 0.12); float b = a.y - 0.62*sqrt(abs(a.x)); pu = en(sqrt(a.x*a.x + b*b), 0.86); }
+        else if(vil && uPupila < 5.5) pu = en(length(a)/(0.62 + 0.62*pow(abs(cos(atan(a.x, a.y)*2.5)), 0.7)), 1.0);
         else { float w = abs(mod(atan(a.x, a.y) + 0.6283, 1.2566) - 0.6283); pu = en(length(a)*(cos(w) + 1.35*sin(w))*0.86, 1.0); }
-        ir = mix(ir, uPupila > 1.5 ? mix(uIris, vec3(1.0), 0.72) : vec3(0.008, 0.007, 0.016), pu);
+        ir = mix(ir, uPupila > 1.5 && !vil ? mix(uIris, vec3(1.0), 0.72) : vec3(0.008, 0.007, 0.016), pu);
         vec3 bl = vec3(0.98, 0.98, 1.0)*mix(1.0, 0.62, smoothstep(0.3, 1.0, p.y));
         vec3 c = mix(ir, mix(bl, ir, en(k*R, R)), uBlanco);
-        c = mix(c, vec3(1.0), en(length((q - vec2(0.30, 0.38))*vec2(1.0, 0.9)), uPupila > 1.5 ? 0.15 : mix(0.27, 0.29, uBlanco))); // brillo grande
+        c = mix(c, vec3(1.0), en(length((q - vec2(0.30, 0.38))*vec2(1.0, 0.9)), uPupila > 1.5 ? vil ? 0.2 : 0.15 : mix(0.27, 0.29, uBlanco))); // brillo grande
         c = mix(c, vec3(1.0), 0.92*en(length(q - vec2(-0.34, -0.36)), uPupila > 1.5 ? 0.07 : 0.13)); // brillo chico
         float l = uSueno + 0.10*(1.0 - p.x*p.x) - 0.16*p.x*uLado; c = mix(c, uIris*0.03, smoothstep(l - 0.11, l - 0.07, p.y)); c = mix(c, uParpado, smoothstep(l - 0.01, l + 0.03, p.y)); // párpado
         c = mix(vec3(0.011, 0.011, 0.023), c, smoothstep(0.16, 0.24, vCierre)); // cerrado es una rayita

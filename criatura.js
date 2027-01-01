@@ -327,6 +327,7 @@ const Criaturas = (() => {
   const esClasica = semilla => azar(semilla ^ 0x51ED270B)() < 0.5;
 
   function crear(semilla, tipoId, genes) {
+    if (tipoId === 'vilano' && !Vilano.leer(genes?.adn || '')) { tipoId = null; genes = undefined; }
     // Misma secuencia de azar que en fase 9: cada criatura conserva nombre, familia y colores
     const r = azar(semilla), al = (a, b) => a + r() * (b - a), uno = l => l[Math.floor(r() * l.length)];
     const sorteo = uno(tipos), tipo = tipos.find(x => x.id === tipoId) || sorteo, h = r();
@@ -335,25 +336,26 @@ const Criaturas = (() => {
 
     let hecho; const F = finos(semilla, genes);
     if (tipoId === 'tardi') hecho = Tardi.cuerpo(semilla, { part, toon, zde, F });
+    else if (tipoId === 'vilano') hecho = Vilano.cuerpo(genes, { part, toon });
     else if (!genes && esClasica(semilla)) hecho = { ...clasica(tipo, al, uno, colClasico, F), col: colClasico };
     else {
       tipo.armar({ al, uno, col: {}, bola() {}, cono() {}, ojos() {} });
       hecho = cuerpo(semilla, genes || genesNuevos(semilla), F);
     }
     const silaba = () => uno(['mo', 'pi', 'ku', 'za', 'lu', 'ne', 'bo', 'ti', 'ra', 'chi']);
-    const nombre = silaba() + silaba() + (r() < 0.3 ? silaba() : '');
+    const nombre = tipoId === 'vilano' ? Vilano.nombre(genes) : silaba() + silaba() + (r() < 0.3 ? silaba() : '');
 
     const { inner, piezas, col, cabeza } = hecho;
     const forma = tipoId === 'tardi' ? 'tardi' : genes?.forma || (esClasica(semilla) ? tipo.id : rasgos(semilla).shape);
     // Normaliza tamaño para que todas quepan en pantalla y en la arena
     inner.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(inner);
-    inner.scale.setScalar(Math.min(1, 1.75 / bb.max.y, 0.9 / Math.max(bb.max.x, -bb.min.x)));
+    if (!piezas.escala) inner.scale.setScalar(Math.min(1, 1.75 / bb.max.y, 0.9 / Math.max(bb.max.x, -bb.min.x)));
     const grupo = new THREE.Group(); grupo.add(inner);
     articular(inner, piezas, forma);
-    const mats = materiales(semilla, genes); forrar(inner, piezas.testa, col.piel, mats); col.material = mats.m1;
+    const mats = materiales(semilla, genes); if (tipoId !== 'vilano') forrar(inner, piezas.testa, col.piel, mats); col.material = mats.m1;
     for (const k in piezas.boca) piezas.boca[k].visible = k === 'smile';
-    return { grupo, ...piezas, ponerAcc: id => accesorio(inner, piezas, cabeza, id), forma, semilla, tipo: forma === 'tardi' ? 'Tardígrado' : tipo.nombre, tipoId: forma === 'tardi' ? 'tardi' : tipo.id, col, nombre: nombre[0].toUpperCase() + nombre.slice(1),
+    return { grupo, ...piezas, ponerAcc: id => accesorio(inner, piezas, cabeza, id), forma, semilla, tipo: forma === 'tardi' ? 'Tardígrado' : forma === 'vilano' ? 'Vilano' : tipo.nombre, tipoId: ['tardi', 'vilano'].includes(forma) ? forma : tipo.id, col, nombre: nombre[0].toUpperCase() + nombre.slice(1),
       brotar() { // alas que salen al evolucionar
         const piel = toon('#' + new THREE.Color(col.piel).lerp(new THREE.Color('#ffffff'), 0.35).getHexString()), f = cabeza;
         for (const s of [-1, 1]) {
@@ -464,6 +466,7 @@ const Criaturas = (() => {
   }
   // «metal» o «cabeza de metal, cuerpo de gomita»
   function deQue(e, corto) {
+    if (e.tipo === 'vilano') return corto ? 'plumón' : 'plumón y diente de león';
     if (e.tipo === 'tardi') return corto ? 'gelatina' : 'agua y puro aguante'; if (e.clon?.gar) return 'garabato'; if (e.clon?.mat) return NOMBRE_MAT[e.clon.mat];
     const g = genesDe(e.semilla, e.tipo, e.genes), n = k => NOMBRE_MAT[g[k]], dos = ['peludo', 'dino', 'pear'].includes(g.forma);
     if (corto) return [...new Set([dos && n('m2'), n('m1'), n('m3')].filter(Boolean))].join(' + ');

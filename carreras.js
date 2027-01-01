@@ -16,7 +16,7 @@
   // --- Los que corren ---
   function corredores(pista, retador) {
     const s = Juego.s, agua = pista === 'mar';
-    const mios = Juego.todas.filter(e => e !== s && corre(e) && (!agua || esAcuatico(e))).sort(() => Math.random() - 0.5).slice(0, 3);
+    const mios = Juego.presentes.filter(e => e !== s && corre(e) && (!agua || esAcuatico(e))).sort(() => Math.random() - 0.5).slice(0, 3);
     const l = [{ e: s, yo: true }, ...(retador ? [{ e: retador }] : []), ...mios.map(e => ({ e }))].slice(0, 4);
     for (const [nombre, base] of VECINOS_K) {
       if (l.length >= 4) break;

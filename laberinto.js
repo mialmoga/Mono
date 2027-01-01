@@ -218,7 +218,7 @@ $('laberinto').onclick = () => {
   Juego.avanzar(); cerrar(); $('jugar').hidden = $('red').hidden = true;
   const s = Juego.s;
   if (!s.nacida) { decir('Primero tiene que nacer.'); return lcd(); }
-  $('labrival').replaceChildren(new Option('Rival salvaje', 'salvaje'), ...[...Juego.todas, ...Juego.caja].filter(e => e.nacida && e !== s).map(e => new Option(nombreDe(e), e.id)));
+  $('labrival').replaceChildren(new Option('Rival salvaje', 'salvaje'), ...[...Juego.presentes, ...Juego.caja].filter(e => e.nacida && e !== s).map(e => new Option(nombreDe(e), e.id)));
   $('labnota').textContent = `${nombreDe(s)}: maestría ${Cerebro.maestria(s.lab || Cerebro.nuevo())}%, ${s.lab?.n || 0} prácticas.`;
   $('labbarra').firstChild.style.width = Cerebro.maestria(s.lab || Cerebro.nuevo()) + '%'; $('labsabe').textContent = loQueSabe(s.lab);
   $('labsel').hidden = false; $('labsel').scrollIntoView({ block: 'nearest' });
@@ -227,7 +227,7 @@ $('labpractica').onclick = () => practicarLab();
 $('labcarrera').onclick = () => {
   Juego.avanzar(); const s = Juego.s, no = listoParaLab(s);
   if (no) { decir(no); sonar('no'); return lcd(); }
-  let rival = [...Juego.todas, ...Juego.caja].find(e => String(e.id) === $('labrival').value);
+  let rival = [...Juego.presentes, ...Juego.caja].find(e => String(e.id) === $('labrival').value);
   if (!rival) { // el salvaje llega con algo de práctica
     rival = salvaje(); let c = Cerebro.nuevo();
     for (let i = Math.floor(Math.random() * 25); i > 0; i--) c = Cerebro.practicar(c, rival.semilla + i).cerebro;

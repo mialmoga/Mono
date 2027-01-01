@@ -836,3 +836,9 @@ html:not(.esculpido) #device[data-elemento=cigoto]{background:radial-gradient(ci
 .ccara{width:150px;height:150px;margin:0 auto;border-radius:18px;background:linear-gradient(#ffd9e6,#ffb7c5)}.lhoja .ccara canvas{width:100%;height:100%;box-shadow:none;image-rendering:pixelated}.cfecha{display:flex;gap:8px;margin:14px 0}.cfecha select{flex:1;min-width:0;font:inherit;font-size:10px;padding:12px 6px;min-height:46px;border:2px solid #cbbd9c;border-radius:12px;background:#fff;color:#2a1b3e}
 #lcd #mifiesta{position:absolute;left:0;right:0;width:max-content;margin:auto;top:58px;z-index:5;font-size:9px;padding:8px 10px;background:#ff5d8f;color:#fff;border:2px solid #ffe03d;animation:late .5s infinite alternate}#lcd #mifiesta[hidden]{display:none}
 html[lang=en] .cuadro[data-cerrada]::after{content:'License'}#cumple button.otroidioma{display:block;min-height:0;margin:14px auto 0;padding:8px 12px;font-size:9px;background:none;box-shadow:none;text-decoration:underline;color:#7a5f98}
+
+/* La visita de un Vilano */
+.vtexto{display:block;width:100%;margin:0 0 10px;padding:10px;border:3px solid #c9c0a0;border-radius:12px;background:#fff;color:#2a3519;font:11px/1.6 ui-monospace,monospace;resize:none;-webkit-user-select:text;user-select:text}
+#mudanza .vnota{min-height:1.8em;text-align:center;color:#a8326e}.vlista{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 0 12px}.vlista:empty{display:none}
+.vriel{height:18px;margin:0 0 16px;border:3px solid #2a3519;border-radius:9px;background:#fff;overflow:hidden}.vriel i{display:block;width:3%;height:100%;background:repeating-linear-gradient(90deg,#ff9fc4 0 8px,#ffc6dc 8px 16px)}
+.gcara.vcara{background:linear-gradient(#a9dcf5,#bfe3a0)}

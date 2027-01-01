@@ -7,7 +7,7 @@ window.Licencias = (() => {
     s: { titulo: 'SURFEADOR DE ONDAS', corto: 'Ondas', juego: 'Wavesurfer', boton: 'surfbtn', c: ['#7a2bd6', '#ff5db1'], clase: 'Nave espacial, con música', pide: 'Gana la primera ruta del Escuadrón Panza. O vuela tres veces, como te vaya.', diario: 'Lo nombraron surfeador de ondas. En el espacio tampoco sale bien en las fotos.', restringe: ['No sacar la mano por la ventana', 'Cantar solo si se sabe la letra', 'En el espacio nadie oye tu claxon', 'Regresar antes de cenar'] }
   }, META = 3;
   const nuevo = () => window.Estreno || bolsa.historia && !bolsa.vuelo && !bolsa.surf && !bolsa.carreras;
-  const L = () => bolsa.lic ??= nuevo() ? {} : { viejo: 1 }, tiene = k => !!(L().viejo || L()[k]);
+  const L = () => bolsa.lic ??= nuevo() ? {} : { viejo: 1 }, suya = k => !!(L().viejo || L()[k]), tiene = k => !!Juego.huesped && Juego.s === Juego.huesped || suya(k); // la visita trae pase de turista
   const el = (tag, clase, texto) => { const o = document.createElement(tag); if (clase) o.className = clase; if (texto) o.textContent = texto; return o; }, btn = (texto, f, clase) => { const b = el('button', clase, texto); b.onclick = f; return b; };
   const una = l => l[Math.floor(Math.random() * l.length)];
 
@@ -50,7 +50,7 @@ window.Licencias = (() => {
 
   // la entrega: el fotógrafo dice «a las tres» y dispara a las dos
   function entregar(k, d = {}) {
-    const s = Juego.s, l = L(), antes = datos(k); if (!s.nacida) return; l[k] = { t: Date.now(), f: Math.floor(Math.random() * 5), q: quien(s), ...(d.faltas && { n: d.faltas }), ...(d.patos && { p: 1 }) }; guardarBolsa(); if (!antes) window.anotarDiario?.(s.id, T[k].diario);
+    const s = Juego.s, l = L(), antes = datos(k); if (!s.nacida || s === Juego.huesped) return; l[k] = { t: Date.now(), f: Math.floor(Math.random() * 5), q: quien(s), ...(d.faltas && { n: d.faltas }), ...(d.patos && { p: 1 }) }; guardarBolsa(); if (!antes) window.anotarDiario?.(s.id, T[k].diario);
     const p = el('p', 'lcuenta', 'Ponte guapo.'), r = el('div', 'lpose'); r.append(retrato({ ...s, durmiendo: false })); const c = abrir(el('h2', '', 'La foto'), r, p), esta = hoja; const di = (ms, f) => setTimeout(() => { if (hoja === esta) f(); }, ms);
     di(1300, () => p.textContent = 'A las tres sonríes.'); di(2900, () => { p.textContent = 'Uno…'; nota(520, 520, 0.08); }); di(3700, () => { p.textContent = 'Dos…'; nota(520, 520, 0.08); });
     di(4050, () => { esta.classList.add('flash'); nota(2400, 300, 0.12, 0, 'square'); if (!mudo && audio?.state === 'running') Voces.decir(audio, s, 'susto', 0.9); const x = credencial(k, l[k]), pie = el('div', 'lpie'); pie.append(btn('Compartir', () => compartir(x, k), 'lsi'), btn(k === 'm' ? '¡A correr!' : k === 'v' ? '¡A volar!' : '¡Al espacio!', () => jugar(k), 'lsi'), btn('Listo', quitar)); c.replaceChildren(el('h2', '', una(['Así se queda.', 'No hay repetición.', 'Salió… salió.', 'Siguiente.'])), x, pie); SONIDOS.gana(); pintar(); });
@@ -73,9 +73,9 @@ window.Licencias = (() => {
   function pintar() { for (const k of 'mvs') { const b = $(T[k].boton); tiene(k) ? delete b.dataset.cerrada : b.dataset.cerrada = 1; } }
   document.addEventListener('click', e => { if (!e.isTrusted || document.body.classList.contains('conamigos')) return; for (const k of 'mvs') if (!tiene(k) && $(T[k].boton).contains(e.target)) { e.stopPropagation(); e.preventDefault(); return pide(k); } }, true);
   // cuentan las carreras ganadas; la credencial se entrega al volver a casa
-  const volo = () => { const l = L(); l.a = Math.min(999, (l.a || 0) + 1); guardarBolsa(); }, avanceV = () => L().viejo || L().s ? '' : vuelos() >= META ? '¡Ya te toca ser surfeador de ondas!' : `Surfeador de ondas: gana la ruta, o vuela ${META - vuelos()} más.`;
-  const corrio = gano => { const l = L(), k = gano ? 'g' : 'c'; l[k] = Math.min(999, (l[k] || 0) + 1); guardarBolsa(); };
-  setInterval(() => { if (hoja || !Mudanza.quieto() || !Juego.s.nacida || Guiado.paso >= 0) return; if (L().viejo) return; if (!L().v && L().m && carreras() >= META) entregar('v'); else if (!L().s && L().v && vuelos() >= META) entregar('s'); }, 1500);
+  const volo = () => { if (Juego.s === Juego.huesped) return; const l = L(); l.a = Math.min(999, (l.a || 0) + 1); guardarBolsa(); }, avanceV = () => L().viejo || L().s ? '' : vuelos() >= META ? '¡Ya te toca ser surfeador de ondas!' : `Surfeador de ondas: gana la ruta, o vuela ${META - vuelos()} más.`;
+  const corrio = gano => { if (Juego.s === Juego.huesped) return; const l = L(), k = gano ? 'g' : 'c'; l[k] = Math.min(999, (l[k] || 0) + 1); guardarBolsa(); };
+  setInterval(() => { if (hoja || !Mudanza.quieto() || !Juego.s.nacida || Juego.s === Juego.huesped || Guiado.paso >= 0) return; if (L().viejo) return; if (!L().v && L().m && carreras() >= META) entregar('v'); else if (!L().s && L().v && vuelos() >= META) entregar('s'); }, 1500);
   const avance = () => L().viejo || L().v ? '' : carreras() >= META ? '¡Ya te toca tu licencia de vuelo!' : `Licencia de vuelo: gana una, o termina ${META - carreras()} más.`;
   function restaurar(b) { const x = b.lic; if (!x || typeof x !== 'object') { if (b.monedas !== undefined) bolsa.lic = { ...L(), viejo: 1 }; return pintar(); } const l = L(); if (x.viejo) l.viejo = 1; for (const k of ['g', 'c', 'a']) if (Number.isInteger(x[k]) && x[k] > 0) l[k] = Math.max(l[k] || 0, Math.min(999, x[k]));
     for (const k of 'mvs') { const d = x[k]; if (!d || l[k] || !Number.isFinite(d.t)) continue; let q; try { [q] = Juego.leer(JSON.stringify({ app: 'mono', v: 1, criaturas: [{ forma: null, tipo: null, edad: 0, ...d.q, v: 1, cuidadoSum: 0, cuidadoT: 0, entrenos: 0, sobrecomidas: 0, criticoT: 0, visto: Date.now(), modo: 'eterno', id: 1, nacida: true, n: { comida: 80, energia: 80, animo: 80, limpieza: 80 } }] })); } catch {} l[k] = { t: d.t, f: Number.isInteger(d.f) ? Math.abs(d.f) % 5 : 0, q: { ...quien(q || Juego.s), edad: Math.max(0, Math.min(1e5, Math.round(d.q?.edad) || 0)), nombre: String(d.q?.nombre || 'Mono').slice(0, 24) }, ...(Number.isInteger(d.n) && { n: Math.min(9, d.n) }), ...(d.p && { p: 1 }) }; } pintar(); }

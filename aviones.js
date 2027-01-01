@@ -235,7 +235,7 @@ window.Aviones = (() => {
   function escoger(k) {
     const V = vuelo; if (!V?.elige?.includes(k)) return; V.elige = null; V.m[k] = (V.m[k] || 0) + 1; tapa.hidden = true; delete tapa.dataset.suave; boton.disabled = false; antes = 0; V.inmune = Math.max(V.inmune, 1.4); sonar('mimo');
     if (k === 'corazon') { V.max++; V.vidas = Math.min(V.max, V.vidas + 3); } if (k === 'escudo') V.escudo = 1; if (k === 'salsa') V.fuerza *= 1.22;
-    if (k === 'escolta') { const otros = Juego.todas.filter(e => e !== Juego.s && e.nacida && !e.muerta), e = otros.length ? una(otros) : { ...salvaje.nuevo(Math.floor(azar(9e5))), edad: 150 }; try { V.amigo = retratar(e, 17, ['smile']); } catch { V.amigo = null; } }
+    if (k === 'escolta') { const otros = Juego.presentes.filter(e => e !== Juego.s && e.nacida && !e.muerta), e = otros.length ? una(otros) : { ...salvaje.nuevo(Math.floor(azar(9e5))), edad: 150 }; try { V.amigo = retratar(e, 17, ['smile']); } catch { V.amigo = null; } }
   }
   function ayudas(V, dt) { // lo que hacen las mejoras en cada cuadro
     const m = V.m, blanco = (x, y) => { let mejor = null, d0 = 999; for (const b of V.bichos) { const d = Math.hypot(b.x - x, b.y - y); if (b.y > 0 && d < d0) { d0 = d; mejor = b; } } return mejor || (V.jefe && !V.jefe.muere ? V.jefe : null); };
