@@ -4086,4 +4086,17 @@ También lleva un caracol de la playa. ⇒ It's also taking a seashell from the 
 Abre Vilanos y ahí va a estar. Si no llega, copia su regreso y pégalo en tu álbum. ⇒ Open Vilanos and it'll be there. If it doesn't show up, copy its return and paste it into your album.
 Copia su regreso. En Vilanos, pégalo en tu álbum. ⇒ Copy its return. In Vilanos, paste it into your album.
 Cuando se va, el Mono que tengas de turno le regala una maquinita como la suya. Y si ganó una pelea, corrió o fue a la playa, se lleva un recuerdo. ⇒ When it leaves, the Mono you have out gives it a little console like its own. And if it won a fight, raced or went to the beach, it takes a souvenir.
+Vilanos ⇒ Vilanos
+¿Quién viene a jugar hoy? ⇒ Who's coming to play today?
+Más ⇒ More
+Pegar un código ⇒ Paste a code
+¡Que pase! ⇒ Let it in!
+Ahorita no ⇒ Not now
+¡Toc, toc! Es ␣ ⇒ Knock, knock! It's ␣
+Viene de Vilanos a pasar el día. ¿Lo dejas entrar? ⇒ It came from Vilanos to spend the day. Will you let it in?
+Solo cabe uno: si pasa, ␣ se va a su casa con su regalo. ⇒ There's only room for one: if it comes in, ␣ goes home with its gift.
+␣ se fue a su casa con su regalo. ⇒ ␣ went home with its gift.
+A ␣ lo llaman de su casa ⇒ ␣ is being called home
+Está de visita. Despídelo con el botón de los Vilanos, en Con alguien. ⇒ It's a guest. Say goodbye with the Vilanos button, in With someone.
+Los Vilanos son de otro juego. En Juegos, Con alguien, toca Recibir a un Vilano y pega su código o el mensaje con el que te lo regalaron. Si juegas los dos en este navegador, ahí mismo salen los tuyos. ⇒ Vilanos are from another game. In Games, With someone, tap Host a Vilano and paste its code or the message it was gifted with. If you play both in this browser, yours show up right there.
 `;

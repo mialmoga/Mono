@@ -847,3 +847,5 @@ html[lang=en] .cuadro[data-cerrada]::after{content:'License'}#cumple button.otro
 .lquien{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}#licencias .lquien button{min-width:0;padding:8px 4px;font-size:8px;line-height:1.5;overflow-wrap:anywhere}#licencias .lquien canvas{width:100%;height:auto;margin-bottom:4px;box-shadow:none;background:linear-gradient(#cfe0ee,#9fb8cc);image-rendering:pixelated}
 
 .vliga{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 8px;box-sizing:border-box;color:#a8326e;text-decoration:underline;text-underline-offset:4px}
+
+#mudanza .vquien{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 14px}#mudanza .vquien button{min-width:0;padding:8px 4px;font-size:8px;line-height:1.5;overflow-wrap:anywhere}#mudanza .vquien canvas{display:block;width:100%;height:auto;margin-bottom:4px;border-radius:10px;background:linear-gradient(#a9dcf5,#bfe3a0);image-rendering:pixelated}#mudanza .vmas[hidden]{display:none}
