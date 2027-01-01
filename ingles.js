@@ -4074,4 +4074,16 @@ Parpadeó. Siempre parpadean. ⇒ It blinked. They always blink.
 El fotógrafo ya se quiere ir. ⇒ The photographer wants to go home.
 Toca una para compartirla o cambiarle la foto. ⇒ Tap one to share it or change its photo.
 Están en Guardería, Licencias. Ahí tocas una para cambiarle la foto, con el Mono que quieras. Con un amigo conectado no hacen falta. ⇒ They're in Daycare, Licenses. Tap one there to change its photo, with any Mono you like. With a friend connected you don't need them.
+Copiar su regreso ⇒ Copy its return
+Ir a Vilanos ⇒ Go to Vilanos
+Conocer a los Vilanos ⇒ Meet the Vilanos
+Copiar el regreso de ␣ ⇒ Copy ␣'s return
+Cópialo de aquí arriba ⇒ Copy it from above
+␣ le regaló una maquinita como la suya. ⇒ ␣ gave it a little console like its own.
+También lleva una curita en la oreja. Dice que ganó. ⇒ It's also taking a band-aid on its ear. It says it won.
+También lleva una banderita de las carreras. ⇒ It's also taking a little racing flag.
+También lleva un caracol de la playa. ⇒ It's also taking a seashell from the beach.
+Abre Vilanos y ahí va a estar. Si no llega, copia su regreso y pégalo en tu álbum. ⇒ Open Vilanos and it'll be there. If it doesn't show up, copy its return and paste it into your album.
+Copia su regreso. En Vilanos, pégalo en tu álbum. ⇒ Copy its return. In Vilanos, paste it into your album.
+Cuando se va, el Mono que tengas de turno le regala una maquinita como la suya. Y si ganó una pelea, corrió o fue a la playa, se lleva un recuerdo. ⇒ When it leaves, the Mono you have out gives it a little console like its own. And if it won a fight, raced or went to the beach, it takes a souvenir.
 `;

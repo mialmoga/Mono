@@ -77,6 +77,10 @@ There's also tic-tac-toe, rock paper scissors, Battleship, lotería, card war an
 
 The test takes a minute and the examiner is a nervous guy. The photo always comes out awful.
 
+### Visitors from another game
+
+Got a [Vilano](https://mialmoga.github.io/Vilanos/)? Invite it over for a day. It arrives with its own spots and its own voice, plays everything with a tourist pass and goes home with a little console as a gift.
+
 ## Secret forms
 
 <img src="shoots/formas.jpg" width="640" alt="Four secret forms: luchador, nahual, alebrije and rockstar">

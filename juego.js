@@ -320,7 +320,7 @@ const Juego = (() => {
   const puedePelear = e => e.nacida && (e.muerta || !e.enfermo && (!e.durmiendo || e.solo) && e.n.energia >= 10); // los fantasmas siempre pueden
   function registrarPelea(gana, pierde) {
     for (const e of [gana, pierde]) { e.n.energia = tope(e.n.energia - 10); if (e.solo) { e.durmiendo = false; delete e.solo; e.vela = 1; } } // se despiertan para pelear
-    gana.n.animo = tope(gana.n.animo + 15); gana.victorias++; guardar();
+    gana.n.animo = tope(gana.n.animo + 15); gana.victorias++; window.Visita?.recuerda(1, gana); guardar();
   }
 
   // Jugar entre amigos solo sube el ánimo

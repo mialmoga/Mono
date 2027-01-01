@@ -11,7 +11,7 @@ const esRaro = e => { if (!e.nacida || Tardi.es(e)) return false; const g = Cria
 // Los que ya se fueron tienen la suya, de ectoplasma. Progresa con ellos, y si en vida traían carcasa rara la niebla guarda su color
 const traeAlma = s => ganoAlma() && (s.nacida && s.muerta && !s.sinAlma || material === 'fantasma' && !Tardi.es(s));
 const deAlma = s => { const n = s.muerta ? Espectros.nivel(s) : 1, suyo = s.carcasa && esRaro(s) ? Magia.elemento({ ...s, muerta: false }).colores[0] : '#2fc4ad'; return { n: n === 4 ? 9 : 8, id: 'alma', nivel: n, colores: [suyo, '#d8fff6'] }; };
-window.carcasaEspecial = () => { const s = Juego.s; if (Tardi.es(s)) return { n: 10, id: 'cigoto', colores: [Tardi.genes(s.semilla).c1, '#ffffff'] }; if (traeAlma(s)) return s.muerta || material === 'fantasma' && !(s.carcasa && esRaro(s)) ? deAlma(s) : Magia.elemento(s); return !s.muerta && s.carcasa && esRaro(s) ? Magia.elemento(s) : null; };
+window.carcasaEspecial = (s = Juego.s) => { if (Tardi.es(s)) return { n: 10, id: 'cigoto', colores: [Tardi.genes(s.semilla).c1, '#ffffff'] }; if (traeAlma(s)) return s.muerta || material === 'fantasma' && !(s.carcasa && esRaro(s)) ? deAlma(s) : Magia.elemento(s); return !s.muerta && s.carcasa && esRaro(s) ? Magia.elemento(s) : null; };
 let lookDe = '';
 window.revisarCarcasa = () => { // al cambiar de Mono, cada quien trae la suya
   const s = Juego.s, k = [s.id, s.nacida, s.carcasa, s.muerta, s.sinAlma, Espectros.nivel(s)].join(); if (k === lookDe) return; lookDe = k; pintarLook();

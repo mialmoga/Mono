@@ -44,7 +44,7 @@ function empezarMapa(lugar) {
   const no = !s.nacida || s.muerta ? 'Necesitas una criatura viva.' : s.durmiendo ? 'Está dormido. Tócalo dos veces para despertarlo.' : s.enfermo ? 'Se siente mal. Cúralo primero.' : s.n.energia < COSTO ? `Necesita energía para salir (${COSTO}).` : null;
   if (no) { decir(no); sonar('no'); return lcd(); }
   Juego.cansar(COSTO); window.evento?.('explorar'); irA(null); cerrar(); accion = null;
-  const ids = Object.keys(Mundo.LUGARES), id = ids.includes(lugar) ? lugar : revuelve(ids.filter(x => x !== empezarMapa.antes))[0]; empezarMapa.antes = id; // no se repite dos veces seguidas
+  const ids = Object.keys(Mundo.LUGARES), id = ids.includes(lugar) ? lugar : revuelve(ids.filter(x => x !== empezarMapa.antes))[0]; empezarMapa.antes = id; if (id === 'playa') window.Visita?.recuerda(3); // no se repite dos veces seguidas
   const mundo = Mundo.crear(id, $('lcd').dataset.hora), m = Criaturas.crear(s.semilla, s.tipo, s.genes); vestir(m, s); m.grupo.scale.multiplyScalar(0.48);
   mapa = { mundo, libre: mundo.libre, m, e: s, x: 5, z: 5, px: 0, pz: 0, cx: 0, cz: 0, gira: 0, mira: 0, fase: 0, brio: 0, pasos: PASOS, cosas: new Map(), monedas: 0, espera: 0, encuentro: null, animos: [], tunel: null, antes: t, aviso: `${mundo.D.nombre}. Hay un cofre enterrado…`, hasta: t + 3.5 };
   escena.add(mundo.g, m.grupo, signo); signo.visible = false; mundo.g.updateMatrixWorld(true);

@@ -78,6 +78,10 @@ También hay gato, piedra, papel o tijera, batalla naval, lotería, guerra de ca
 
 El examen dura un minuto y el inspector es nervioso. La foto siempre sale mal.
 
+### Visitas de otro juego
+
+¿Tienes un [Vilano](https://mialmoga.github.io/Vilanos/)? Invítalo un día. Llega con sus mismas manchas y su misma voz, juega a todo con pase de turista y regresa a su casa con una maquinita de regalo.
+
 ## Formas secretas
 
 <img src="shoots/formas.jpg" width="640" alt="Cuatro formas secretas: luchador, nahual, alebrije y rockstar">
